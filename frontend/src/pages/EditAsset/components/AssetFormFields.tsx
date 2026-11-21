@@ -1,7 +1,7 @@
 import React from "react";
 import { Asset } from "@/types";
 import { Button, Input, Textarea, Select, Checkbox, FormCard } from "@/components/ui";
-import { formatISODate } from "@/utils/dateUtils";
+import { equipmentAge, formatISODate } from "@/utils/dateUtils";
 import { useFacilityDepartmentData } from "@/hooks/useFacilityDepartmentData";
 
 interface Props {
@@ -13,16 +13,6 @@ interface Props {
 
 function DetailInput({ label, ...props }: React.ComponentProps<typeof Input> & { label: string }) {
   return <label className="block text-sm font-medium">{label}<Input {...props} /></label>;
-}
-
-function equipmentAge(start: string | null | undefined, today: string) {
-  if (!start || start > today) return "Unknown";
-  const [year, month, day] = start.split("-").map(Number);
-  const [currentYear, currentMonth, currentDay] = today.split("-").map(Number);
-  const months = 12 * (currentYear - year) + currentMonth - month - Number(currentDay < day);
-  const years = Math.floor(months / 12);
-  const remainder = months % 12;
-  return `${years} ${years === 1 ? "year" : "years"}, ${remainder} ${remainder === 1 ? "month" : "months"}`;
 }
 
 const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, updateField }) => {

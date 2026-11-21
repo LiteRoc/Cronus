@@ -1,3 +1,4 @@
+import { equipmentAge } from '@/utils/dateUtils';
 import { Asset, AssetLifecycleResponse } from '@/types';
 import type { LifecycleCapitalValue } from '@/types/AssetLifecycleAssessment';
 import { FormCard } from '@/components/ui/formCard';
@@ -27,7 +28,8 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
   const {serviceAge, expectedLife, capital, maintenance, replacementAssessment, quality} = assessment;
   const stateLabels = {recommended: 'Recommended for replacement review', not_recommended: 'Replacement review not recommended', insufficient_data: 'Insufficient data for replacement review'};
   const ageText = serviceAge.years !== null ? `${serviceAge.years.toFixed(2)} years${serviceAge.isProxy ? ' (estimated proxy)' : ''}` : {unknown: 'Unknown', invalid: 'Invalid service date', not_started: 'Not started', resolved: 'Unavailable', estimated: 'Unavailable'}[serviceAge.status];
-  const progress = serviceAge.years !== null && expectedLife.years !== null && expectedLife.years > 0 ? Math.min(100, serviceAge.years / expectedLife.years * 100) : null;
+  const reviewYears = expectedLife.ageBasis === 'manufacture' ? assessment.manufactureReviewAge?.years ?? null : serviceAge.years;
+  const progress = reviewYears !== null && expectedLife.years !== null && expectedLife.years > 0 ? Math.min(100, reviewYears / expectedLife.years * 100) : null;
   const direct = maintenance.last365Days?.directMaintenance;
   return <FormCard title="Lifecycle">
     <div className="space-y-5">
@@ -35,6 +37,10 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
       <p role="status" className={replacementAssessment.state === 'recommended' ? 'text-amber-800' : replacementAssessment.state === 'insufficient_data' ? 'text-gray-700' : 'text-green-800'}>{stateLabels[replacementAssessment.state]}</p>
       <p>{replacementAssessment.displayText}</p>
       <p className="text-sm text-gray-600">Review guidance; this is not a mandatory replacement instruction.</p>
+      <section aria-label="Equipment age" className="space-y-1">
+        <h4 className="font-semibold">Equipment age from manufacture</h4>
+        <p>{equipmentAge(asset.manufactureDate, assessment.asOf.slice(0, 10))}</p>
+      </section>
       <section aria-label="Service age" className="space-y-1">
         <h4 className="font-semibold">Years in Service</h4><p>{ageText}</p><p>{label(serviceAge.source?.type)}</p>
         {serviceAge.startDate && <p>Start: {new Date(serviceAge.startDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</p>}
@@ -42,6 +48,7 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
         <p>{label(expectedLife.source?.type)}</p>
         {expectedLife.source?.reference && <p>Evidence: {expectedLife.source.reference}</p>}
         {expectedLife.referenceYears != null && <p>Reference: {expectedLife.referenceYears} years; not adopted as policy.</p>}
+        {expectedLife.isAdopted && expectedLife.status === 'resolved' && <p>Replacement review uses {expectedLife.ageBasis === 'manufacture' ? 'equipment age from manufacture' : 'years in service'}.</p>}
         {progress !== null && <progress aria-label="Expected-life progress" max={100} value={progress} />}
       </section>
       <section aria-label="Lifecycle capital" className="grid grid-cols-1 md:grid-cols-2 gap-3">

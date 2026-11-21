@@ -212,7 +212,7 @@ AssetSchema.methods.validateParentRelationship = async function () {
 };
 AssetSchema.pre('save', async function () {
   await this.validateParentRelationship();
-  const lifecycleFields = ['facilityId', 'templateId', 'serviceStartDate', 'installationDate', 'acquisitionDate', 'purchaseDate', 'purchase', 'purchaseCost', 'lifecyclePolicy', 'status', 'isArchived', 'deletedAt'];
+  const lifecycleFields = ['facilityId', 'templateId', 'manufactureDate', 'serviceStartDate', 'installationDate', 'acquisitionDate', 'purchaseDate', 'purchase', 'purchaseCost', 'lifecyclePolicy', 'status', 'isArchived', 'deletedAt'];
   if (lifecycleFields.some(field => this.isModified(field))) {
     this.lifecycleSourceRevision = (this.lifecycleSourceRevision ?? 0) + 1;
     if (this.lifecycleCache) {

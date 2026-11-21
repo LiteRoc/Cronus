@@ -413,7 +413,8 @@ assetRouter.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), asyn
     if (Object.hasOwn(patch, 'lifecyclePolicy')) {
       if (req.user.role !== 'admin') ownership.fail(403, 'Lifecycle policy approval requires admin');
       if (patch.lifecyclePolicy !== null) {
-        const policy = ownership.pick(patch.lifecyclePolicy, ['expectedLifeYears', 'ageRuleEnabled', 'sourceType', 'reference'], true);
+        const policy = ownership.pick(patch.lifecyclePolicy, ['expectedLifeYears', 'ageRuleEnabled', 'ageBasis', 'sourceType', 'reference'], true);
+        if (Object.hasOwn(policy, 'ageBasis') && !['service', 'manufacture'].includes(policy.ageBasis)) ownership.fail(400, 'Invalid replacement-review age basis');
         if (Object.hasOwn(policy, 'ageRuleEnabled') && typeof policy.ageRuleEnabled !== 'boolean') ownership.fail(400, 'Invalid age policy state');
         if (policy.ageRuleEnabled !== false && !(typeof policy.expectedLifeYears === 'number' && Number.isFinite(policy.expectedLifeYears) && policy.expectedLifeYears > 0)) ownership.fail(400, 'Expected life must be positive');
         if (typeof policy.reference !== 'string' || !policy.reference.trim()) ownership.fail(400, 'Policy evidence reference is required');

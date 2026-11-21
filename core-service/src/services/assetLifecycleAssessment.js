@@ -69,7 +69,7 @@ function resolveExpectedLife(asset, template, organizationPolicy, quality, asOf)
       quality.conflicts.push('invalid_expected_life');
       return { years: null, status: 'invalid', isAdopted: true, source };
     }
-    return { years: policy.expectedLifeYears, status: 'resolved', isAdopted: true, source };
+    return { years: policy.expectedLifeYears, ageBasis: policy.ageBasis ?? 'service', status: 'resolved', isAdopted: true, source };
   }
   if (local || organizationPolicy) quality.conflicts.push('unapproved_or_inapplicable_lifecycle_policy');
   const raw = [
@@ -160,6 +160,9 @@ function depreciation(basis, serviceAge, expectedLife, salvageValue, quality) {
 const TEXT = {
   expected_life_reached: 'Adopted expected-life threshold reached; replacement review recommended.',
   expected_life_not_reached: 'Adopted expected-life threshold not reached.',
+  manufacture_date_unknown: 'The adopted policy counts from manufacture. Manufacture date is unknown.',
+  manufacture_date_invalid: 'The manufacture date is invalid.',
+  manufacture_date_future: 'The manufacture date is after the assessment date.',
   service_age_unknown: 'Service start is unknown.',
   invalid_service_date: 'Service start is invalid.',
   service_not_started: 'Service has not started at the assessment date.',
@@ -167,14 +170,29 @@ const TEXT = {
   policy_not_configured: 'No adopted age-based replacement policy is configured.',
   age_policy_disabled: 'Age-based replacement policy is explicitly disabled.',
 };
-function recommendation(age, expected) {
+function manufactureReviewAge(value, asOf) {
+  const start = date(value);
+  if (!start) return {startDate: null, years: null, status: present(value) ? 'invalid' : 'unknown'};
+  const startDate = start.toISOString();
+  if (start > asOf) return {startDate, years: null, status: 'not_started'};
+  // Compare on calendar anniversaries, including March 1 for leap-day manufacture.
+  const anniversary = year => Date.UTC(year, start.getUTCMonth(), start.getUTCDate());
+  let year = asOf.getUTCFullYear();
+  if (anniversary(year) > asOf.getTime()) year--;
+  const fraction = (asOf - anniversary(year)) / (anniversary(year + 1) - anniversary(year));
+  return {startDate, years: year - start.getUTCFullYear() + fraction, status: 'resolved'};
+}
+function recommendation(age, expected, serviceAge) {
   let code, state = 'insufficient_data';
   if (expected.status === 'disabled') code = 'age_policy_disabled';
   else if (!expected.isAdopted) code = expected.status === 'unknown' || expected.status === 'invalid' ? 'expected_life_unknown' : 'policy_not_configured';
   else if (!life(expected.years)) code = 'expected_life_unknown';
+  else if (age.years === null && expected.ageBasis === 'manufacture') {
+    code = ({invalid:'manufacture_date_invalid', not_started:'manufacture_date_future'})[age.status] || 'manufacture_date_unknown';
+  }
   else if (age.years === null) code = ({invalid:'invalid_service_date',not_started:'service_not_started'})[age.status] || 'service_age_unknown';
   else { const reached = age.years >= expected.years; state = reached ? 'recommended' : 'not_recommended'; code = reached ? 'expected_life_reached' : 'expected_life_not_reached'; }
-  return { state, meaning: 'replacement_review', reasonCodes: [code], displayText: TEXT[code], rules: [{code:'adopted_expected_life', status: state === 'insufficient_data' ? 'insufficient_data' : 'evaluated', triggered: state === 'insufficient_data' ? null : state === 'recommended', reasonCode:code, inputs:{serviceYears:age.years,expectedLifeYears:expected.years}}] };
+  return { state, meaning: 'replacement_review', reasonCodes: [code], displayText: TEXT[code], rules: [{code:'adopted_expected_life', status: state === 'insufficient_data' ? 'insufficient_data' : 'evaluated', triggered: state === 'insufficient_data' ? null : state === 'recommended', reasonCode:code, inputs:{serviceYears:serviceAge.years,ageBasis:expected.ageBasis,reviewYears:age.years,expectedLifeYears:expected.years}}] };
 }
 function buildAssetLifecycleAssessment({asset, template = null, organizationPolicy = null, maintenanceTotals = null, asOf = new Date(), computedAt = asOf, policyVersion = POLICY_VERSION, allowZeroSalvageAssumption = true}) {
   const at = date(asOf), computed = date(computedAt);
@@ -183,6 +201,7 @@ function buildAssetLifecycleAssessment({asset, template = null, organizationPoli
   const quality = { missingFields: [], assumptions: [], conflicts: [] };
   const serviceAge = resolveServiceAge(asset, at, quality);
   const expectedLife = resolveExpectedLife(asset, template, organizationPolicy, quality, at);
+  const manufactureAge = expectedLife.ageBasis === 'manufacture' ? manufactureReviewAge(asset.manufactureDate, at) : null;
   const acquisitionBasis = acquisition(asset, quality);
   const salvageValue = salvage(asset, quality, allowZeroSalvageAssumption);
   const estimatedDepreciatedValue = depreciation(acquisitionBasis, serviceAge, expectedLife, salvageValue, quality);
@@ -190,10 +209,10 @@ function buildAssetLifecycleAssessment({asset, template = null, organizationPoli
   return {
     schemaVersion: SCHEMA_VERSION, assetId: String(asset._id ?? ''), asOf: at.toISOString(), computedAt: computed.toISOString(),
     versions: { lifecycleCalculation: CALCULATION_VERSION, lifecyclePolicy: policyVersion, economicCalculation: 'wo-cost-v1' },
-    serviceAge, expectedLife,
+    serviceAge, expectedLife, ...(manufactureAge && {manufactureReviewAge: manufactureAge}),
     capital: { acquisitionBasis, salvage: salvageValue, estimatedDepreciatedValue, accountingBookValue:{amount:null,currency:null,status:'not_available',source:null}, replacementValue },
     maintenance: { primaryScope: 'directMaintenance', window: {start:new Date(at-DAY_MS*365).toISOString(),end:at.toISOString(),startInclusive:true,endInclusive:true,dateField:'completionDate',statuses:['Completed']}, lifetime:maintenanceTotals?.lifetime?.scopes ?? null,last365Days:maintenanceTotals?.last12Months?.scopes ?? null, eligibleLifetimeWorkOrderCount:maintenanceTotals?.lifetime?.count ?? null, periodWorkOrderCount:maintenanceTotals?.last12Months?.count ?? null, dateExcludedWorkOrderCount:maintenanceTotals?.excludedCompletionDateCount ?? null },
-    replacementAssessment: recommendation(serviceAge, expectedLife), quality,
+    replacementAssessment: recommendation(manufactureAge ?? serviceAge, expectedLife, serviceAge), quality,
   };
 }
 function lifecycleCompatibilityMetrics(assessment, totals) {

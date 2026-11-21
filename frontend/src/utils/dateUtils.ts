@@ -56,3 +56,13 @@ export const ytdFraction = () => {
   const total = daysBetween(start, end);
   return total ? elapsed / total : 0;
 };
+
+export function equipmentAge(start: string | null | undefined, today: string) {
+  if (!start || start > today) return "Unknown";
+  const [year, month, day] = start.split("-").map(Number);
+  const [currentYear, currentMonth, currentDay] = today.split("-").map(Number);
+  const months = 12 * (currentYear - year) + currentMonth - month - Number(currentDay < day);
+  const years = Math.floor(months / 12);
+  const remainder = months % 12;
+  return `${years} ${years === 1 ? "year" : "years"}, ${remainder} ${remainder === 1 ? "month" : "months"}`;
+}

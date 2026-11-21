@@ -22,7 +22,8 @@ export interface AssetLifecycleAssessment {
   computedAt: string;
   versions: { lifecycleCalculation: string; lifecyclePolicy: string; economicCalculation: string };
   serviceAge: { startDate: string | null; years: number | null; status: 'resolved' | 'estimated' | 'unknown' | 'invalid' | 'not_started'; source: LifecycleSource | null; isProxy: boolean };
-  expectedLife: { years: number | null; referenceYears?: number; status: string; isAdopted: boolean; source: LifecycleSource | null };
+  manufactureReviewAge?: { startDate: string | null; years: number | null; status: string };
+  expectedLife: { ageBasis?: 'service' | 'manufacture'; years: number | null; referenceYears?: number; status: string; isAdopted: boolean; source: LifecycleSource | null };
   capital: {
     acquisitionBasis: LifecycleCapitalValue;
     estimatedDepreciatedValue: LifecycleCapitalValue;

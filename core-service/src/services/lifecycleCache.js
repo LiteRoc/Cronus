@@ -14,7 +14,7 @@ const {
 const SCHEMA = 'asset-lifecycle-cache-v1',
   CALCULATION = 'asset-lifecycle-v2.0',
   ECONOMICS = 'wo-cost-v1';
-const ASSET_FIELDS = ['_id', 'facilityId', 'templateId', 'serviceStartDate', 'installationDate', 'acquisitionDate', 'purchaseDate', 'purchase', 'purchaseCost', 'lifecyclePolicy', 'status', 'isArchived', 'deletedAt', 'lifecycleSourceRevision'];
+const ASSET_FIELDS = ['_id', 'facilityId', 'templateId', 'manufactureDate', 'serviceStartDate', 'installationDate', 'acquisitionDate', 'purchaseDate', 'purchase', 'purchaseCost', 'lifecyclePolicy', 'status', 'isArchived', 'deletedAt', 'lifecycleSourceRevision'];
 const { TEMPLATE_FIELDS } = require('./lifecycleTemplateShape');
 function stable(value) {
   if (value == null) return value;
@@ -152,14 +152,15 @@ function freshness(asset, evidence, now = new Date()) {
 function expiry(assessment, evidence) {
   const start = new Date(assessment.asOf).getTime();
   let end = start + 60 * 60 * 1000;
-  const age = assessment.serviceAge,
+  const age = assessment.manufactureReviewAge ?? assessment.serviceAge,
     life = assessment.expectedLife;
+  const yearMs = (assessment.manufactureReviewAge ? 365 : 365.25) * 86400000;
   if (age.status === 'not_started' && age.startDate) end = Math.min(end, Date.parse(age.startDate));
-  if (typeof age.years === 'number' && life.isAdopted && life.years > age.years) end = Math.min(end, start + (life.years - age.years) * 365.25 * 86400000);
+  if (typeof age.years === 'number' && life.isAdopted && life.years > age.years) end = Math.min(end, start + (life.years - age.years) * yearMs);
   if (evidence?.dependencies.nextMaintenanceTransition) end = Math.min(end, Date.parse(evidence.dependencies.nextMaintenanceTransition));
   if (typeof age.years === 'number' && life.isAdopted && life.years > age.years) {
     const remaining = life.years - age.years;
-    end = Math.min(end, start + (remaining - (Math.ceil(remaining) - 1)) * 365.25 * 86400000);
+    end = Math.min(end, start + (remaining - (Math.ceil(remaining) - 1)) * yearMs);
   }
   return new Date(end).toISOString(); // Conservative one-hour rolling-window/age validity, or earlier transition.
 }

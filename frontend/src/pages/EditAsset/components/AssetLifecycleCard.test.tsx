@@ -27,3 +27,8 @@ test('complete direct maintenance displays total',()=>{const a=assessment();a.ma
 for(const [state,text] of [['recommended','Recommended for replacement review'],['not_recommended','Replacement review not recommended'],['insufficient_data','Insufficient data for replacement review']] satisfies [ReplacementReviewState,string][])test(`${state} review badge`,()=>{const a=assessment();a.replacementAssessment.state=state;show(a);expect(screen.getByRole('status')).toHaveTextContent(text);expect(screen.getByText(/not a mandatory replacement instruction/)).toBeVisible();});
 test('legacy response/cache does not fabricate canonical assessment',()=>{render(<Card asset={asset} lifecycle={{assetId:asset._id,purchase:null,metrics:asset.metrics!}} />);expect(screen.getByRole('status')).toHaveTextContent('assessment unavailable');expect(screen.queryByText('Within Expected Life')).toBeNull();expect(screen.queryByText('$999.00')).toBeNull();});
 test('loading and failure are explicit',()=>{const v=render(<Card asset={asset} isLoading />);expect(screen.getByText(/Loading lifecycle assessment/)).toBeVisible();v.rerender(<Card asset={asset} error={new Error('synthetic')} />);expect(screen.getByRole('alert')).toHaveTextContent('Unable to load');});
+test('shows equipment age at assessment even when service age is unknown', () => {
+  render(<Card asset={{...asset, manufactureDate: '2020-10-02'}} lifecycle={response()} />);
+  expect(screen.getByRole('region', {name: 'Equipment age'})).toHaveTextContent('5 years, 2 months');
+  expect(screen.getByRole('region', {name: 'Service age'})).toHaveTextContent('Unknown');
+});

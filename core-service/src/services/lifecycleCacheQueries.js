@@ -132,7 +132,7 @@ async function forecast(filter, {
       return;
     }
     const a = asset.lifecycleCache.assessment,
-      age = a.serviceAge,
+      age = a.manufactureReviewAge ?? a.serviceAge,
       life = a.expectedLife;
     if (typeof age.years !== 'number' || !['resolved', 'estimated'].includes(age.status) || !life.isAdopted || !(life.years > 0) || life.status !== 'resolved') {
       unavailableProjection++;

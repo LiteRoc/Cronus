@@ -72,3 +72,19 @@ for(const value of ['2025-02-30','01/01/2025','0'])test(`invalid/noncanonical ca
 test('ambiguous organization policy cannot be bypassed by benchmark adoption',()=>expect(run({lifecyclePolicy:policy({sourceType:'adopted_benchmark'})},{organizationPolicy:{ambiguous:true}}).replacementAssessment.state).toBe('insufficient_data'));
 test('approval source type must match evidence scope',()=>expect(run({lifecyclePolicy:policy({sourceType:'organization_policy'})}).expectedLife.isAdopted).toBe(false));
 test('nonfinite depreciation is unavailable',()=>expect(run({serviceStartDate:'2025-01-01',purchase:{price:1e12},lifecyclePolicy:policy({expectedLifeYears:1e-300})}).capital.estimatedDepreciatedValue.amount).toBeNull());
+test('model policy counts from manufacture through its calendar anniversary', () => {
+  const organizationPolicy = policy({sourceType:'organization_policy', templateId:'synthetic-model', ageBasis:'manufacture'});
+  const asset = {templateId:'synthetic-model', manufactureDate:'2021-01-01'};
+  const r = run(asset, {organizationPolicy});
+  expect(r.manufactureReviewAge.years).toBe(5);
+  expect(r.replacementAssessment.state).toBe('recommended');
+  expect(r.serviceAge.years).toBeNull();
+  expect(r.capital.estimatedDepreciatedValue.missingInputs).toContain('service_start');
+  expect(run(asset, {organizationPolicy, asOf:new Date(at.getTime()-1)}).replacementAssessment.state).toBe('not_recommended');
+  expect(run({...asset, serviceStartDate:'2025-01-01'}, {organizationPolicy}).replacementAssessment.state).toBe('recommended');
+  expect(run({...asset, lifecyclePolicy:policy()}, {organizationPolicy}).replacementAssessment.state).toBe('insufficient_data');
+});
+test.each([[null,'unknown'],['bad','invalid'],['2027-01-01','future']])('manufacture policy handles date %p', (manufactureDate, reason) => {
+  const r = run({manufactureDate, serviceStartDate:'2000-01-01', lifecyclePolicy:policy({ageBasis:'manufacture'})});
+  expect(r.replacementAssessment.reasonCodes).toEqual(['manufacture_date_'+reason]);
+});
