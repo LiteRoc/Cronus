@@ -92,6 +92,7 @@ export interface Asset {
   isSecuritySensitive?: boolean;
   isAEMExcluded?: boolean;
 
+  manufactureDate?: string | null;
   serviceStartDate?: string | null;
   purchaseDate?: string;
   purchaseCost?: number;

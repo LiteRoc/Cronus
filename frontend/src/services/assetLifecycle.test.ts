@@ -10,3 +10,8 @@ afterEach(()=>{apiClient.defaults.adapter=old;});
 test('lifecycle API preserves canonical and nullable compatibility fields',async()=>{const r=await getAssetLifecycle('synthetic');expect(url).toBe('/assets/synthetic/lifecycle');expect(r).toEqual(result);expect(r.metrics.replacementRecommended).toBeNull();});
 test('confirmed service date edit retained',async()=>{await updateAsset('synthetic',{serviceStartDate:'2025-01-01'});expect(body).toEqual({serviceStartDate:'2025-01-01'});});
 test('service date clearing remains null',async()=>{await updateAsset('synthetic',{serviceStartDate:null});expect(body).toEqual({serviceStartDate:null});});
+
+test.each(['2019-08-22', null])('sends manufacture date independently including clearing (%s)', async manufactureDate => {
+  await updateAsset('synthetic', { manufactureDate });
+  expect(body).toEqual({ manufactureDate });
+});

@@ -37,7 +37,7 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
       <p className="text-sm text-gray-600">Review guidance; this is not a mandatory replacement instruction.</p>
       <section aria-label="Service age" className="space-y-1">
         <h4 className="font-semibold">Years in Service</h4><p>{ageText}</p><p>{label(serviceAge.source?.type)}</p>
-        {serviceAge.startDate && <p>Start: {dateText(serviceAge.startDate)}</p>}
+        {serviceAge.startDate && <p>Start: {new Date(serviceAge.startDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</p>}
         <h4 className="font-semibold">Expected Life</h4><p>{expectedLife.years === null ? expectedLife.status === 'disabled' ? 'Age policy disabled' : 'Unavailable' : `${expectedLife.years} years`}</p>
         <p>{label(expectedLife.source?.type)}</p>
         {expectedLife.source?.reference && <p>Evidence: {expectedLife.source.reference}</p>}

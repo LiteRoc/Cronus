@@ -75,6 +75,16 @@ const AssetSchema = new Schema({
   // (optional) store the resolved expected life source
   // metricsMeta: { expectedLifeSource: { type: String, enum: ['asset', 'template', 'none'], default: 'none' } },
 
+  // Calendar date printed on the device or documented by the manufacturer.
+  manufactureDate: {
+    type: String,
+    validate: {
+      validator: value => value == null || (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        require('../services/assetLifecycleAssessment').isLifecycleDate(value) &&
+        value <= new Date().toISOString().slice(0, 10)),
+      message: 'Manufacture date must be a valid calendar date on or before today'
+    }
+  },
   serviceStartDate: { type: Date },
   lifecyclePolicy: { type: require('./lifecyclePolicySchema'), default: null },
   acquisitionDate: { type: Date },

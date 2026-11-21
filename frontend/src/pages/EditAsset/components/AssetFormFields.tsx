@@ -11,8 +11,24 @@ interface Props {
   updateField: (path: string, value: any) => void;
 }
 
+function DetailInput({ label, ...props }: React.ComponentProps<typeof Input> & { label: string }) {
+  return <label className="block text-sm font-medium">{label}<Input {...props} /></label>;
+}
+
+function equipmentAge(start: string | null | undefined, today: string) {
+  if (!start || start > today) return "Unknown";
+  const [year, month, day] = start.split("-").map(Number);
+  const [currentYear, currentMonth, currentDay] = today.split("-").map(Number);
+  const months = 12 * (currentYear - year) + currentMonth - month - Number(currentDay < day);
+  const years = Math.floor(months / 12);
+  const remainder = months % 12;
+  return `${years} ${years === 1 ? "year" : "years"}, ${remainder} ${remainder === 1 ? "month" : "months"}`;
+}
+
 const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, updateField }) => {
   const { availableFacilities, departments } = useFacilityDepartmentData();
+
+  const today = new Date().toISOString().slice(0, 10);
 
   if (!asset) {
     return <div className="p-4 text-sm text-gray-500">Loading asset…</div>;
@@ -22,12 +38,12 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* 🏷 Identity */}
       <FormCard title="Identification">
-        <Input id="Control Number" value={asset.ctrlNumber} disabled={isReadOnly} onChange={e => handleChange("ctrlNumber", e.target.value)} />
-        <Input id="Manufacturer" value={asset.manufacturer} disabled={isReadOnly} onChange={e => handleChange("manufacturer", e.target.value)} />
-        <Input id="Model" value={asset.model} disabled={isReadOnly} onChange={e => handleChange("model", e.target.value)} />
-        <Input id="Model Number" value={asset.modelNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("modelNumber", e.target.value)} />
-        <Input id="Serial Number" value={asset.serialNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("serialNumber", e.target.value)} />
-        <Input id="Revision Number" value={asset.revisionNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("revisionNumber", e.target.value)} />
+        <DetailInput label="Control Number" value={asset.ctrlNumber} disabled={isReadOnly} onChange={e => handleChange("ctrlNumber", e.target.value)} />
+        <DetailInput label="Manufacturer" value={asset.manufacturer} disabled={isReadOnly} onChange={e => handleChange("manufacturer", e.target.value)} />
+        <DetailInput label="Model" value={asset.model} disabled={isReadOnly} onChange={e => handleChange("model", e.target.value)} />
+        <DetailInput label="Model Number" value={asset.modelNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("modelNumber", e.target.value)} />
+        <DetailInput label="Serial Number" value={asset.serialNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("serialNumber", e.target.value)} />
+        <DetailInput label="Revision Number" value={asset.revisionNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("revisionNumber", e.target.value)} />
         <Textarea label="Description" value={asset.description ?? ""} disabled={isReadOnly} onChange={e => handleChange("description", e.target.value)} />
       </FormCard>
 
@@ -58,8 +74,8 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
             </option>
           ))}
         </Select>
-        <Input
-          id="Location Note"
+        <DetailInput
+          label="Location Note"
           value={asset?.locationNote ?? ""}
           disabled={isReadOnly}
           onChange={(e) => updateField("locationNote", e.target.value)}
@@ -74,22 +90,26 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
 
       {/* 🔗 Parent / Child */}
       <FormCard title="Parent / Child Relationship">
-        <Input id="Parent Asset ID" value={asset.parentAsset ?? ""} disabled={isReadOnly} onChange={e => handleChange("parentAsset", e.target.value)} />
-        <Input id="Relation to Parent" value={asset.relationToParent ?? ""} disabled={isReadOnly} onChange={e => handleChange("relationToParent", e.target.value)} />
+        <DetailInput label="Parent Asset ID" value={asset.parentAsset ?? ""} disabled={isReadOnly} onChange={e => handleChange("parentAsset", e.target.value)} />
+        <DetailInput label="Relation to Parent" value={asset.relationToParent ?? ""} disabled={isReadOnly} onChange={e => handleChange("relationToParent", e.target.value)} />
       </FormCard>
 
-      <FormCard title="Service Start">
+      <FormCard title="Equipment and service dates">
+        <label htmlFor="manufacture-date">Manufacture Date</label>
+        <Input id="manufacture-date" type="date" max={today} value={asset.manufactureDate ?? ""} disabled={isReadOnly}
+          onChange={e => handleChange("manufactureDate", e.target.value || null)} />
+        <p className="text-sm">Equipment age from manufacture: {equipmentAge(asset.manufactureDate, today)}</p>
         <label htmlFor="confirmed-service-start">Confirmed In-Service Date</label>
         <Input id="confirmed-service-start" type="date" value={formatISODate(asset.serviceStartDate ?? undefined)} disabled={isReadOnly} onChange={e => handleChange("serviceStartDate", e.target.value || null)} />
-        <p className="text-sm text-gray-600">Enter confirmed in-service evidence. Acquisition and purchase dates remain estimated proxies when no service or installation date is available.</p>
+        <p className="text-sm text-gray-600">Enter the date the equipment first went into service. Leave either date blank if unknown. The Lifecycle section shows which date was used for years in service.</p>
       </FormCard>
 
       {/* 💰 Financial */}
       <FormCard title="Financial Details">
-        <Input id="Purchase Date" type="date" value={formatISODate(asset.purchaseDate)} disabled={isReadOnly} onChange={e => handleChange("purchaseDate", e.target.value)} />
-        <Input id="Purchase Cost ($)" type="number" value={asset.purchaseCost ?? ""} disabled={isReadOnly} onChange={e => handleChange("purchaseCost", parseFloat(e.target.value))} />
-        <Input id="Budget Value ($)" type="number" value={asset.budgetValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("budgetValue", parseFloat(e.target.value))} />
-        <Input id="Contract Value ($)" type="number" value={asset.contractValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("contractValue", parseFloat(e.target.value))} />
+        <DetailInput label="Purchase Date" type="date" value={formatISODate(asset.purchaseDate)} disabled={isReadOnly} onChange={e => handleChange("purchaseDate", e.target.value)} />
+        <DetailInput label="Purchase Cost ($)" type="number" value={asset.purchaseCost ?? ""} disabled={isReadOnly} onChange={e => handleChange("purchaseCost", parseFloat(e.target.value))} />
+        <DetailInput label="Budget Value ($)" type="number" value={asset.budgetValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("budgetValue", parseFloat(e.target.value))} />
+        <DetailInput label="Contract Value ($)" type="number" value={asset.contractValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("contractValue", parseFloat(e.target.value))} />
       </FormCard>
 
       {/* 🛡️ Compliance Flags */}
@@ -111,13 +131,13 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
       {/* ⚕ FDA / Regulatory */}
       <div className="md:col-span-2" >
         <FormCard title="FDA / Regulatory Info" >
-          <Input id="Classification Name" value={asset.classificationName ?? ""} disabled={isReadOnly} onChange={e => handleChange("classificationName", e.target.value)} />
-          <Input id="Regulation Number" value={asset.regulationNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("regulationNumber", e.target.value)} />
-          <Input id="Panel" value={asset.panel ?? ""} disabled={isReadOnly} onChange={e => handleChange("panel", e.target.value)} />
+          <DetailInput label="Classification Name" value={asset.classificationName ?? ""} disabled={isReadOnly} onChange={e => handleChange("classificationName", e.target.value)} />
+          <DetailInput label="Regulation Number" value={asset.regulationNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("regulationNumber", e.target.value)} />
+          <DetailInput label="Panel" value={asset.panel ?? ""} disabled={isReadOnly} onChange={e => handleChange("panel", e.target.value)} />
           <Checkbox label="Prescription Required" checked={asset.prescriptionRequired ?? false} disabled={isReadOnly} onChange={e => handleChange("prescriptionRequired", e.target.checked)} />
           <Checkbox label="OTC" checked={asset.otc ?? false} disabled={isReadOnly} onChange={e => handleChange("otc", e.target.checked)} />
-          <Input id="Submission #" value={asset.submissionNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("submissionNumber", e.target.value)} />
-          <Input id="Manufacturer DUNS" value={asset.manufacturerDUNS ?? ""} disabled={isReadOnly} onChange={e => handleChange("manufacturerDUNS", e.target.value)} />
+          <DetailInput label="Submission #" value={asset.submissionNumber ?? ""} disabled={isReadOnly} onChange={e => handleChange("submissionNumber", e.target.value)} />
+          <DetailInput label="Manufacturer DUNS" value={asset.manufacturerDUNS ?? ""} disabled={isReadOnly} onChange={e => handleChange("manufacturerDUNS", e.target.value)} />
           <Textarea label="GMDN Definition" value={asset.gmdnDefinition ?? ""} disabled={isReadOnly} onChange={e => handleChange("gmdnDefinition", e.target.value)} />
         </FormCard>
       </div>
