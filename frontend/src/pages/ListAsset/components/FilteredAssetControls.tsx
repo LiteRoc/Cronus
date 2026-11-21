@@ -1,13 +1,13 @@
 // src/pages/ListAsset/components/FilterAssetControls.tsx
 
-import React, { useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { fetchManufacturers, fetchModels } from "@/services";
-import { useFilteredStore } from "@/hooks/useFilteredStore";
-import { Asset, AssetFilters } from "@/types"
+import type { AssetFilters } from "@/types"
 
-const FilteredAssetControls: React.FC = () => {
-  const { filters, setFilters, resetFilters } = useFilteredStore<AssetFilters, Asset>();
+type Props = { filters: Partial<AssetFilters>; setFilters: (next: Partial<AssetFilters>) => void };
+
+const FilteredAssetControls = ({ filters, setFilters }: Props) => {
 
   const { data: manufacturers = [] } = useSWR("manufacturers", fetchManufacturers);
   const { data: models = [] } = useSWR(
@@ -46,7 +46,6 @@ const FilteredAssetControls: React.FC = () => {
 
   const removeFilter = (key: keyof AssetFilters) => {
     const { [key]: _, ...remaining } = filters;
-    resetFilters();
     setFilters(remaining);
   };
 
@@ -133,7 +132,7 @@ const FilteredAssetControls: React.FC = () => {
 
         {/* Reset All */}
         <button
-          onClick={resetFilters}
+          onClick={() => setFilters({})}
           className="ml-auto text-sm text-red-500 hover:underline"
         >
           Reset All
@@ -205,6 +204,7 @@ const LifecycleFilterButton = ({
 }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={onClick}
     className={`px-3 py-1 rounded-full text-sm border ${
       active

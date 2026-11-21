@@ -6,19 +6,18 @@ import type { AssetFilters } from "@/types";
 import { useFacility } from "@/context/FacilityContext";
 import { useFilteredStore } from "@/hooks/useFilteredStore";
 
-export const useAssets = () => {
+export function useAssetListQuery(filters: Partial<AssetFilters>, page: number, pageSize: number) {
   const { selectedFacilityId } = useFacility();
-  const { filters, pagination, setPagination } = useFilteredStore();
-
-  const { data, error, isLoading, mutate } = useSWR(
-    ["assets", selectedFacilityId || "none", filters, pagination.page, pagination.pageSize],
-    ([, fid, f, page, size]) => fetchAssets(fid, f as AssetFilters, page, size),
-    {
-      dedupingInterval: 0,
-      revalidateOnFocus: true,
-      revalidateIfStale: true,
-    }
+  return useSWR(
+    ["assets", selectedFacilityId, filters, page, pageSize] as const,
+    ([, facility, activeFilters, currentPage, size]) => fetchAssets(facility, activeFilters, currentPage, size),
+    { dedupingInterval: 0, revalidateOnFocus: true, revalidateIfStale: true, keepPreviousData: false }
   );
+}
+
+export const useAssets = () => {
+  const { filters, pagination, setPagination } = useFilteredStore();
+  const { data, error, isLoading, mutate } = useAssetListQuery(filters as Partial<AssetFilters>, pagination.page, pagination.pageSize);
 
   // sync pagination back into store
   useEffect(() => {

@@ -14,24 +14,9 @@ const mocks = vi.hoisted(() => ({
   }
 }));
 vi.mock('@/hooks/useAssets', () => ({
-  useAssets: () => ({
-    assets: [],
-    totalPages: 1,
-    totalCount: 0,
-    pagination: {
-      page: 1,
-      pageSize: 10
-    },
-    setPagination: vi.fn(),
-    refresh: vi.fn(),
-    isLoading: false,
-    error: null,
-    lifecycleFilterCoverage: mocks.coverage
-  })
-}));
-vi.mock('@/hooks/useFilteredStore', () => ({
-  useFilteredStore: () => ({
-    setFilters: vi.fn()
+  useAssetListQuery: () => ({
+    data: { assets: [], totalPages: 1, totalAssets: 0, lifecycleFilterCoverage: mocks.coverage },
+    mutate: vi.fn(), isLoading: false, error: null
   })
 }));
 vi.mock('./components/FilteredAssetControls', () => ({

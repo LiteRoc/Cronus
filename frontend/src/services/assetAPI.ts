@@ -7,7 +7,7 @@ import apiClient from "./apiClient";
  */
 export const fetchAssets = async (
   facilityId: string | null,
-  filters: AssetFilters,
+  filters: Partial<AssetFilters>,
   page: number = 1,
   limit: number = 10 // now dynamic
 ): Promise<AssetListResponse> => {
@@ -21,7 +21,7 @@ export const fetchAssets = async (
     params.facilityId = facilityId;
   }
 
-  const response = await apiClient.get<AssetListResponse>("/assets", { params });
+  const response = await apiClient.get<AssetListResponse>("/assets", { params, headers: facilityId ? { "x-facility-id": facilityId } : undefined });
   return response.data;
 };
 
