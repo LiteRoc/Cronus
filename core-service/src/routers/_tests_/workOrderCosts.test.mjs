@@ -1172,3 +1172,104 @@ describe('vendor service editor', () => {
     expect(row.vendorServiceHistory).toBeUndefined();
   });
 });
+
+describe('admin work order cost review', () => {
+  const path = w => '/workorders/' + w._id + '/cost-review';
+  const preview = async w => (await request(app).get(path(w)).set(headers('admin')).expect(200)).body;
+  const send = (w, body) => request(app).post(path(w)).set(headers('admin')).send(body);
+  const approval = (token, vendor='none') => ({ action:'approve', token, evidence:'Synthetic service report',
+    labor:true, travel:true, parts:true, vendor });
+  async function legacy(extra={}) {
+    const w = { _id:id(), facilityId:f, assetId:asset, status:'Completed', completionDate:new Date(),
+      description:'Synthetic completed job', timeLogs:[], partsUsed:[], travelLogs:[], ...extra };
+    await W.collection.insertOne(w);
+    return w;
+  }
+
+  test('review releases only verified costs, preserves history, and reaches lifecycle and contract transport', async () => {
+    await publish(115);
+    const t = await mut.labor({facilityId:f},{timeSpent:330,workDate:'2024-07-01'},admin());
+    const w = await legacy({ timeLogs:[t], economics:{schemaVersion:1,revision:2,origin:'legacy_mixed',
+      unresolvedLegacyComponents:['import_scope_not_asserted']} });
+    const info = await preview(w);
+    expect(info.items[0].amount).toBe(632.5);
+    expect(engine.read(w).scopes.directMaintenance.total).toBeNull();
+    const {body} = await send(w,approval(info.token)).expect(200);
+    expect(body.review.approved).toBe(true);
+    expect(body.review.history[0]).toMatchObject({actor:String(actor),total:632.5,revision:3});
+    await send(w,approval(info.token)).expect(409);
+    const saved = await W.findById(w._id).lean();
+    expect(saved.costReviewHistory).toBeUndefined();
+    expect(saved.timeLogs).toEqual(w.timeLogs);
+    expect(engine.serialize(saved).costs.scopes.directMaintenance.total).toBe(632.5);
+    expect(engine.read(saved).cacheState).toBe('current');
+    const totals = await require('../../services/lifecycleMaintenance').getMaintenanceTotals(asset,{facilityId:f});
+    expect(totals.lifetime.scopes.directMaintenance.total).toBe(632.5);
+    const result = await send(w,{action:'revoke',token:body.review.token,evidence:'New evidence'}).expect(200);
+    expect(result.body.costs.scopes.directMaintenance).toMatchObject({total:null,knownSubtotal:632.5});
+    expect(result.body.review.history.map(e=>e.action)).toEqual(['approve','revoke']);
+  });
+
+  test('covered vendor hours never become internal labor and a later edit reopens the review', async () => {
+    await publish(115);
+    const t = await mut.labor({facilityId:f},{timeSpent:15,workDate:'2024-08-10'},admin());
+    const w = await legacy({ timeLogs:[t],vendorService:{vendorName:'External',coverage:'contract',laborHours:2,totalCost:0} });
+    const {token} = await preview(w);
+    await send(w,approval(token)).expect(400);
+    const result = await send(w,approval(token,'covered')).expect(200);
+    expect(result.body.costs.scopes.directMaintenance.total).toBe(28.75);
+    expect(result.body.costs.scopes.vendorDirect.total).toBe(0);
+    await request(app).patch('/workorders/'+w._id+'/vendor-service').set(headers())
+      .send({expectedRevision:0,travelHours:1}).expect(200);
+    const updated = await preview(w);
+    expect(updated.approved).toBe(false);
+    expect(updated.history[1].action).toBe('invalidated');
+    expect(engine.read(await W.findById(w._id).lean()).scopes.directMaintenance.total).toBeNull();
+  });
+
+  test('a documented reported invoice is counted once and cannot be waived', async () => {
+    const w = await legacy({vendorService:{vendorName:'Supplier',reportedInvoiceTotal:145.25}});
+    const info = await preview(w);
+    expect(info.vendor).toEqual({invoice:145.25});
+    await send(w,approval(info.token,'covered')).expect(400);
+    const response = await send(w,approval(info.token,'invoice')).expect(200);
+    expect(response.body.costs.scopes.directMaintenance.total).toBe(145.25);
+  });
+
+  test('conflicting reported and verified invoice totals prevent approval', async () => {
+    const vendorService = { vendorName:'Supplier', totalCost:75, reportedInvoiceTotal:90,
+      attribution:{ status:'attributable', evidenceRef:'Document', recordedBy:actor },
+      pricing:{ total:mut.envelope(admin(),{basis:'documented', sourceKind:'historical_document',sourceId:'A'}) } };
+    const w = await legacy({vendorService});
+    const info = await preview(w);
+    expect(info.vendor).toEqual({});
+    await send(w,approval(info.token,'recorded')).expect(400);
+    expect((await W.findById(w._id).lean()).vendorService.totalCost).toBe(75);
+  });
+
+  test('unpriced entries, pending invoices and conflicting amounts remain unresolved', async () => {
+    for (const extra of [{timeLogs:[{timeSpent:60,laborCost:0,laborRate:0}]},
+      {partsUsed:[{quantity:1}]},{travelLogs:[{travelTime:20}]}]) {
+      const w = await legacy(extra);
+      await send(w,approval((await preview(w)).token)).expect(409);
+    }
+    for (const vendorService of [{coverage:'pending_invoice'}, {coverage:'no_charge',reportedInvoiceTotal:10}, {totalCost:72}, {pricing:{reportedAmounts:{partsCost:45}}}]) {
+      const w = await legacy({vendorService});
+      expect((await preview(w)).vendor).toEqual({});
+    }
+  });
+
+  test('admin and facility scope, evidence, confirmations and stale preview are enforced', async () => {
+    const w = await legacy();
+    const {token} = await preview(w);
+    await request(app).get(path(w)).set(headers()).expect(403);
+    await request(app).post(path(w)).set(headers()).send(approval(token)).expect(403);
+    await request(app).post(path(w)).set(headers('admin',other)).send(approval(token)).expect(404);
+    for (const change of [{evidence:' '},{parts:false},{labor:1},{travel:null},{costs:{}},{vendor:'constructor'}])
+      await send(w,{...approval(token),...change}).expect(400);
+    await W.updateOne({_id:w._id},{$set:{description:'Changed'}});
+    await send(w,approval(token)).expect(409);
+    await W.updateOne({_id:w._id},{$set:{status:'Open'}});
+    await request(app).get(path(w)).set(headers('admin')).expect(404);
+  });
+});

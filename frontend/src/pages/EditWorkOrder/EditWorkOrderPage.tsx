@@ -1,3 +1,4 @@
+import WorkOrderCostReview from './components/WorkOrderCostReview';
 import VendorServiceSection from './components/VendorServiceSection';
 import WorkOrderCostSummary from './components/WorkOrderCostSummary';
 //src/pages/EditWorkOrder/EditWorkOrderPage.tsx
@@ -124,6 +125,9 @@ const EditWorkOrderPage: React.FC = () => {
       />
 
       <WorkOrderCostSummary costs={workOrder.costs} />
+      {user?.role === 'admin' && workOrder.status === 'Completed' &&
+        <WorkOrderCostReview key={workOrderId} id={workOrderId} revision={workOrder.economics?.revision ?? 0}
+          onSaved={patch => mutate(current => current && ({ ...current, ...patch }), false)} />}
       <VendorServiceSection key={workOrderId} workOrder={workOrder}
         onSaved={patch => mutate(current => current && ({ ...current, ...patch }), false)} />
       {/* Add Time Log Button */}

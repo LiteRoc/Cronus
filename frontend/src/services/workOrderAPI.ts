@@ -231,3 +231,32 @@ export const deletePartFromWorkOrder = async (workOrderId: string, partId: strin
   return data;
 };
 
+
+export type CostCategory = 'labor' | 'travel' | 'parts';
+export type VendorDecision = 'none' | 'covered' | 'no_charge' | 'recorded' | 'invoice';
+export interface CostReview {
+  token: string;
+  revision: number;
+  approved: boolean;
+  items: Array<{ key: CostCategory; count: number; amount: number; blockers: string[] }>;
+  vendor: Partial<Record<VendorDecision, number>>;
+  vendorName?: string;
+  history: Array<{
+    action: 'approve' | 'revoke' | 'invalidated'; revision: number; actor: string;
+    at: string; evidence: string; total?: number | null; vendor?: VendorDecision;
+  }>;
+}
+
+export async function getCostReview(id: string) {
+  return (await apiClient.get<CostReview>(`/workorders/${id}/cost-review`)).data;
+}
+
+type ReviewDecision = { token: string; evidence: string } & (
+  | { action: 'revoke' }
+  | ({ action: 'approve'; vendor: VendorDecision } & Record<CostCategory, boolean>)
+);
+
+export async function saveCostReview(id: string, decision: ReviewDecision) {
+  type Result = Pick<WorkOrder, 'economics' | 'costs' | 'updatedAt'> & { review: CostReview };
+  return (await apiClient.post<Result>(`/workorders/${id}/cost-review`, decision)).data;
+}

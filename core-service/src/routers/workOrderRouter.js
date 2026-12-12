@@ -263,7 +263,7 @@ router.get("/by-contract/:contractId", authenticateToken, async (req, res) => {
 const createFields = ['assetId','facilityId','departmentId','assignedTo','description','workOrderType',
   'priority','status','requestDate','scheduledDate','dueDate','completionDate','requestedBy','vendorService'];
 const protectedCreateFields = ['referenceReceipt','referenceFence','referenceReceipts','_id','ticketId','createdFrom','createdBy','updatedBy','createdAt','updatedAt',
-  'economics','importIdentity','importProvenance','costRepairHistory','deletedAt','deletedBy','workOrderNumber','timeLogs','travelLogs','partsUsed','testEquipmentUsed','procedures','costs'];
+  'economics','importIdentity','importProvenance','costRepairHistory','costReviewHistory','deletedAt','deletedBy','workOrderNumber','timeLogs','travelLogs','partsUsed','testEquipmentUsed','procedures','costs'];
 router.post('/', attachContractClient, authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
   try {
     ownership.object(req.body);
@@ -408,6 +408,23 @@ router.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), ensureTen
   } catch (err) {
     return subresourceError(res, err);
   }
+});
+
+const costReviews = require('../services/workOrderCosts/review');
+const reviewAccess = [authenticateToken, authorizeRoles('admin'), ensureTenantOwnsWorkOrder];
+async function reviewFilter(req) {
+  const facilityId = await ownership.selectedFacility(req);
+  return { _id: req.params.id, facilityId, deletedAt: null, status: 'Completed' };
+}
+router.get('/:id/cost-review', ...reviewAccess, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store').json(await costReviews.preview(await reviewFilter(req)));
+  } catch (err) { return subresourceError(res, err); }
+});
+router.post('/:id/cost-review', ...reviewAccess, async (req, res) => {
+  try {
+    res.json(await costReviews.record(await reviewFilter(req), req.body, req.user));
+  } catch (err) { return subresourceError(res, err); }
 });
 
 // Vendor work is maintained separately from the signed-in user's logs.

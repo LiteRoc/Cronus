@@ -210,6 +210,12 @@ async function mutate(filter, actor, action, handle = null) {
       changedAt: patch.updatedAt, revision: next.vendorService.serviceRevision
     } };
   }
+  if (changed && before.economics?.costReview) {
+    update.$push = { ...update.$push, costReviewHistory: {
+      action: 'invalidated', revision: next.economics.revision,
+      actor: patch.updatedBy, at: patch.updatedAt, evidence: 'Work order cost inputs changed'
+    } };
+  }
   if (handle) {
     Object.assign(update.$set, referenceLifecycle.destinationStamp(handle));
     handle.writeStarted = true;
@@ -221,7 +227,7 @@ async function mutate(filter, actor, action, handle = null) {
       }
     }]
   }, update, {
-    projection: { vendorReportPdf: 0, vendorServiceHistory: 0 },
+    projection: { vendorReportPdf: 0, vendorServiceHistory: 0, costReviewHistory: 0 },
     returnDocument: 'after',
     includeResultMetadata: false,
     ...(handle ? { writeConcern: { w: 1, j: true } } : {})

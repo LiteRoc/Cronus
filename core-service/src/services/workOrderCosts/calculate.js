@@ -41,6 +41,8 @@ function inputs(w) {
     }, ['_id', 'partId', 'quantity', 'unitCost', 'extendedCost', 'pricing'])),
     travelLogs: (w.travelLogs || []).map(x => pick(x, ['_id', 'travelTime', 'workDate'])),
     vendorService: w.vendorService || null,
+    // Unreviewed records retain their original v1 fingerprints.
+    review: w.economics?.costReview,
     origin: w.economics?.origin || 'legacy',
     unresolvedLegacyComponents: w.economics?.unresolvedLegacyComponents || []
   };
@@ -135,12 +137,34 @@ function vendor(v, native) {
     selectedBasis: complete ? 'component_sum' : 'incomplete'
   };
 }
+// A review certifies completeness for this exact set of economic inputs.
+// The history and private evidence are outside normal report projections.
+function reviewSource(w) {
+  return fingerprint({ ...w, economics: { ...w.economics, costReview: undefined } });
+}
+function activeReview(w) {
+  const r = w.economics?.costReview;
+  return r && r.revision === w.economics.revision && r.reviewedBy && r.reviewedAt &&
+    r.source === reviewSource(w) ? r : null;
+}
+function reviewedVendor(v, native, review) {
+  const original = vendor(v, native);
+  if (!review || original.isComplete) return original;
+  if (['covered', 'no_charge', 'invoice'].includes(review.vendor) && v &&
+      original.reconciliation !== 'discrepancy' && finite(review.vendorAmount)) {
+    return { ...scope([review.vendorAmount], [], ['documented']),
+      reconciliation: 'unavailable', selectedBasis: review.vendor === 'invoice' ? 'invoice_total' : 'documented_coverage' };
+  }
+  return original;
+}
+
 function calculate(w, now = new Date()) {
   const native = w.economics?.schemaVersion === 1 && ['native', 'import'].includes(w.economics?.origin);
   const labor = lines(w.timeLogs, 'internalLabor', 'laborRate', 'laborCost', 'timeSpent', 60);
   const parts = lines(w.partsUsed, 'internalParts', 'unitCost', 'extendedCost', 'quantity', 1);
   const travel = scope([], (w.travelLogs || []).map(e => missing('internalTravel', 'travel_policy_unapproved', e._id)));
-  if (!native) {
+  const review = activeReview(w);
+  if (!native && !review) {
     for (const [name, s] of [['internalLabor', labor], ['internalParts', parts], ['internalTravel', travel]]) {
       s.missingComponents.push(missing(name, 'legacy_scope_unknown'));
       s.isComplete = false;
@@ -148,7 +172,7 @@ function calculate(w, now = new Date()) {
     }
   }
   const internal = combine([labor, travel, parts]);
-  const vendorDirect = vendor(w.vendorService, native);
+  const vendorDirect = reviewedVendor(w.vendorService, native || review?.vendor === 'none', review);
   const narrow = combine([labor, parts]);
   return {
     currency: 'USD',
@@ -233,6 +257,8 @@ module.exports = {
   sum,
   stable,
   fingerprint,
+  reviewSource,
+  activeReview,
   trusted,
   scope,
   combine,
