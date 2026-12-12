@@ -215,7 +215,7 @@ assetRouter.get('/:id', authenticateToken, async (req, res) => {
         const benchmarkComparison = computeBenchmarkComparison(asset, asset.templateId);
 
         res.status(200).json({
-          ...asset.toObject(),
+          ...asset.toObject({ flattenMaps: true }),
           workOrders: relatedWorkOrders,
           benchmarkComparison,
         });
@@ -282,6 +282,7 @@ assetRouter.post('/', authenticateToken, authorizeRoles('admin', 'tech'), async 
       model: (model ?? tpl?.model ?? tpl?.versionOrModel ?? '').toString().trim(),
       description: (description ?? tpl?.description ?? tpl?.brandName ?? ''),
       kind: tpl?.kind || 'GenericAsset',
+      modelNumber: input.modelNumber,
       serialNumber: serialNumber || undefined,
       equipmentClass: tpl?.equipmentClass || '',
       classificationName: tpl?.classificationName || '',

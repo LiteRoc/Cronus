@@ -167,6 +167,7 @@ router.post(['/from-di-or-udi', '/from-di'], authenticateToken, authorizeRoles('
       model: (assetInput.model ?? templateDoc.model ?? '').toString().trim(),
       description: assetInput.description ?? templateDoc.description ?? templateDoc.brandName ?? '',
       equipmentClass: templateDoc.equipmentClass,
+      modelNumber: assetInput.modelNumber,
       serialNumber: assetInput.serialNumber ?? pi.serialNumber ?? undefined,
       facilityId,
       departmentId: assetInput.departmentId || undefined,

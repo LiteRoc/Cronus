@@ -52,6 +52,7 @@ const AssetSchema = new Schema({
   manufacturer: { type: String, required: true, trim: true },
   model: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
+  modelNumber: { type: String, trim: true },
   serialNumber: { type: String, trim: true },
   revisionNumber: { type: String, trim: true },
   status: { type: String, enum: ['Active', 'Inactive', 'Pending', 'Retired'], default: 'Active' },

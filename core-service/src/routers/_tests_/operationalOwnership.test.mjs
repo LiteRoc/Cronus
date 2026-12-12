@@ -204,3 +204,26 @@ test('transient transaction retry commits one Work Order and one counter increme
  expect((await Counter.findById('wo:global')).seq).toBe(51);
  const stored=await doc(Ticket,ticket._id);expect(stored.status).toBe('Converted');expect(str(stored.workOrderId)).toBe(response.body.workOrder._id);
 });
+
+test('model number survives create, edit and reload independently of imported attributes', async () => {
+  const attributes = { modelNumber: 'Legacy', department: 'Synthetic' };
+  const created = await send('post', '/assets', assetBody({ modelNumber: ' 001-a ', attributes })).expect(201);
+  const url = '/assets/' + created.body.asset._id;
+  const first = await send('get', url).expect(200);
+  expect(first.body.modelNumber).toBe('001-a');
+  expect(first.body.attributes).toMatchObject(attributes);
+  await send('put', url, { modelNumber: ' 002-B ', attributes: first.body.attributes }).expect(200);
+  await send('put', url, { description: 'Other edit' }).expect(200);
+  const saved = await send('get', url).expect(200);
+  expect(saved.body).toMatchObject({ model: 'Device', modelNumber: '002-B', attributes });
+  await send('put', url, { modelNumber: '' }).expect(200);
+  expect((await send('get', url).expect(200)).body).toMatchObject({ modelNumber: '', attributes });
+});
+test('invalid model numbers are rejected instead of coerced', async () => {
+  await send('post', '/assets', assetBody({modelNumber: 123})).expect(400);
+  await send('put', '/assets/' + aa, {modelNumber: ['x']}).expect(400);
+});
+test('UDI creation retains an explicit asset model number', async () => {
+  const result = await send('post', '/templates/from-di-or-udi', udiBody({modelNumber:'001-X'})).expect(201);
+  expect(result.body.asset.modelNumber).toBe('001-X');
+});

@@ -38,3 +38,13 @@ test('edit Department cache is keyed by selected Facility',async()=>{
  const view=renderHook(()=>useFacilityDepartmentData(),{wrapper});await waitFor(()=>expect(view.result.current.departments[0]?.name).toBe('Department A'));
  context.selectedFacilityId='B';api.getDepartmentsByFacility.mockResolvedValue([{_id:'b',name:'Department B'}]);view.rerender();await waitFor(()=>expect(view.result.current.departments[0]?.name).toBe('Department B'));
 });
+
+test('Quick Add sends an optional model number as text', async () => {
+  api.addAsset.mockResolvedValue({ asset: { _id: 'synthetic' } });
+  render(<MemoryRouter><AssetModal isOpen onClose={() => {}} onCreated={() => {}} /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'Department A' });
+  const input = screen.getByLabelText('Model Number');
+  fireEvent.change(input, { target: { value: '001-X' } });
+  fireEvent.submit(input.closest('form')!);
+  await waitFor(() => expect(api.addAsset).toHaveBeenCalledWith(expect.objectContaining({modelNumber: '001-X'})));
+});

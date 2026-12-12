@@ -75,9 +75,10 @@ async function department(value, facilityId, session = null) {
   if (value === null || value === '') return null;
   return (await reference(Department, value, { facilityId }, session))._id;
 }
-const assetCreateFields = ['templateId','ctrlNumber','departmentId','locationNote','notes','manufacturer','model','description','serialNumber','parentAsset','relationToParent','maintenanceSchedule','attributes'];
+const assetCreateFields = ['templateId','ctrlNumber','departmentId','locationNote','notes','manufacturer','model','modelNumber','description','serialNumber','parentAsset','relationToParent','maintenanceSchedule','attributes'];
 const assetEditFields = [...assetCreateFields, 'revisionNumber','status','manufactureDate','serviceStartDate','lifecyclePolicy','purchase','acquisitionDate','installationDate','retirementDate','purchaseDate','purchaseCost','budgetValue','contractValue','manufacturerRecommendedPMFrequency','equipmentClass','classificationName','regulationNumber','panel','recordStatus','prescriptionRequired','otc','submissionNumber','manufacturerDUNS','gmdnDefinition','riskLevel','isHIPAARelevant','isAlarmed','isSecuritySensitive','isAEMExcluded','documents','images'];
 async function assetReferences(payload, facilityId, ownId = null, existingTemplateId = null) {
+  if (Object.hasOwn(payload, 'modelNumber') && typeof payload.modelNumber !== 'string') fail(400, 'Model number must be text');
   if (Object.hasOwn(payload, 'departmentId')) payload.departmentId = await department(payload.departmentId, facilityId);
   if (payload.templateId) {
     const template = await reference(Template, payload.templateId);

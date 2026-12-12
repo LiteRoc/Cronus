@@ -21,6 +21,7 @@ const CreateAssetModal: React.FC<CreateAssetModalProps> = ({ isOpen, onClose, on
   const [ctrlNumber, setCtrlNumber] = useState('');
   const [manufacturer, setManufacturer] = useState('');
   const [model, setModel] = useState('');
+  const [modelNumber, setModelNumber] = useState('');
   const [description, setDescription] = useState("");
   const [serialNumber, setSerialNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -83,6 +84,7 @@ const CreateAssetModal: React.FC<CreateAssetModalProps> = ({ isOpen, onClose, on
         templateId: selectedTemplateId,
         manufacturer: manufacturer,
         model: model,
+        ...(modelNumber.trim() ? { modelNumber: modelNumber.trim() } : {}),
         description: description,
         ctrlNumber: ctrlNumber,                    // required by base schema
         facilityId: selectedFacilityId,
@@ -135,6 +137,7 @@ const CreateAssetModal: React.FC<CreateAssetModalProps> = ({ isOpen, onClose, on
     setCtrlNumber("");
     setManufacturer("");
     setModel("");
+    setModelNumber("");
     setDescription("");
     setSerialNumber("");
     setSelectedDept("");
@@ -208,6 +211,17 @@ const CreateAssetModal: React.FC<CreateAssetModalProps> = ({ isOpen, onClose, on
               onChange={(e) => setModel(e.target.value)}
               className="border rounded px-3 py-2 w-full"
               required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="quick-add-model-number" className="block text-sm font-medium">Model Number</label>
+            <input
+              id="quick-add-model-number"
+              type="text"
+              value={modelNumber}
+              onChange={(e) => setModelNumber(e.target.value)}
+              className="border rounded px-3 py-2 w-full"
             />
           </div>
 
