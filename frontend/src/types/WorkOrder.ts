@@ -1,7 +1,27 @@
 import type { WorkOrderCosts, EconomicPricing } from './WorkOrderCosts';
 // src/types/WorkOrders.ts
 
+export interface VendorService {
+  serviceRevision?: number;
+  vendorId?: string | null;
+  vendorName?: string;
+  vendorWorkOrderNumber?: string;
+  technician?: string;
+  serviceDate?: string | null;
+  coverage?: string;
+  partsSuppliedBy?: string;
+  serviceNotes?: string;
+  laborHours?: number | null;
+  travelHours?: number | null;
+  invoiceNumber?: string;
+  poNumber?: string;
+  sourceDocument?: string;
+  reportedInvoiceTotal?: number | null;
+}
+
 export interface WorkOrder {
+  vendorService?: VendorService | null;
+  vendorReport?: { uploadedAt: string; size: number };
   costs?: WorkOrderCosts;
   economics?: { schemaVersion: number; revision: number; origin: string; changedAt?: string; changedBy?: string; unresolvedLegacyComponents?: string[] };
   _id: string;

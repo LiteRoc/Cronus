@@ -1,3 +1,4 @@
+import VendorServiceSection from './components/VendorServiceSection';
 import WorkOrderCostSummary from './components/WorkOrderCostSummary';
 //src/pages/EditWorkOrder/EditWorkOrderPage.tsx
 
@@ -123,6 +124,8 @@ const EditWorkOrderPage: React.FC = () => {
       />
 
       <WorkOrderCostSummary costs={workOrder.costs} />
+      <VendorServiceSection key={workOrderId} workOrder={workOrder}
+        onSaved={patch => mutate(current => current && ({ ...current, ...patch }), false)} />
       {/* Add Time Log Button */}
       <div className="flex justify-end">
         <Button
@@ -131,7 +134,7 @@ const EditWorkOrderPage: React.FC = () => {
           size="md"         // or "sm", "lg"
           className="mt-4"
         >
-          + Add Time / Travel Log
+          + Add Internal Time / Travel
         </Button>
       </div>
 

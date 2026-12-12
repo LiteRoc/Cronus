@@ -1075,3 +1075,100 @@ test.each(['Completed', 'reopened'])('#17 correction on %s retains original auth
   expect(after.timeLogs[0]).toEqual({ ...before.timeLogs[0], timeSpent: 90, laborCost: 150 });
   expect(lookup).not.toHaveBeenCalled(); currentEconomics(after);
 });
+
+describe('vendor service editor', () => {
+  const endpoint = w => '/workorders/' + w.id + '/vendor-service';
+  const details = { expectedRevision: 0, vendorName: 'Example Service', technician: 'Tech A',
+    vendorWorkOrderNumber: 'A-12', serviceDate: '2026-08-01', coverage: 'contract',
+    partsSuppliedBy: 'Customer', laborHours: 1, travelHours: 0.5, reportedInvoiceTotal: 0 };
+
+  test('separates hours and unverified amounts, preserves internal labor and detects stale edits', async () => {
+    const w = await native();
+    await publish(115);
+    await request(app).post('/workorders/' + w.id + '/time-logs').set(headers())
+      .send({ timeSpent: 15, workDate: '2024-06-01' }).expect(200);
+    const before = await W.findById(w.id).lean();
+    const save = body => request(app).patch(endpoint(w)).set(headers()).send(body);
+    const r = await save(details).expect(200);
+    expect(r.body.vendorService).toMatchObject({ serviceRevision: 1, laborHours: 1, travelHours: 0.5 });
+    expect(r.body.costs.scopes.vendorDirect.total).toBeNull();
+    expect(r.body.costs.components.internalLabor.total).toBe(28.75);
+    await save(details).expect(409);
+    await save({ expectedRevision: 1, laborHours: null, travelHours: 0 }).expect(200);
+    const after = await W.findById(w.id).select('+vendorServiceHistory').lean();
+    expect(after.timeLogs).toEqual(before.timeLogs);
+    expect(after.travelLogs).toEqual([]);
+    expect(after.vendorService).toMatchObject({ laborHours: null, travelHours: 0, technician: 'Tech A' });
+    expect(after.vendorServiceHistory[1].previous.laborHours).toBe(1);
+    expect(engine.read(after).cacheState).toBe('current');
+  });
+
+  test('edits a completed legacy order without duplicating vendor hours or certifying legacy zeroes', async () => {
+    const legacy = {
+      _id: id(), facilityId: f, assetId: asset, status: 'Completed', description: 'Synthetic repair',
+      timeLogs: [{ _id: id(), userId: actor, timeSpent: 15, laborRate: 0, laborCost: 0 }],
+      travelLogs: [], partsUsed: [],
+      vendorService: { vendorName: 'Synthetic vendor', laborHours: 1, travelHours: 0.5,
+        totalCost: 0, sourceDocument: 'original.pdf', legacyField: 'preserve' }
+    };
+    await W.collection.insertOne(legacy);
+    const result = await request(app).patch(endpoint({ id: legacy._id })).set(headers())
+      .send({ expectedRevision: 0, technician: 'External technician', coverage: 'contract' }).expect(200);
+    expect(result.body.costs.scopes.vendorDirect.total).toBeNull();
+    expect(result.body.costs.components.internalLabor.total).toBeNull();
+    const saved = await W.findById(legacy._id).lean();
+    expect(saved.vendorService).toMatchObject(legacy.vendorService);
+    expect(saved.timeLogs).toEqual(legacy.timeLogs);
+    expect(saved.travelLogs).toEqual([]);
+    expect(saved.economics.origin).toBe('legacy_mixed');
+    expect(saved.status).toBe('Completed');
+  });
+
+  test('preserves imported pricing and attribution', async () => {
+    const result = await imports.importWorkOrder({ assetId: asset, description: 'Imported',
+      vendorService: { vendorName: 'External', totalCost: 90, evidence: { totalCost: { reference: 'invoice' } },
+        attribution: { status: 'attributable', evidenceRef: 'verified' } } },
+      { system: 'synthetic', recordId: 'A', documentRef: 'doc', facilityId: f }, admin());
+    const before = await W.findById(result.workOrder._id).lean();
+    const r = await request(app).patch(endpoint({id:before._id})).set(headers('admin'))
+      .send({ expectedRevision: 0, travelHours: 1, serviceNotes: 'Travel confirmed' }).expect(200);
+    expect(r.body.costs.scopes.vendorDirect.total).toBe(90);
+    const saved = await W.findById(before._id).lean();
+    expect(saved.vendorService.pricing).toEqual(before.vendorService.pricing);
+    expect(saved.vendorService.attribution).toEqual(before.vendorService.attribution);
+  });
+
+  test('rejects unauthorized, unsafe, malformed and archived edits', async () => {
+    const w = await native();
+    const save = () => request(app).patch(endpoint(w));
+    await save().set(headers('customer')).send(details).expect(403);
+    await save().set(headers('technician',other)).send(details).expect(404);
+    for (const invalid of [{vendorName:' '},{serviceDate:'2026-02-30'},{laborHours:-1},
+      {travelHours:'2'},{coverage:'invalid'},{pricing:{}},{totalCost:100},{vendorId:String(id())},
+      {reportedInvoiceTotal:0.123}]) {
+      await save().set(headers()).send({...details,...invalid}).expect(400);
+    }
+    await W.updateOne({_id:w._id},{$set:{status:'Archived'}});
+    await save().set(headers()).send(details).expect(404);
+  });
+
+  test('restricts PDF upload and download to the work order facility', async () => {
+    const w = await native();
+    const url = endpoint(w) + '/report';
+    const pdf = Buffer.from('%PDF-1.4\nsynthetic\n%%EOF');
+    const upload = (data, facility=f) => request(app).put(url).set(headers('technician',facility))
+      .type('application/pdf').send(data);
+    await upload(pdf).expect(409);
+    await request(app).patch(endpoint(w)).set(headers()).send(details).expect(200);
+    await upload(Buffer.from('no')).expect(400);
+    await upload(pdf,other).expect(404);
+    await upload(pdf).expect(201);
+    await upload(pdf).expect(409);
+    await request(app).get(url).set(headers('technician',other)).expect(404);
+    const response = await request(app).get(url).set(headers()).expect(200);
+    expect(response.body).toEqual(pdf);
+    const row = await W.findById(w.id).lean();
+    expect(row.vendorReportPdf).toBeUndefined();
+    expect(row.vendorServiceHistory).toBeUndefined();
+  });
+});

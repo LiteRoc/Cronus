@@ -410,6 +410,51 @@ router.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), ensureTen
   }
 });
 
+// Vendor work is maintained separately from the signed-in user's logs.
+const vendorAccess = [authenticateToken, authorizeRoles('admin', 'technician'), ensureTenantOwnsWorkOrder];
+function vendorFilter(req) {
+  const facilityId = req.headers['x-facility-id'] || req.user.facilityId;
+  if (!isObjectId(facilityId)) ownership.fail(400, 'Select a facility');
+  return { ...req.workOrderFilter, facilityId, deletedAt: null, status: { $ne: 'Archived' } };
+}
+
+router.patch('/:id/vendor-service', ...vendorAccess, async (req, res) => {
+  try {
+    const { workOrder } = await require('../services/workOrderCosts/vendorService')
+      .record(vendorFilter(req), req.body, req.user);
+    res.json({ vendorService: workOrder.vendorService, costs: costEngine.read(workOrder),
+      economics: workOrder.economics, updatedAt: workOrder.updatedAt });
+  } catch (err) { return subresourceError(res, err); }
+});
+
+router.put('/:id/vendor-service/report', ...vendorAccess,
+  express.raw({ type: 'application/pdf', limit: '5mb', inflate: false }), async (req, res) => {
+    try {
+      const pdf = req.body;
+      if (!Buffer.isBuffer(pdf) || !pdf.subarray(0, 5).equals(Buffer.from('%PDF-')) ||
+          !pdf.subarray(-1024).includes('%%EOF')) {
+        return res.status(400).json({ error: 'Select a PDF service report.' });
+      }
+      const vendorReport = { uploadedBy: req.user.id, uploadedAt: new Date(), size: pdf.length };
+      const saved = await WorkOrder.findOneAndUpdate({
+        ...vendorFilter(req), vendorService: { $ne: null }, vendorReportPdf: null
+      }, { $set: { vendorReportPdf: pdf, vendorReport, updatedBy: req.user.id } },
+      { new: true, runValidators: true }).select('vendorReport');
+      if (!saved) return res.status(409).json({ error: 'Report already attached or service unavailable. Refresh the work order.' });
+      res.status(201).json({ vendorReport: saved.vendorReport });
+    } catch (err) { return subresourceError(res, err); }
+  });
+
+router.get('/:id/vendor-service/report', ...vendorAccess, async (req, res) => {
+  try {
+    const wo = await WorkOrder.findOne(vendorFilter(req)).select('vendorReportPdf');
+    if (!wo?.vendorReportPdf) return res.status(404).json({ error: 'Report not found' });
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "sandbox; default-src 'none'" });
+    res.attachment('vendor-service.pdf').send(Buffer.from(wo.vendorReportPdf));
+  } catch (err) { return subresourceError(res, err); }
+});
+
 // ---------- Assign (internal) ----------
 router.patch('/:id/assign', authenticateToken, authorizeRoles('admin', 'tech'), ensureTenantOwnsWorkOrder, async (req, res) => {
   try {

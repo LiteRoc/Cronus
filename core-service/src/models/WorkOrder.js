@@ -70,6 +70,13 @@ const PartUsageSchema = new mongoose.Schema({
 }, { _id: false });
 
 const VendorServiceSchema = new Schema({
+  serviceRevision: Number,
+  technician: String,
+  serviceDate: String,
+  coverage: String,
+  partsSuppliedBy: String,
+  serviceNotes: String,
+  reportedInvoiceTotal: Number,
   vendorId: { type: Schema.Types.ObjectId, ref: 'Vendor', default: null },
   vendorName: { type: String, default: '' },
   vendorWorkOrderNumber: { type: String, default: '' },
@@ -132,6 +139,12 @@ const WorkOrderSchema = new Schema({
 
   // vendor service details (if this WO was created from a vendor report or includes vendor work)
   vendorService: { type: VendorServiceSchema, default: null },
+
+  vendorServiceHistory: { type: [Schema.Types.Mixed], default: undefined, select: false },
+  vendorReportPdf: { type: Buffer, select: false },
+  vendorReport: { type: new Schema({
+    uploadedAt: Date, uploadedBy: Schema.Types.ObjectId, size: Number
+  }, { _id: false }), default: undefined },
 
   // parts used
   partsUsed: { type: [PartUsageSchema], default: [] },
@@ -200,7 +213,7 @@ WorkOrderSchema.add({
 });
 
 const economicContext = require('../services/workOrderCosts/context');
-const protectedRoots = ['timeLogs','travelLogs','partsUsed','vendorService','costs','economics','importIdentity','importProvenance','costRepairHistory'];
+const protectedRoots = ['timeLogs','travelLogs','partsUsed','vendorService','vendorServiceHistory','costs','economics','importIdentity','importProvenance','costRepairHistory'];
 function protectEconomicChanges() {
   if (!economicContext.authorized() && !this.isNew && protectedRoots.some(k => this.isModified(k))) {
     throw new Error('Economic changes require the canonical Work Order service');

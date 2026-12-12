@@ -201,6 +201,15 @@ async function mutate(filter, actor, action, handle = null) {
   }
   const authorizedFilter = WorkOrder.findOne(filter).cast(WorkOrder);
   const update = { $set: patch };
+  // Vendor edits replace only the validated operational fields. Keep old
+  // pricing evidence, including legacy values not in the current schema.
+  if (next.vendorService !== before.vendorService) {
+    patch.vendorService = next.vendorService;
+    update.$push = { vendorServiceHistory: {
+      previous: before.vendorService ?? null, changedBy: patch.updatedBy,
+      changedAt: patch.updatedAt, revision: next.vendorService.serviceRevision
+    } };
+  }
   if (handle) {
     Object.assign(update.$set, referenceLifecycle.destinationStamp(handle));
     handle.writeStarted = true;
@@ -212,6 +221,7 @@ async function mutate(filter, actor, action, handle = null) {
       }
     }]
   }, update, {
+    projection: { vendorReportPdf: 0, vendorServiceHistory: 0 },
     returnDocument: 'after',
     includeResultMetadata: false,
     ...(handle ? { writeConcern: { w: 1, j: true } } : {})

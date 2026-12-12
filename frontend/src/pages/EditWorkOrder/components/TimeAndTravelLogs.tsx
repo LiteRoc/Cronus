@@ -17,7 +17,7 @@ interface Props {
 
 const TimeAndTravelLogs: React.FC<Props> = ({ workOrder, onEditTimeLog, onDeleteTimeLog, onEditTravelLog, onDeleteTravelLog }) => {
   return (
-    <FormCard title="Time & Travel Logs">
+    <FormCard title="Internal Time & Travel Logs">
       <div className="space-y-6 mt-8">
         {/* Time Logs */}
         <div>

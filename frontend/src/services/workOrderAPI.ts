@@ -65,6 +65,30 @@ export const workOrderByType = async (type: string): Promise<WorkOrder[]> => {
   }
 };
 
+type ServiceResult = Pick<WorkOrder, 'vendorService' | 'costs' | 'economics' | 'updatedAt'>;
+
+export async function saveVendorService(id: string, changes: Record<string, string | number | null>) {
+  const response = await apiClient.patch<ServiceResult>(`/workorders/${id}/vendor-service`, changes);
+  return response.data;
+}
+
+export async function attachVendorReport(id: string, file: File) {
+  const response = await apiClient.put<Pick<WorkOrder, 'vendorReport'>>(
+    `/workorders/${id}/vendor-service/report`, file, { headers: { 'Content-Type': 'application/pdf' } }
+  );
+  return response.data;
+}
+
+export async function downloadVendorReport(id: string) {
+  const response = await apiClient.get<Blob>(`/workorders/${id}/vendor-service/report`, { responseType: 'blob' });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'vendor-service.pdf';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
 export const fetchWorkOrder = async (id: string): Promise<WorkOrder> => {
   try {
     const response = await apiClient.get<WorkOrder>(`/workorders/${id}`);
