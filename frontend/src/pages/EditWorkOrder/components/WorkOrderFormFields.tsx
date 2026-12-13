@@ -1,3 +1,4 @@
+import { selectedWorkOrderDate, workOrderCalendarDate, workOrderDateLabel } from "@/utils/workOrderDates";
 import React from "react";
 import { WorkOrder } from "@/types";
 import { Input, Select, FormCard, Label } from "@/components/ui";
@@ -33,22 +34,22 @@ const WorkOrderFormFields: React.FC<Props> = ({ workOrder, isReadOnly, handleCha
 
           <Label htmlFor="scheduledDate">Scheduled Date</Label>
           {isReadOnly ? (
-            <Input id="scheduledDate" value={formatISODate(workOrder.scheduledDate)} disabled readOnly />
+            <Input id="scheduledDate" value={workOrderDateLabel(workOrder.scheduledDate)} disabled readOnly />
           ) : (
             <DatePicker
-              value={workOrder.scheduledDate ? new Date(workOrder.scheduledDate) : null}
-              onChange={(date) => handleChange("scheduledDate", date?.toISOString() || "")}
+              value={workOrderCalendarDate(workOrder.scheduledDate)}
+              onChange={(date) => handleChange("scheduledDate", selectedWorkOrderDate(date))}
               disabled={isReadOnly}
             />
           )}
 
           <Label htmlFor="completionDate">Completion Date</Label>
           {isReadOnly ? (
-            <Input id="completionDate" value={formatISODate(workOrder.completionDate)} disabled readOnly />
+            <Input id="completionDate" value={workOrderDateLabel(workOrder.completionDate)} disabled readOnly />
           ) : (
             <DatePicker
-              value={workOrder.completionDate ? new Date(workOrder.completionDate) : null}
-              onChange={(date) => handleChange("completionDate", date?.toISOString() || "")}
+              value={workOrderCalendarDate(workOrder.completionDate)}
+              onChange={(date) => handleChange("completionDate", selectedWorkOrderDate(date))}
               disabled={isReadOnly}
             />
           )}

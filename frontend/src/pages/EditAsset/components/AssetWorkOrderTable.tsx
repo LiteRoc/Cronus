@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import useSWR from "swr";
 import { useNavigate } from "react-router-dom";
 import { FaPlus } from "react-icons/fa";
+import { workOrderDateLabel } from "@/utils/workOrderDates";
 import { format } from "date-fns";
 
 import { useUser } from "@/context/UserContext";
@@ -112,7 +113,7 @@ const AssetWorkOrderTable: React.FC<Props> = ({ asset }) => {
                     {wo.createdAt ? format(new Date(wo.createdAt), "MM/dd/yyyy") : "-"}
                   </td>
                   <td className="px-4 py-2">
-                    {wo.dueDate ? format(new Date(wo.dueDate), "MM/dd/yyyy") : "-"}
+                    {workOrderDateLabel(wo.dueDate, "MM/dd/yyyy") || "-"}
                   </td>
                 </tr>
               ))}
