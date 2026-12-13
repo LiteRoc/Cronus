@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios';
 import { useUser } from '@/context/UserContext';
 import { getParts, createPart, updatePart, deletePart } from '@/services/partAPI';
 import PartsDirectory from './PartsDirectory';
-import PartOffers from './PartOffers';
+import { PartDetail } from './PartDetailPage';
 import type { Directory } from '@/services/partPricingAPI';
 import type { Part } from '@/types/Part';
 
@@ -96,7 +96,7 @@ export default function PartsPage() {
     </nav>}
     {writable && directory ? <PartsDirectory key={directory} kind={directory} admin={admin}/> :
       writable && pricingId ? selected && !error ?
-        <PartOffers key={pricingId} part={selected} admin={admin} refresh={() => mutate()}/> :
+        <PartDetail initial="Pricing" key={pricingId} part={selected} admin={admin} refresh={() => mutate()}/> :
         <p>Part unavailable. Return to the catalog to refresh.</p> : <>
     {message && <p role="status" className="text-emerald-800">{message}</p>}
     {editor && writable && <form key={current?._id ?? 'new'} onSubmit={submit}
@@ -140,7 +140,8 @@ export default function PartsPage() {
               <th key={t} className="whitespace-nowrap px-4 py-3 font-medium">{t}</th>)}
           </tr></thead>
           <tbody>{matches.map(part => <tr key={part._id} className="border-t hover:bg-slate-50">
-            <th className="px-4 py-4 font-semibold">{part.partNumber}</th>
+            <th className="px-4 py-4 font-semibold">{writable && !editor ?
+              <a className="text-blue-700 hover:underline" href={'/parts/'+part._id}>{part.partNumber}</a> : part.partNumber}</th>
             <td className="px-4">{part.description}</td><td className="px-4">{part.location || '-'}</td>
             <td className="px-4 tabular-nums">{part.price > 0 ? money.format(part.price) : 'Unknown'}</td>
             <td className="px-4 tabular-nums">{part.quantityOnHand}</td><td className="px-4">{part.status}</td>

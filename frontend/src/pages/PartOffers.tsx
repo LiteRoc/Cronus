@@ -86,7 +86,7 @@ export default function PartOffers({part, admin, refresh}: Props) {
 
   return <>
     <section className={card}>
-      <h2 className="text-xl font-semibold">{part.partNumber} / {part.description}</h2>
+      <h2 className="text-lg font-semibold">Manufacturer and pricing</h2>
       <p className="text-sm text-slate-600">Catalog unit cost {part.price > 0 ? usd.format(part.price) : 'unknown'}.
         Supplier prices are for comparison only. Saving one leaves catalog and work-order costs unchanged.</p>
       <form onSubmit={associate} className="flex flex-wrap items-end gap-3">

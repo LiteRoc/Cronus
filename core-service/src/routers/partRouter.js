@@ -22,6 +22,7 @@ async function withManufacturerReference(fields, previous, destinationId, write)
 
 const partRouter = express.Router();
 
+partRouter.use('/:partId/usage', require('./partUsageRouter'));
 partRouter.use('/:partId/pricing', require('./partPricingRouter'));
 
 // GET: List parts
