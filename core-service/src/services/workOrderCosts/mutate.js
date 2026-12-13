@@ -157,7 +157,7 @@ async function createNative(data, options = {}) {
     return doc.save(options);
   });
 }
-async function mutate(filter, actor, action, handle = null) {
+async function mutate(filter, actor, action, handle = null, partExpense = null) {
   const before = await WorkOrder.findOne(filter).lean();
   if (!before) throw error(404, 'Work order not found');
   if ((before.economics?.schemaVersion != null &&
@@ -219,6 +219,10 @@ async function mutate(filter, actor, action, handle = null) {
       changedAt: patch.updatedAt, revision: next.vendorService.serviceRevision
     } };
   }
+  if (partExpense) {
+    if (!changed || actor.role !== 'admin') throw error(409,'Expense change required');
+    update.$push = { ...update.$push, partExpenseHistory: partExpense };
+  }
   if (changed && before.economics?.costReview) {
     update.$push = { ...update.$push, costReviewHistory: {
       action: 'invalidated', revision: next.economics.revision,
@@ -236,7 +240,7 @@ async function mutate(filter, actor, action, handle = null) {
       }
     }]
   }, update, {
-    projection: { vendorReportPdf: 0, vendorServiceHistory: 0, costReviewHistory: 0 },
+    projection: { vendorReportPdf: 0, vendorServiceHistory: 0, costReviewHistory: 0, partExpenseHistory: 0 },
     returnDocument: 'after',
     includeResultMetadata: false,
     ...(handle ? { writeConcern: { w: 1, j: true } } : {})

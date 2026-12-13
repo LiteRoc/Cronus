@@ -1,4 +1,5 @@
 import { supplySources } from "@/types/Part";
+import PartExpense from './PartExpense';
 import React from "react";
 import { WorkOrder } from "@/types";
 import { Button, FormCard } from "@/components/ui";
@@ -6,6 +7,7 @@ import { Button, FormCard } from "@/components/ui";
 interface Props {
   workOrder: WorkOrder;
   canUseParts: boolean;
+  refresh?: () => Promise<unknown>;
   onDeletePart?: (partId: string, usageId?: string) => void;
   onShowAddPartModal: () => void;
 }
@@ -13,6 +15,7 @@ interface Props {
 const PartsUsedSection: React.FC<Props> = ({
   workOrder,
   canUseParts,
+  refresh,
   onDeletePart,
   onShowAddPartModal,
 }) => {
@@ -69,10 +72,13 @@ const PartsUsedSection: React.FC<Props> = ({
                         {p.quantity ?? 0}
                       </span>
                     </p>
+                    {refresh && p._id && workOrder.status === 'Completed' &&
+                      <PartExpense workId={workOrder._id} usageId={p._id} quantity={p.quantity}
+                        revision={workOrder.economics?.revision ?? 0} refresh={refresh}/>}
                   </div>
 
                   {/* Remove button */}
-                  {canUseParts && workOrder.status !== "Completed" && workOrder.status !== "Closed" && (
+                  {canUseParts && p.pricing?.sourceKind !== 'part_expense' && workOrder.status !== "Completed" && workOrder.status !== "Closed" && (
                     <Button
                       type="button"
                       className="bg-red-600 text-white px-3 py-1 rounded h-fit"

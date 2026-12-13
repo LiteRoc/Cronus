@@ -20,7 +20,6 @@ import AddProcedureModal from "./modals/AddProcedureModal";
 import ViewTaskModal from "./modals/ViewTaskResutsModal";
 import { useProcedures } from "./hooks/useProcedures";
 import PartsUsedSection from "./components/PartsUsedSection";
-import { useParts } from "./hooks/useParts";
 import AddPartModal from "./modals/AddPartModal";
 import TestEquipmentSection from "./components/TestEquipmentSection";
 import AddTestEquipmentModal from "./modals/AddTestEquipmentModal";
@@ -74,7 +73,6 @@ const EditWorkOrderPage: React.FC = () => {
     (p) => p._id === selectedProcedureId
   );
 
-  const { parts, isLoading: loadingParts, isError: partsError } = useParts();
   const canUseParts = user?.role === 'admin' || user?.role === 'technician';
 
   const { testEquip } = useTestEquipment();
@@ -200,6 +198,7 @@ const EditWorkOrderPage: React.FC = () => {
       <PartsUsedSection
         workOrder={workOrder}
         canUseParts={canUseParts}
+        refresh={user?.role === 'admin' ? () => mutate() : undefined}
         onShowAddPartModal={() => setShowAddPartModal(true)}
         onDeletePart={(partId: string, usageId?: string) =>
           deletePart(workOrderId, partId, usageId)
@@ -266,9 +265,7 @@ const EditWorkOrderPage: React.FC = () => {
 
       {canUseParts && showAddPartModal && (
         <AddPartModal
-          parts={parts}
-          catalogMessage={partsError ? 'Unable to load parts. Refresh and try again.' :
-            loadingParts ? 'Loading parts...' : undefined}
+          workOrderId={workOrderId}
           onAttachPart={async (partId, quantity, source) =>
             await addPart(workOrderId, partId, quantity, source)
           }

@@ -7,9 +7,10 @@ import type { Part } from '@/types/Part';
 import { card, link, useCompanies } from './PartsDirectory';
 import PartComparison from './PartComparison';
 import PartOffers from './PartOffers';
+import PartCompatibility from './PartCompatibility';
 import PartUsage from './PartUsage';
 
-const tabs = ['Overview','Compare suppliers','Pricing','Where Used'] as const;
+const tabs = ['Overview','Compatibility','Compare suppliers','Pricing','Where Used'] as const;
 type Tab = typeof tabs[number];
 type Props = {part:Part; admin:boolean; refresh:()=>Promise<unknown>; initial?:Tab};
 
@@ -50,6 +51,7 @@ export function PartDetail({part,admin,refresh,initial='Overview'}:Props) {
     {tab==='Overview' && <Overview part={part}/>}
     {tab==='Compare suppliers' && <PartComparison id={part._id}/>}
     {tab==='Pricing' && <PartOffers part={part} admin={admin} refresh={refresh}/>}
+    {tab==='Compatibility' && <PartCompatibility id={part._id} admin={admin}/>}
     {tab==='Where Used' && <PartUsage id={part._id}/>}
   </>;
 }

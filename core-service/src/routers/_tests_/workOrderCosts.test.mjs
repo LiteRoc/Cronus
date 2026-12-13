@@ -1312,3 +1312,74 @@ test('external and unknown sources never infer a cost from the shared price', as
   expect(saved.partsUsed).toHaveLength(3);
   expect(engine.read(saved).scopes.directMaintenance.total).toBeNull();
 });
+
+test('picker prioritizes exact links, deduplicates, scopes, searches and keeps unmatched parts',async()=>{
+  const w=await native();
+  const t=id();
+  const Template=require('../../models/EquipmentTemplate');
+  await Template.collection.insertOne({_id:t,manufacturer:'Acme',model:'Pump [A]'});
+  await m.connection.collection('assets').updateOne({_id:asset},{$set:{templateId:t,manufacturer:'ACME',model:'Pump [a]',modelNumber:'X'}});
+  const parts = await P.create(['A','B','C','D','E'].map(partNumber=>({
+    partNumber,description:'Test [item]',price:1,quantityOnHand:0
+  })));
+  const pick='/parts/matching/work-order/'+w.id;
+  const assign=(i,fields,role='admin')=>request(app).post('/parts/matching/'+parts[i].id).set(headers(role)).send({action:'add',...fields});
+  const model={manufacturer:' Acme ',model:'Pump   [A]'};
+  await assign(4,{templateId:String(t)},'technician').expect(403);
+  await assign(4,{templateId:String(t)}).expect(200);
+  await assign(4,model).expect(200);
+  await assign(3,{...model,modelNumber:'X'}).expect(200);
+  await assign(2,model).expect(200);
+  await assign(1,{...model,manufacturer:'Other'}).expect(200);
+  await assign(0,{...model,modelNumber:'Y'}).expect(200);
+  await request(app).get(pick).set(headers('customer')).expect(403);
+  await request(app).get(pick).set({...headers(),'x-facility-id':String(other)}).expect(403);
+  await request(app).get(pick).set(headers('technician',other)).expect(404);
+  await request(app).get(pick).set(headers('admin',other)).expect(404);
+  const read=async()=> (await request(app).get(pick).set(headers()).expect(200)).body.parts;
+  expect((await read()).map(p=>p.partNumber)).toEqual(['E','D','C','A','B']);
+  expect((await read()).map(p=>p.rank)).toEqual([1,2,3,4,4]);
+  const search=await request(app).get(pick).query({q:'[item]'}).set(headers()).expect(200);
+  expect(search.body.parts).toHaveLength(5);
+  await assign(2,{...model,action:'remove'}).expect(200);
+  await Template.collection.updateOne({_id:t},{$set:{deletedAt:new Date()}});
+  expect((await read()).map(p=>p.rank)).toEqual([2,3,4,4,4]);
+  await assign(1,{templateId:String(t)}).expect(404);
+  await m.connection.collection('assets').updateOne({_id:asset},{$unset:{templateId:1,manufacturer:1,model:1,modelNumber:1}});
+  expect((await read()).every(p=>p.rank===4)).toBe(true);
+});
+test('completed part reconciliation protects attribution, audit and cost snapshots',async()=>{
+  const w=await native();
+  const p=await P.create({partNumber:'S',description:'Test',price:100,quantityOnHand:0});
+  const supplier=await require('../../models/Supplier').create({name:'Synthetic seller'});
+  const base='/workorders/'+w.id;
+  const {body:{part:usage}}=await request(app).post(base+'/parts').set(headers())
+    .send({partId:p.id,quantity:3,supplySource:'unknown'}).expect(201);
+  const path=base+'/part-usages/'+usage._id+'/expense';
+  const save=(body,role='admin',facility=f)=>request(app).post(path).set(headers(role,facility)).send(body);
+  const revision=(await W.findById(w.id)).economics.revision;
+  const body={revision,treatment:'purchase',supplierId:supplier.id,unitCents:1100,shippingCents:100,taxCents:50,reference:'INV-1',evidence:'Synthetic receipt'};
+  await save(body).expect(404);
+  await request(app).patch(base+'/status').set(headers()).send({status:'Completed'}).expect(200);
+  await save(body,'technician').expect(403);
+  await save(body,'admin',other).expect(404);
+  await save({...body,taxCents:null}).expect(400);
+  await save({...body,evidence:''}).expect(400);
+  await save({...body,extendedCost:0}).expect(400);
+  await save(body).expect(200);
+  await save(body).expect(409);
+  const saved=await W.findById(w.id).lean();
+  expect(saved.partExpenseHistory).toBeUndefined();
+  expect(saved.partsUsed[0].extendedCost).toBe(34.5);
+  expect(engine.read(saved).components.internalParts.total).toBe(34.5);
+  await request(app).delete(base+'/parts/'+p.id).set(headers()).expect(409);
+  await request(app).get(path).set(headers()).expect(403);
+  await save({revision:revision+1,treatment:'hospital',evidence:'Provided by facility'}).expect(200);
+  expect((await W.findById(w.id)).costs.parts).toBe(0);
+  await save({revision:revision+2,treatment:'unknown',evidence:'Source disputed'}).expect(200);
+  expect((await W.findById(w.id)).costs.parts).toBeNull();
+  const events=await request(app).get(path).set(headers('admin')).expect(200);
+  expect(events.body.map(e=>e.total)).toEqual([34.5,0,null]);
+  expect(events.body[0].purchase.reference).toBe('INV-1');
+  expect((await P.findById(p.id)).price).toBe(100);
+});

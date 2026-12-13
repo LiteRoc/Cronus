@@ -263,7 +263,7 @@ router.get("/by-contract/:contractId", authenticateToken, async (req, res) => {
 const createFields = ['assetId','facilityId','departmentId','assignedTo','description','workOrderType',
   'priority','status','requestDate','scheduledDate','dueDate','completionDate','requestedBy','vendorService'];
 const protectedCreateFields = ['referenceReceipt','referenceFence','referenceReceipts','_id','ticketId','createdFrom','createdBy','updatedBy','createdAt','updatedAt',
-  'economics','importIdentity','importProvenance','costRepairHistory','costReviewHistory','deletedAt','deletedBy','workOrderNumber','timeLogs','travelLogs','partsUsed','testEquipmentUsed','procedures','costs'];
+  'economics','importIdentity','importProvenance','costRepairHistory','costReviewHistory','partExpenseHistory','deletedAt','deletedBy','workOrderNumber','timeLogs','travelLogs','partsUsed','testEquipmentUsed','procedures','costs'];
 router.post('/', attachContractClient, authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
   try {
     ownership.object(req.body);
@@ -416,6 +416,18 @@ async function reviewFilter(req) {
   const facilityId = await ownership.selectedFacility(req);
   return { _id: req.params.id, facilityId, deletedAt: null, status: 'Completed' };
 }
+const partExpense = require('../services/workOrderCosts/partExpense');
+const expensePath = '/:id/part-usages/:usageId/expense';
+router.get(expensePath, ...reviewAccess, async (req,res) => {
+  try {
+    res.set('Cache-Control','no-store').json(await partExpense.history(await reviewFilter(req),req.params.usageId));
+  } catch (err) { return subresourceError(res,err); }
+});
+router.post(expensePath, ...reviewAccess, async (req,res) => {
+  try {
+    res.json(await partExpense.record(await reviewFilter(req),req.params.usageId,req.body,req.user));
+  } catch (err) { return subresourceError(res,err); }
+});
 router.get('/:id/cost-review', ...reviewAccess, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store').json(await costReviews.preview(await reviewFilter(req)));
@@ -712,6 +724,8 @@ function partMutation(remove, byUsage) { return async(req,res)=>{
       if(!matches.length) ownership.fail(404,'Part not found on work order');
       if(matches.length!==1) ownership.fail(409,'Multiple usages; address a usage ID');
       const {p,i}=matches[0];
+      if (p.pricing?.sourceKind === 'part_expense' && (remove || (body.quantity !== undefined && body.quantity !== p.quantity)))
+        ownership.fail(409,'An audited part expense cannot be removed or resized');
       if(remove) {w.partsUsed.splice(i,1);return;}
       const entry={...p};
       if(body.quantity!==undefined) {

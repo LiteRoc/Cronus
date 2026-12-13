@@ -165,6 +165,7 @@ const WorkOrderSchema = new Schema({
   economics: { type: Schema.Types.Mixed, default: undefined },
   importIdentity: { type: String, default: undefined },
   importProvenance: { type: Schema.Types.Mixed, default: undefined },
+  partExpenseHistory: { type: [Schema.Types.Mixed], default: undefined, select: false },
   costReviewHistory: { type: [Schema.Types.Mixed], default: undefined, select: false },
   costRepairHistory: { type: [Schema.Types.Mixed], default: undefined },
 
@@ -214,7 +215,7 @@ WorkOrderSchema.add({
 });
 
 const economicContext = require('../services/workOrderCosts/context');
-const protectedRoots = ['timeLogs','travelLogs','partsUsed','vendorService','vendorServiceHistory','costs','economics','importIdentity','importProvenance','costRepairHistory','costReviewHistory'];
+const protectedRoots = ['timeLogs','travelLogs','partsUsed','vendorService','vendorServiceHistory','costs','economics','importIdentity','importProvenance','costRepairHistory','costReviewHistory','partExpenseHistory'];
 function protectEconomicChanges() {
   if (!economicContext.authorized() && !this.isNew && protectedRoots.some(k => this.isModified(k))) {
     throw new Error('Economic changes require the canonical Work Order service');
