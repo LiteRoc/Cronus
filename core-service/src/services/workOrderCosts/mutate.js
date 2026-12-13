@@ -95,7 +95,14 @@ async function part(w, body, actor, handle) {
   if (!handle || handle.reservation.operation !== 'workorder-part-add' ||
       String(handle.referenceId) !== String(body.partId)) throw error(409, 'Part reservation required');
   const catalog = handle.catalog;
-  const known = engine.finite(catalog.price) && catalog.price > 0;
+  // Older callers omit the source and retain their existing catalog pricing.
+  const source = body.supplySource;
+  if (source !== undefined && !['sigma', 'hospital', 'vendor', 'unknown'].includes(source)) {
+    throw error(400, 'Invalid part supply source');
+  }
+  const useCatalog = source === undefined || source === 'sigma';
+  const known = useCatalog && engine.finite(catalog.price) && catalog.price > 0;
+  const sourceFields = source === undefined ? {} : { supplySource: source };
   return {
     _id: new mongoose.Types.ObjectId(),
     partId: catalog._id,
@@ -106,6 +113,7 @@ async function part(w, body, actor, handle) {
     unitCost: known ? catalog.price : null,
     extendedCost: known ? engine.amount(body.quantity, catalog.price) : null,
     pricing: envelope(actor, known ? {
+      ...sourceFields,
       basis: 'catalog_default',
       sourceKind: 'part_catalog',
       sourceId: String(catalog._id),
@@ -113,7 +121,8 @@ async function part(w, body, actor, handle) {
     } : {
       basis: 'unknown',
       sourceKind: 'part_catalog',
-      unknownReason: catalog.price === 0 ? 'catalog_zero_unverified' : 'catalog_price_invalid'
+      ...sourceFields,
+      unknownReason: !useCatalog ? 'part_expense_unverified' : catalog.price === 0 ? 'catalog_zero_unverified' : 'catalog_price_invalid'
     })
   };
 }

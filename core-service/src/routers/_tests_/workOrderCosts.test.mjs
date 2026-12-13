@@ -55,6 +55,7 @@ beforeAll(async () => {
   imports = require('../../services/workOrderCosts/import');
   app = express();
   app.use(express.json());
+  app.use('/parts', require('../partRouter'));
   app.use('/workorders', require('../workOrderRouter'));
   app.use('/rates', require('../internalCostRateRouter'));
   app.use('/internal-cost-rates', require('../internalCostRateRouter'));
@@ -1272,4 +1273,42 @@ describe('admin work order cost review', () => {
     await W.updateOne({_id:w._id},{$set:{status:'Open'}});
     await request(app).get(path(w)).set(headers('admin')).expect(404);
   });
+});
+
+test('shared catalog validates edits and archive preserves existing work order snapshots', async () => {
+  const item = { partNumber: ' Test-1 ', description: 'Spare', price: 35, quantityOnHand: 1 };
+  const create = body => request(app).post('/parts').set(headers()).send(body);
+  const { body: { part } } = await create(item).expect(201);
+  const url = '/parts/' + part._id;
+  await create(item).expect(400);
+  await request(app).get(url).set(headers()).expect(200).expect(r => expect(r.body.partNumber).toBe('Test-1'));
+  for (const invalid of [{quantityOnHand: -1}, {quantityOnHand: 1.2}, {price: -2}, {description: ' '}]) {
+    await request(app).put(url).set(headers()).send(invalid).expect(400);
+  }
+  const w = await native();
+  await request(app).post('/workorders/' + w.id + '/parts').set(headers())
+    .send({partId: part._id, quantity: 2, supplySource: 'sigma'}).expect(201);
+  await request(app).put(url).set(headers()).send({price: 50}).expect(200);
+  await request(app).patch(url + '/archive').set(headers()).expect(403);
+  await request(app).patch(url + '/archive').set(headers('admin')).expect(200);
+  await request(app).get('/parts').set(headers()).expect(200, []);
+  await request(app).get(url).set(headers()).expect(409);
+  expect((await W.findById(w.id).lean()).partsUsed[0]).toMatchObject({
+    pricing: {supplySource: 'sigma'}, unitCost: 35, extendedCost: 70
+  });
+});
+
+test('external and unknown sources never infer a cost from the shared price', async () => {
+  const w = await native();
+  const p = await P.create({partNumber:'Test-2', description:'Spare', price:55, quantityOnHand:0});
+  const attach = supplySource => request(app).post('/workorders/' + w.id + '/parts').set(headers())
+    .send({partId:p.id, quantity:1, supplySource});
+  await attach('unsupported').expect(400);
+  for (const supplySource of ['unknown','hospital','vendor']) {
+    const {body} = await attach(supplySource).expect(201);
+    expect(body.part).toMatchObject({unitCost:null, extendedCost:null, pricing:{supplySource, basis:'unknown'}});
+  }
+  const saved = await W.findById(w.id).lean();
+  expect(saved.partsUsed).toHaveLength(3);
+  expect(engine.read(saved).scopes.directMaintenance.total).toBeNull();
 });

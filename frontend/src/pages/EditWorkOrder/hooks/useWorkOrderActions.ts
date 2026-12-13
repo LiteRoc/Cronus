@@ -129,16 +129,8 @@ export function useWorkOrderActions(mutate?: KeyedMutator<any>) {
     ),
 
     // ---- Add Part ----
-    addPart: wrap(
-      (id, partId, quantity) =>
-        addPartToWorkOrder(id, partId, quantity),
-      (current, _id, partId, quantity) =>
-        updateNestedField(current, "partsUsed", [
-          ...(current?.partsUsed || []),
-          { partId, quantity }
-        ]),
-      () => showSuccess("Part added successfully")
-    ),
+    // Use the saved usage ID and cost snapshot. Never display a rejected addition.
+    addPart: wrap(addPartToWorkOrder),
 
     // ---- Update Part ----
     updatePart: wrap(

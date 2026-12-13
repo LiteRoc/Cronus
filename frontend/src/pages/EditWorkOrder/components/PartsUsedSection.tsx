@@ -1,15 +1,18 @@
+import { supplySources } from "@/types/Part";
 import React from "react";
 import { WorkOrder } from "@/types";
 import { Button, FormCard } from "@/components/ui";
 
 interface Props {
   workOrder: WorkOrder;
+  canUseParts: boolean;
   onDeletePart?: (partId: string, usageId?: string) => void;
   onShowAddPartModal: () => void;
 }
 
 const PartsUsedSection: React.FC<Props> = ({
   workOrder,
+  canUseParts,
   onDeletePart,
   onShowAddPartModal,
 }) => {
@@ -18,7 +21,7 @@ const PartsUsedSection: React.FC<Props> = ({
   return (
     <FormCard title="Parts">
       {/* Header with Add button */}
-      <div className="flex justify-end mb-3">
+      {canUseParts && <div className="flex justify-end mb-3">
         <Button
           type="button"
           className="bg-blue-600 text-white px-3 py-1 rounded"
@@ -26,7 +29,7 @@ const PartsUsedSection: React.FC<Props> = ({
         >
           + Add Part
         </Button>
-      </div>
+      </div>}
 
       {/* Parts list */}
       <div className="space-y-4">
@@ -53,6 +56,10 @@ const PartsUsedSection: React.FC<Props> = ({
                         ? `Part: ${part.partNumber}`
                         : `Part ID: ${p.partId}`}
                     </h3>
+                    <p className="text-sm text-slate-600">
+                      Supplied by {p.pricing?.supplySource ? supplySources[p.pricing.supplySource] : 'Unknown'}
+                      {' / '}{p.extendedCost == null ? 'Cost unresolved' : 'Recorded cost $' + p.extendedCost.toFixed(2)}
+                    </p>
                     <p className="text-sm text-gray-600">
                       {part?.description ?? "No description available"}
                     </p>
@@ -65,13 +72,13 @@ const PartsUsedSection: React.FC<Props> = ({
                   </div>
 
                   {/* Remove button */}
-                  {workOrder.status !== "Completed" && workOrder.status !== "Closed" && (
+                  {canUseParts && workOrder.status !== "Completed" && workOrder.status !== "Closed" && (
                     <Button
                       type="button"
                       className="bg-red-600 text-white px-3 py-1 rounded h-fit"
                       onClick={() => {
                         const id =
-                          typeof p.partId === "object"
+                          typeof p.partId === "object" && p.partId
                             ? p.partId._id // populated case
                             : p.partId;    // string ID case
                         onDeletePart?.(id!, p._id);

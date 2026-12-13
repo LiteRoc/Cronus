@@ -74,7 +74,8 @@ const EditWorkOrderPage: React.FC = () => {
     (p) => p._id === selectedProcedureId
   );
 
-  const { parts } = useParts();
+  const { parts, isLoading: loadingParts, isError: partsError } = useParts();
+  const canUseParts = user?.role === 'admin' || user?.role === 'technician';
 
   const { testEquip } = useTestEquipment();
 
@@ -196,20 +197,9 @@ const EditWorkOrderPage: React.FC = () => {
         
       )}
 
-      {/* Add Part */}
-      <div className="flex justify-end">
-        <Button
-          onClick={() => setShowAddPartModal(true)}
-          variant="default" // or "outline", "ghost", "destructive"
-          size="md"         // or "sm", "lg"
-          className="mt-4"
-        >
-          + Add Parts
-        </Button>
-      </div> 
-
       <PartsUsedSection
         workOrder={workOrder}
+        canUseParts={canUseParts}
         onShowAddPartModal={() => setShowAddPartModal(true)}
         onDeletePart={(partId: string, usageId?: string) =>
           deletePart(workOrderId, partId, usageId)
@@ -274,11 +264,13 @@ const EditWorkOrderPage: React.FC = () => {
         />
       )}
 
-      {showAddPartModal && (
+      {canUseParts && showAddPartModal && (
         <AddPartModal
           parts={parts}
-          onAttachPart={async (partId: string, quantity: number) => 
-            await addPart(workOrderId, partId, quantity)
+          catalogMessage={partsError ? 'Unable to load parts. Refresh and try again.' :
+            loadingParts ? 'Loading parts...' : undefined}
+          onAttachPart={async (partId, quantity, source) =>
+            await addPart(workOrderId, partId, quantity, source)
           }
           onClose={() => setShowAddPartModal(false)}
         />

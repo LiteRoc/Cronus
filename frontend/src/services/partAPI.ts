@@ -13,16 +13,16 @@ export const getPartById = async (partId: string) => {
 };
 
 export const createPart = async (payload: Partial<Part>) => {
-  const { data } = await apiClient.post<Part>("/parts", payload);
-  return data;
+  const { data } = await apiClient.post<{part: Part}>("/parts", payload);
+  return data.part;
 };
 
 export const updatePart = async (partId: string, payload: Partial<Part>) => {
-  const { data } = await apiClient.put<Part>(`/parts/${partId}`, payload);
-  return data;
+  const { data } = await apiClient.put<{part: Part}>(`/parts/${partId}`, payload);
+  return data.part;
 };
 
 export const deletePart = async (partId: string) => {
-  const { data } = await apiClient.delete(`/parts/${partId}`);
+  const { data } = await apiClient.patch(`/parts/${partId}/archive`);
   return data;
 };

@@ -212,8 +212,8 @@ export const getWorkOrderParts = async (workOrderId: string) => {
   return data;
 };
 
-export const addPartToWorkOrder = async (workOrderId: string, partId: string, quantity: number) => {
-  const { data } = await apiClient.post(`/workorders/${workOrderId}/parts`, { partId, quantity });
+export const addPartToWorkOrder = async (workOrderId: string, partId: string, quantity: number, supplySource?: import("@/types/Part").SupplySource) => {
+  const { data } = await apiClient.post(`/workorders/${workOrderId}/parts`, { partId, quantity, supplySource });
   return data;
 };
 

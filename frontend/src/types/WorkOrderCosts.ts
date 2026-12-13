@@ -19,6 +19,7 @@ export interface WorkOrderCosts {
 }
 
 export interface EconomicPricing {
+  supplySource?: import('./Part').SupplySource;
   version?: number;
   basis: 'unknown' | 'blended_internal' | 'catalog_default' | 'documented';
   sourceKind?: string;

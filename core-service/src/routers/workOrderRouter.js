@@ -697,7 +697,7 @@ router.get('/:id/parts', authenticateToken, authorizeRoles('admin', 'technician'
 
 router.post('/:id/parts',authenticateToken,authorizeRoles('admin','tech'),ensureTenantOwnsWorkOrder,async(req,res)=>{
   try {
-    const body=ownership.pick(req.body,['partId','quantity','note'],true);
+    const body=ownership.pick(req.body,['partId','quantity','note','supplySource'],true);
     const {result}=await costMutations.addPart(req.workOrderFilter,body,req.user);
     res.status(201).json({message:'Part added successfully',part:result});
   }catch(e){return subresourceError(res,e);}

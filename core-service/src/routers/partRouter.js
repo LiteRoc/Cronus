@@ -42,10 +42,37 @@ partRouter.get('/', authenticateToken, async (req, res) => {
   }
 });
 
+partRouter.get('/:id', authenticateToken, async (req, res) => {
+  try {
+    res.json(await lifecycle.activeRecord(Part, req.params.id));
+  } catch (error) {
+    lifecycle.respond(res, error, 'Failed to fetch part');
+  }
+});
+
+function catalogFields(body) {
+  const fields = lifecycle.businessFields(body, businessFields);
+  for (const key of ['partNumber', 'description']) {
+    if (!Object.hasOwn(fields, key)) continue;
+    if (typeof fields[key] !== 'string' || !fields[key].trim()) {
+      throw Object.assign(new Error('Part number and description cannot be blank'), { status: 400 });
+    }
+    fields[key] = fields[key].trim();
+  }
+  if (Object.hasOwn(fields, 'price') && (!Number.isFinite(fields.price) || fields.price < 0 || fields.price > 1e12)) {
+    throw Object.assign(new Error('Invalid unit cost'), { status: 400 });
+  }
+  if (Object.hasOwn(fields, 'quantityOnHand') &&
+      (!Number.isSafeInteger(fields.quantityOnHand) || fields.quantityOnHand < 0)) {
+    throw Object.assign(new Error('Invalid stock quantity'), { status: 400 });
+  }
+  return fields;
+}
+
 // POST: Create a new part
 partRouter.post('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
   try {
-    const fields = lifecycle.businessFields(req.body, businessFields);
+    const fields = catalogFields(req.body);
     const { supplierId } = fields;
     if (supplierId && !mongoose.Types.ObjectId.isValid(supplierId)) {
       return res.status(400).json({ error: 'Invalid supplier ID' });
@@ -75,7 +102,7 @@ partRouter.post('/', authenticateToken, authorizeRoles('admin', 'tech'), async (
 // PUT: Update a part
 partRouter.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
   try {
-    const fields = lifecycle.businessFields(req.body, businessFields);
+    const fields = catalogFields(req.body);
     const previous = await lifecycle.activeRecord(Part, req.params.id);
     const part = await withManufacturerReference(fields, previous, req.params.id, handle =>
       lifecycle.updateActive(Part, req.params.id, fields, req.user.id, handle));

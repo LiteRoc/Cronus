@@ -48,11 +48,11 @@ export const useParts = () => {
   const removePart = async (id: string) => {
     try {
       await deletePart(id);
-      showSuccess("Part deleted successfully");
+      showSuccess("Part archived successfully");
       mutate();
     } catch (err) {
       console.error("Error deleting part:", err);
-      showError("Failed to delete part");
+      showError("Failed to archive part");
     }
   };
 

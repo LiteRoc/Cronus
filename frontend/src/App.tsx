@@ -3,6 +3,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import { useUser } from "@/context/UserContext";
+import PartsPage from "./pages/PartsPage";
 import HomePage from "./pages/HomePage";
 import SignInPage from "./pages/SignInPage";
 import DashboardPage from "./pages/Dashboard/DashboardPage";
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/signin" element={<SignInPage />} />
 
           {/* Authenticated routes wrapped in SidebarLayout */}
+          <Route path="/parts" element={<SidebarLayout><PrivateRoute><PartsPage /></PrivateRoute></SidebarLayout>} />
           <Route path="/reports" element={<SidebarLayout><PrivateRoute><ReportsRoute /></PrivateRoute></SidebarLayout>} />
           <Route path="/reports/asset-history" element={<SidebarLayout><PrivateRoute><ReportsRoute content={<AssetHistoryReportPage />} /></PrivateRoute></SidebarLayout>} />
           <Route path="/reports/work-orders" element={<SidebarLayout><PrivateRoute><ReportsRoute content={<WorkOrderReportPage />} /></PrivateRoute></SidebarLayout>} />
