@@ -227,3 +227,67 @@ test('UDI creation retains an explicit asset model number', async () => {
   const result = await send('post', '/templates/from-di-or-udi', udiBody({modelNumber:'001-X'})).expect(201);
   expect(result.body.asset.modelNumber).toBe('001-X');
 });
+
+describe('asset identification',()=>{
+ const url=()=>'/assets/'+aa+'/identification';
+ const list=state=>send('get','/assets?identification='+state);
+ test('legacy default, flag, check nameplate, audit and invalidate on identity change',async()=>{
+   const first=(await send('get',url()).expect(200)).body;
+   expect(first.status).toBe('unverified');
+   expect((await list('unverified').expect(200)).body.totalAssets).toBe(1);
+   const flag={status:'needsVerification',note:'Synthetic discrepancy',token:first.token};
+   await send('post',url(),flag).expect(201);
+   await send('post',url(),flag).expect(409);
+   const flagged=(await list('needsVerification').expect(200)).body;
+   expect(flagged.assets[0].identification).toBe('needsVerification');
+   expect(JSON.stringify(flagged)).not.toContain(flag.note);
+   const second=(await send('get',url())).body;
+   const check={status:'verified',note:'Synthetic nameplate',token:second.token};
+   await send('post',url(),check).expect(400);
+   await send('post',url(),{...check,checkedNameplate:true},'admin').expect(201);
+   expect((await list('verified').expect(200)).body.totalAssets).toBe(1);
+   const verified=(await send('get',url())).body;
+   expect(verified.status).toBe('verified');
+   expect(verified.history).toHaveLength(2);
+   expect(verified.history[0]).toMatchObject({username:'A technician',note:check.note});
+   await Asset.updateOne({_id:aa},{$set:{serialNumber:'DIFFERENT'}});
+   expect((await send('get',url())).body.status).toBe('needsVerification');
+   expect((await list('verified')).body.totalAssets).toBe(0);
+   expect((await list('needsVerification')).body.totalAssets).toBe(1);
+   await send('post',url(),{...flag,token:verified.token}).expect(409);
+ });
+ test('only one simultaneous review succeeds and normal edits retain history',async()=>{
+   const {token}=(await send('get',url())).body;
+   const submit=note=>send('post',url(),{status:'needsVerification',note,token});
+   const results=await Promise.all([submit('First note'),submit('Second note')]);
+   expect(results.map(r=>r.status).sort()).toEqual([201,409]);
+   await send('put','/assets/'+aa,{locationNote:'Test room'}).expect(200);
+   expect((await send('get',url())).body.history).toHaveLength(1);
+   expect((await send('get','/assets/'+aa)).body.identificationReviews).toBeUndefined();
+ });
+ test('filter precedes pagination and works alongside lifecycle filters',async()=>{
+   await Asset.create(['X','Y'].map(ctrlNumber=>({ctrlNumber,manufacturer:'Synthetic',model:'Pump',facilityId:a})));
+   const {token}=(await send('get',url())).body;
+   await send('post',url(),{token,status:'needsVerification',note:'Confirm tag'}).expect(201);
+   const result=(await send('get','/assets?identification=unverified&limit=1&page=2').expect(200)).body;
+   expect(result).toMatchObject({totalAssets:2,totalPages:2,currentPage:2});
+   expect(result.assets).toHaveLength(1);
+   expect(result.assets[0].identification).toBe('unverified');
+   // Model-created fixtures have legacy metrics, which count as stale until removed.
+   const legacy=(await send('get','/assets?identification=needsVerification&lifecycleCacheState=stale').expect(200)).body;
+   expect(legacy.assets.map(asset=>asset._id)).toEqual([str(aa)]);
+   await Asset.collection.updateOne({_id:aa},{$unset:{metrics:1}});
+   const combined=(await send('get','/assets?identification=needsVerification&lifecycleCacheState=missing').expect(200)).body;
+   expect(combined.assets.map(asset=>asset._id)).toEqual([str(aa)]);
+ });
+ test('facility isolation, protected audit fields and input validation',async()=>{
+   await send('get',url(),undefined,'customer').expect(403);
+   await send('get',url(),undefined,'technician',b).expect(403);
+   await send('get',url(),undefined,'admin',b).expect(404);
+   await send('post',url(),{},'customer').expect(403);
+   await send('post',url(),{note:' ',status:'verified'}).expect(400);
+   await send('post',url(),{actor:str(ub)}).expect(400);
+   await send('put','/assets/'+aa,{identificationReviews:[]}).expect(400);
+   await list('other').expect(400);
+ });
+});

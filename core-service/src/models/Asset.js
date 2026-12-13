@@ -45,6 +45,16 @@ const LifecycleMetricsSchema = new Schema({
 /** Base Asset schema (template‑first + parent/child) */
 const AssetSchema = new Schema({
   
+  // Only the verification endpoint may append reviews. Exclude notes from ordinary reads.
+  identificationReviews: { type: [new Schema({
+    status: { type: String, enum: ['needsVerification','verified'], required: true },
+    actor: { type: Schema.Types.ObjectId, required: true },
+    username: { type: String, required: true },
+    at: { type: Date, required: true },
+    note: { type: String, required: true, maxlength: 500 },
+    identity: { type: Schema.Types.Mixed, required: true }
+  }, { _id: false })], default: undefined, select: false },
+
   // Identity
   ctrlNumber: { type: String, required: true, trim: true, unique: true, index: true },
   templateId: { type: Schema.Types.ObjectId, ref: 'EquipmentTemplate', default: null },

@@ -58,7 +58,15 @@ export interface AssetLifecycleMetrics {
   computedAt?: string;
 }
 
+export const identificationLabels = {
+  unverified: 'Unverified',
+  needsVerification: 'Needs Verification',
+  verified: 'Physically Verified',
+} as const;
+export type IdentificationStatus = keyof typeof identificationLabels;
+
 export interface Asset {
+  identification?: IdentificationStatus;
   _id: string;
   ctrlNumber: string;
   manufacturer: string;
@@ -143,6 +151,7 @@ export type AssetFilters = {
   ctrlNumber?: string;
   serialNumber?: string;
 
+  identification?: string;
   lifecycleCacheState?: string;
   replacementRecommended?: string;
   ageExceeded?: string;

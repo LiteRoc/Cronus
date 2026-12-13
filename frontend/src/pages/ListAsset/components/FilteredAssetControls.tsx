@@ -1,5 +1,6 @@
 // src/pages/ListAsset/components/FilterAssetControls.tsx
 
+import { identificationLabels } from '@/types/Asset';
 import { useState } from "react";
 import useSWR from "swr";
 import { fetchManufacturers, fetchModels } from "@/services";
@@ -138,6 +139,14 @@ const FilteredAssetControls = ({ filters, setFilters }: Props) => {
           Reset All
         </button>
       </div>
+      <label className="flex gap-3 items-center text-sm font-medium">
+        Identification
+        <select className="rounded border px-2 py-1 font-normal" value={filters.identification ?? ''}
+          onChange={e => e.target.value ? setFilters({...filters, identification:e.target.value}) : removeFilter('identification')}>
+          <option value="">All verification statuses</option>
+          {Object.entries(identificationLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
       {/* Lifecycle Filter Buttons */}
       <div className="border-t pt-4 mt-4">
         <h2 className="text-sm font-semibold mb-2">Lifecycle Filters</h2>
@@ -176,7 +185,8 @@ const FilteredAssetControls = ({ filters, setFilters }: Props) => {
                 className="bg-gray-200 px-3 py-1 rounded-full text-sm flex items-center gap-2"
               >
                 <span>
-                  {key}: {String(val)}
+                  {key === 'identification' ? 'Identification' : key}: {key === 'identification'
+                    ? identificationLabels[val as keyof typeof identificationLabels] ?? String(val) : String(val)}
                 </span>
                 <button
                   onClick={() => removeFilter( key as keyof AssetFilters)}

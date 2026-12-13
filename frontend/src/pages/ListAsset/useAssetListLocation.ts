@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import type { AssetFilters } from '@/types/Asset';
 
-const keys = ['ctrlNumber', 'manufacturer', 'model', 'status', 'search', 'templateId', 'departmentId',
+const keys = ['identification', 'ctrlNumber', 'manufacturer', 'model', 'status', 'search', 'templateId', 'departmentId',
   'replacementRecommended', 'ageExceeded', 'highMaintenance', 'ccrAboveBenchmark', 'lifecycleCacheState'] as const;
 
 export function useAssetListLocation() {

@@ -63,3 +63,18 @@ test('facility switch fetches the selected facility and clamps an out-of-range b
   expect(location()).not.toContain('page=');
   expect(api.get).toHaveBeenLastCalledWith('hospital-b', { ageExceeded: 'true' }, 1, 25);
 });
+
+test('identification filters reset page, coexist with status and survive back navigation', async () => {
+  render(app('/assets?status=Inactive&page=2'));
+  await screen.findByText('hospital-a-2');
+  const select = screen.getByLabelText('Identification');
+  fireEvent.change(select, {target: {value: 'needsVerification'}});
+  await screen.findByText('hospital-a-1');
+  expect(api.get.mock.calls[api.get.mock.calls.length - 1]).toEqual(['hospital-a',
+    {status:'Inactive', identification:'needsVerification'},1,10]);
+  expect(location()).toContain('identification=needsVerification');
+  fireEvent.change(select, {target: {value: ''}});
+  expect(location()).toBe('?status=Inactive');
+  fireEvent.click(screen.getByRole('button',{name:'Back'}));
+  expect(screen.getByLabelText('Identification')).toHaveValue('needsVerification');
+});

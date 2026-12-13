@@ -16,6 +16,11 @@ const { computeBenchmarkComparison } = require('../utils/lifecycleBenchmark');
 mongoose.set('strictPopulate', false); // Allow non-strict population
 
 const assetRouter = express.Router();
+const identification = require('../services/assetIdentification');
+assetRouter.route('/:id/identification')
+  .all(authenticateToken, authorizeRoles('admin', 'technician'))
+  .get(identification.review)
+  .post(identification.review);
 
 // Manufacturers seen in this tenant's assets
 assetRouter.get('/distinct/manufacturers', authenticateToken, async (req, res) => {
@@ -50,6 +55,9 @@ assetRouter.get('/', authenticateToken, async (req, res) => {
 
     try {
         const query = { ...base };
+        if (req.query.identification !== undefined) {
+          identification.filter(query, req.query.identification);
+        }
         if (search) {
             query.$or = [
                 { ctrlNumber: { $regex: search, $options: 'i' } },
@@ -115,6 +123,7 @@ assetRouter.get('/', authenticateToken, async (req, res) => {
 
         console.log('Returned assets count:', assets.length);
         // Add a fallback for legacy-required fields & schedule shape
+        await identification.annotate(assets);
         const enrichedAssets = assets.map(asset => ({
             ...asset,
 

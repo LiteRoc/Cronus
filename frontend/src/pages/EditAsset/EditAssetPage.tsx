@@ -1,3 +1,4 @@
+import IdentificationReview from './components/IdentificationReview';
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FaArrowLeft } from "react-icons/fa";
@@ -51,6 +52,8 @@ const EditAssetPage: React.FC = () => {
       </div>
 
       <h1 className="text-2xl font-semibold mb-4">Edit Asset</h1>
+      {user && ['admin','technician','tech'].includes(user.role) &&
+        <IdentificationReview asset={asset} actor={user._id} saving={isSaving}/>}
       {asset ? (
         <form
           onSubmit={(e) => {
