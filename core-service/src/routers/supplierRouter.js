@@ -52,5 +52,24 @@ supplierRouter.get('/', async (req, res) => {
     }
 });
 
+// Inactive suppliers retain historical offers. Never return undeclared legacy fields.
+supplierRouter.put('/:id', authorizeRoles('admin'), async (req, res) => {
+    const lifecycle = require('../services/referenceLifecycle');
+    try {
+        const fields = lifecycle.businessFields(req.body, createFields);
+        if (!Object.keys(fields).length || Object.values(fields).some(v => typeof v !== 'string') ||
+            (fields.name !== undefined && !fields.name.trim())) {
+            return res.status(400).json({ error: 'Invalid supplier data' });
+        }
+        const supplier = await Supplier.findByIdAndUpdate(lifecycle.id(req.params.id), { $set: fields },
+            { new: true, runValidators: true }).select('_id name contactName contactEmail contactPhone address website status');
+        if (!supplier) return res.status(404).json({ error: 'Supplier not found' });
+        return res.json({ supplier });
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ error: 'Supplier name already exists' });
+        return lifecycle.respond(res, error, 'Failed to update supplier');
+    }
+});
+
 supplierRouter.supplierJsonErrorHandler = supplierJsonErrorHandler;
 module.exports = supplierRouter;

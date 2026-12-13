@@ -3,6 +3,9 @@ import useSWR from 'swr';
 import { isAxiosError } from 'axios';
 import { useUser } from '@/context/UserContext';
 import { getParts, createPart, updatePart, deletePart } from '@/services/partAPI';
+import PartsDirectory from './PartsDirectory';
+import PartOffers from './PartOffers';
+import type { Directory } from '@/services/partPricingAPI';
 import type { Part } from '@/types/Part';
 
 const field = 'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900';
@@ -15,6 +18,9 @@ export default function PartsPage() {
   const admin = user?.role === 'admin';
   const writable = admin || user?.role === 'technician';
   const { data, error, isLoading, mutate } = useSWR<Part[]>('parts', getParts);
+  const [directory, setDirectory] = useState<Directory>();
+  const [pricingId, setPricingId] = useState<string>();
+  const selected = data?.find(p => p._id === pricingId);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState<Editor>();
   const [busy, setBusy] = useState(false);
@@ -78,8 +84,20 @@ export default function PartsPage() {
         <h1 className="text-2xl font-semibold">Parts</h1>
         <p className="mt-1 text-sm text-slate-600">Shared catalog across facilities. Update stock counts manually.</p>
       </div>
-      {writable && !editor && <button className={primary} disabled={busy} onClick={() => open({mode:'create'})}>Add part</button>}
+      {writable && !directory && !pricingId && !editor && <button className={primary} disabled={busy} onClick={() => open({mode:'create'})}>Add part</button>}
     </header>
+    {writable && !editor && <nav className="flex flex-wrap gap-4 border-b text-sm" aria-label="Part management">
+      {(['catalog','manufacturers','suppliers'] as const).map(tab =>
+        <button key={tab} aria-pressed={tab === (directory || 'catalog')}
+          className="border-b-2 border-transparent px-2 pb-2 capitalize aria-pressed:border-blue-700 aria-pressed:text-blue-700"
+          onClick={() => {open(); setPricingId(undefined); setDirectory(tab === 'catalog' ? undefined : tab);}}>
+          {tab === 'catalog' && pricingId ? 'Back to catalog' : tab}
+        </button>)}
+    </nav>}
+    {writable && directory ? <PartsDirectory key={directory} kind={directory} admin={admin}/> :
+      writable && pricingId ? selected && !error ?
+        <PartOffers key={pricingId} part={selected} admin={admin} refresh={() => mutate()}/> :
+        <p>Part unavailable. Return to the catalog to refresh.</p> : <>
     {message && <p role="status" className="text-emerald-800">{message}</p>}
     {editor && writable && <form key={current?._id ?? 'new'} onSubmit={submit}
       className="space-y-4 rounded-xl border bg-white p-5 shadow-sm">
@@ -127,11 +145,14 @@ export default function PartsPage() {
             <td className="px-4 tabular-nums">{part.price > 0 ? money.format(part.price) : 'Unknown'}</td>
             <td className="px-4 tabular-nums">{part.quantityOnHand}</td><td className="px-4">{part.status}</td>
             {writable && <td className="whitespace-nowrap px-4">
+              <button disabled={busy || !!editor} className="mr-4 text-blue-700 disabled:opacity-40"
+                onClick={() => {open(); setPricingId(part._id);}}>Pricing</button>
               <button disabled={busy || !!editor} className="text-blue-700 disabled:opacity-40" onClick={() => open({mode:'edit', part})}>Edit</button>
               {admin && <button disabled={busy || !!editor} className="ml-4 text-red-700 disabled:opacity-40" onClick={() => open({mode:'archive', part})}>Archive</button>}
             </td>}
           </tr>)}</tbody>
         </table></div>}
     </section>
+    </>}
   </main>;
 }

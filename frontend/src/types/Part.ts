@@ -10,6 +10,8 @@ export type SupplySource = keyof typeof supplySources;
 
 export interface Part {
     _id: string,
+    manufacturerId?: string | null;
+    supplierId?: string | null;
     partNumber: string,
     description: string,
     price: number,

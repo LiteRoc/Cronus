@@ -94,14 +94,21 @@ test('configured and alternate database targets fail closed', async () => {
   expect(await Supplier.countDocuments()).toBe(2);
 });
 
-test('only collection GET and POST are declared', () => {
+test('only collection GET and POST and item PUT are declared', () => {
   expect(router.stack.filter(layer => layer.route).map(layer => [layer.route.path, Object.keys(layer.route.methods)]))
-    .toEqual([['/', ['post']], ['/', ['get']]]);
+    .toEqual([['/', ['post']], ['/', ['get']], ['/:id', ['put']]]);
 });
 
 for (const caller of callers) {
   const readAllowed = ['admin', 'technician'].includes(caller);
   const deniedStatus = caller === 'anonymous' ? 401 : 403;
+  test(`${caller}: only admins can update a supplier`, async () => {
+    const write = jest.spyOn(Supplier, 'findByIdAndUpdate');
+    await request(app).put('/suppliers/' + seeds[0].id).set(headers(caller))
+      .send({status:'Inactive'}).expect(caller === 'admin' ? 200 : deniedStatus);
+    if (caller !== 'admin') expect(write).not.toHaveBeenCalled();
+    expect((await Supplier.findById(seeds[0].id)).status).toBe(caller === 'admin' ? 'Inactive' : 'Active');
+  });
   test(`${caller}: GET enforces the accepted read boundary before querying`, async () => {
     const find = jest.spyOn(Supplier, 'find');
     const response = await request(app).get('/suppliers').set(headers(caller));
