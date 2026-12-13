@@ -7,6 +7,6 @@ export interface MonthEndReport {
     rows: (WorkOrderReport['rows'][number] & { laborHours: number; travelHours: number; invalidTimeEntries: number; vendorLaborHours: number | null; vendorTravelHours: number | null })[] };
   backlog: WorkOrderReport;
   backlogBreakdown: { label: string; count: number; overdue: number; missingDueDates: number }[];
-  charts: { completedByType: { label: string; count: number }[]; backlogByPriority: { label: string; count: number }[]; dailyCompletions: { date: string; count: number }[] };
+  charts: { completedByType: { label: string; count: number }[]; backlogByType?: { label: string; count: number }[]; backlogByPriority: { label: string; count: number }[]; dailyCompletions: { date: string; count: number }[] };
   notes: string[];
 }

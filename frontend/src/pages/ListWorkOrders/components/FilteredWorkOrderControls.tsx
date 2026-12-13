@@ -1,3 +1,4 @@
+import { workOrderTypeFilters } from "@/types/workOrderTypes";
 import React, { useState } from "react";
 import useSWR from "swr";
 import { useFilteredStore } from "@/hooks/useFilteredStore";
@@ -49,6 +50,7 @@ const FilteredWorkOrderControls: React.FC = () => {
                 }}
                 className="border rounded px-2 py-1"
               >
+                <option value="workOrderType">Work Order Type</option>
                 <option value="manufacturer">Manufacturer</option>
                 <option value="model">Model</option>
                 <option value="status">Status</option>
@@ -85,6 +87,12 @@ const FilteredWorkOrderControls: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              ) : field === "workOrderType" ? (
+                <select aria-label="Work order type" value={value} onChange={e => setValue(e.target.value)}
+                  className="border rounded px-2 py-1">
+                  <option value="">Select exact type</option>
+                  {workOrderTypeFilters.map(type => <option key={type}>{type}</option>)}
+                </select>
               ) : field === "status" ? (
                 <select
                   value={value}
@@ -92,9 +100,8 @@ const FilteredWorkOrderControls: React.FC = () => {
                   className="border rounded px-2 py-1"
                 >
                   <option value="">Select status</option>
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Archived">Archived</option>
+                  {["Requested", "Open", "In Progress", "Completed", "Archived"].map(status =>
+                    <option key={status}>{status}</option>)}
                 </select>
               ) : (
                 <input

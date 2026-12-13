@@ -1,3 +1,4 @@
+import { workOrderTypes } from '@/types/workOrderTypes';
 import WorkOrderCostReview from './components/WorkOrderCostReview';
 import VendorServiceSection from './components/VendorServiceSection';
 import WorkOrderCostSummary from './components/WorkOrderCostSummary';
@@ -73,6 +74,7 @@ const EditWorkOrderPage: React.FC = () => {
     (p) => p._id === selectedProcedureId
   );
 
+  const [draft, setDraft] = useState<{ id: string; type: string } | null>(null);
   const canUseParts = user?.role === 'admin' || user?.role === 'technician';
 
   const { testEquip } = useTestEquipment();
@@ -82,6 +84,20 @@ const EditWorkOrderPage: React.FC = () => {
   if (!workOrderId) return <p className="p-4 text-red-500">Invalid Work Order ID</p>;
   if (isLoading) return <p className="p-4">Loading work order...</p>;
   if (isError || !workOrder) return <p className="p-4 text-red-500">Failed to load work order.</p>;
+
+  const storedType = workOrder.workOrderType || '';
+  const selectedType = draft && draft.id === workOrderId ? draft.type : storedType;
+  const canEditType = canUseParts && ['Open', 'Requested', 'In Progress'].includes(workOrder.status);
+  const typeChanged = canEditType && selectedType !== storedType;
+  const saveType = async () => {
+    try {
+      await saveWorkOrder({ workOrderType: selectedType });
+      setDraft(null);
+      showSuccess('Work order type saved');
+    } catch {
+      showError('Unable to save work order type');
+    }
+  };
 
   const handleCloseWorkOrder = async () => {
     try {
@@ -106,7 +122,7 @@ const EditWorkOrderPage: React.FC = () => {
           onClick={handleCloseWorkOrder}
           variant="outline"
           size="md"
-          disabled={isSaving || workOrder.status === "Completed" || workOrder.status === "Closed"}
+          disabled={isSaving || typeChanged || workOrder.status === "Archived" || workOrder.status === "Completed" || workOrder.status === "Closed"}
         >
           {workOrder.status === "Completed" || workOrder.status === "Closed"
             ? "Work Order Completed"
@@ -115,6 +131,23 @@ const EditWorkOrderPage: React.FC = () => {
       </div>
 
       <h1 className="text-2xl font-bold mb-6">Edit Work Order</h1>
+
+      <div className="mb-4 flex flex-wrap gap-3 items-center">
+        <label htmlFor="order-type" className="font-medium">Work Order Type</label>
+        {canEditType ? <>
+          <select id="order-type" className="border rounded p-2" disabled={isSaving}
+            value={selectedType} onChange={e => setDraft({ id: workOrderId, type: e.target.value })}>
+            {!workOrderTypes.some(type => type === storedType) &&
+              <option value={storedType}>{storedType || 'Not recorded'}</option>}
+            {workOrderTypes.map(type => <option key={type}>{type}</option>)}
+          </select>
+          {typeChanged && <>
+            <button type="button" className="text-blue-700 underline" disabled={isSaving} onClick={saveType}>Save type</button>
+            <button type="button" disabled={isSaving} onClick={() => setDraft(null)}>Cancel</button>
+            <span className="text-sm">Save or cancel before completing this work order.</span>
+          </>}
+        </> : <span>{storedType || 'Not recorded'}</span>}
+      </div>
 
       <WorkOrderFormFields
         workOrder={workOrder}

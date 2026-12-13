@@ -23,15 +23,14 @@ export async function fetchWorkOrders(
     headers: facilityId ? { "x-facility-id": facilityId } : undefined,
   });
 
-  // Normalize to match your useAssets expectations
-  // Backend returns: { items, pagination: { page, limit, total, pages } }
+  // Accept both top-level counts and older nested pagination.
   const items = data?.items ?? [];
   const pagination = data?.pagination ?? {};
   return {
     workOrders: items,
-    currentPage: pagination.page ?? 1,
-    totalPages: pagination.pages ?? 1,
-    totalWorkOrders: pagination.total ?? items.length,
+    currentPage: data.page ?? pagination.page ?? 1,
+    totalPages: Math.max(1, data.totalPages ?? pagination.pages ?? 1),
+    totalWorkOrders: data.total ?? pagination.total ?? items.length,
   };
 }
 
@@ -110,8 +109,8 @@ export const addWorkOrder = async (newWorkOrder: Partial<WorkOrderCreatePayload>
 };
 
 export const updateWorkOrder = async (id: string, updates: Partial<WorkOrder>): Promise<WorkOrder> => {
-  const response = await apiClient.put<WorkOrder>(`/workorders/${id}`, updates);
-  return response.data;
+  const response = await apiClient.put<{ workOrder: WorkOrder }>(`/workorders/${id}`, updates);
+  return response.data.workOrder;
 };
 
 export const removeWorkOrder = async (id: string) => apiClient.delete(`/workorders/${id}`);

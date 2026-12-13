@@ -1,3 +1,4 @@
+import { workOrderTypes } from "@/types/workOrderTypes";
 import React, { useState } from "react";
 import Modal from "../../../components/Modal";
 import { Asset, WorkOrderCreatePayload } from "@/types";
@@ -94,8 +95,7 @@ const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
             value={form.workOrderType || ""}
             onChange={handleInputChange}
           >
-            <option value="Corrective Maintenance">Corrective Maintenance</option>
-            <option value="Planned Maintenance">Planned Maintenance</option>
+            {workOrderTypes.map(type => <option key={type} value={type}>{type}</option>)}
           </select>
         </div>
 

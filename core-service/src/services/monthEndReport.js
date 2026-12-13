@@ -1,4 +1,5 @@
 const { buildReport: workOrderReport, queryFor } = require('./workOrderReport');
+const { PM_TYPES, CORRECTIVE_TYPES } = require('./workOrderTypes');
 function invalid(message) { throw Object.assign(new Error(message), { status: 400 }); }
 function parseFilters(query, generatedAt = new Date()) {
   if (Object.keys(query).some(k => !['month', 'includeArchived'].includes(k)) || Object.values(query).some(v => typeof v !== 'string')) invalid('Invalid month-end filter');
@@ -19,8 +20,8 @@ const round = v => Math.round(v * 100) / 100;
 function minutes(logs, field) { const entries = Array.isArray(logs) ? logs : []; return { minutes: entries.reduce((s, l) => s + (finite(l?.[field]) ? l[field] : 0), 0), invalid: logs != null && !Array.isArray(logs) ? 1 : entries.filter(l => !finite(l?.[field])).length }; }
 function groups(rows, field) { const map = new Map(); for (const row of rows) { const label = row[field] || 'Not recorded'; map.set(label, (map.get(label) || 0) + 1); } return [...map].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)); }
 function backlogCategory(type) {
-  if (['Planned Maintenance', 'Preventive Maintenance', 'PM'].includes(type)) return 'Open PM';
-  if (['Corrective Maintenance', 'CM'].includes(type)) return 'Open corrective';
+  if (PM_TYPES.includes(type)) return 'Open PM';
+  if (CORRECTIVE_TYPES.includes(type)) return 'Open corrective';
   return 'Other open work';
 }
 function buildReport({ facility, filters, completed, backlog, assets = [], generatedAt = new Date() }) {
@@ -45,7 +46,7 @@ function buildReport({ facility, filters, completed, backlog, assets = [], gener
       vendorMissingLaborHours: vendors.filter(t => !finite(t.vendor.laborHours)).length, vendorMissingTravelHours: vendors.filter(t => !finite(t.vendor.travelHours)).length }, rows },
     backlog: current,
     backlogBreakdown,
-    charts: { completedByType: groups(rows, 'type'), backlogByPriority: groups(current.rows, 'priority'), dailyCompletions: [...daily].map(([date, count]) => ({ date, count })) },
+    charts: { completedByType: groups(rows, 'type'), backlogByType: groups(current.rows, 'type'), backlogByPriority: groups(current.rows, 'priority'), dailyCompletions: [...daily].map(([date, count]) => ({ date, count })) },
     notes: ['Activity includes current Completed Work Orders with completion timestamps within the selected UTC calendar month. Archived records are optional and require a completion date; archive status alone does not certify completion. Deleted records and missing completion dates are excluded.',
       'Recorded labor, travel and costs are current whole-Work-Order totals for the selected completion cohort, not time worked or expenses incurred within the month. Internal and vendor hours remain separate. Invalid internal entries and missing vendor hours are disclosed.',
       'Current backlog is captured at generation time and is not reconstructed month-end backlog. Activity and backlog are separate cohorts and must not be added into one period expense total.',

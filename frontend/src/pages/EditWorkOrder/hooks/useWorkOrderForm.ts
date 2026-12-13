@@ -13,11 +13,17 @@ export const useWorkOrderForm = (workOrderId: string) => {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const saveWorkOrder = async (updates: Partial<any>) => {
+  const saveWorkOrder = async (updates: Partial<WorkOrder>) => {
     try {
       setIsSaving(true);
       const updated = await updateWorkOrder(workOrderId, updates);
-      mutate(updated, false); // update local cache without re-fetch
+      // PUT returns an unpopulated document. Keep hydrated references and other local edits.
+      await mutate(current => current && ({
+        ...current,
+        ...(updates.workOrderType !== undefined ? { workOrderType: updated.workOrderType } : {}),
+        ...(updates.status !== undefined ? { status: updated.status, completionDate: updated.completionDate } : {}),
+        updatedAt: updated.updatedAt,
+      }), false);
       return updated;
     } finally {
       setIsSaving(false);

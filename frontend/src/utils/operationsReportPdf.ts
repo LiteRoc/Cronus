@@ -50,6 +50,7 @@ export function buildOperationsReportPdf(report: Report) {
   y = baseY + (annual ? 14 : 10); if (annual) paragraph('Dash means future/unobserved month, not zero completed work.');
   heading('Current backlog at generation - not historical period-end backlog');
   paragraph(`${report.backlog.summary.count} open; ${report.backlog.summary.overdue} overdue; ${report.backlog.summary.missingDueDates} missing due dates. Captured ${report.generatedAt}.`);
+  if (report.charts.backlogByType) bars('Current backlog by Work Order type', report.charts.backlogByType);
   bars('Current backlog by work category', report.backlogBreakdown); bars('Current backlog by priority', report.charts.backlogByPriority);
   table(['Current backlog category', 'Open', 'Overdue', 'Missing due date'], report.backlogBreakdown.map(r => [r.label, r.count, r.overdue, r.missingDueDates]));
   if (annual) { heading('Monthly completion cohort totals'); table(['Month (UTC)', 'State', 'WOs', 'Labor h', 'Travel h', 'Known cost', 'Complete cost'], report.months.map(m => [m.month, m.state, ...[m.summary.count, m.summary.laborHours, m.summary.travelHours, amount(m.summary.cost.knownSubtotal), amount(m.summary.cost.total)].map(v => m.state === 'future' ? '-' : v)])); }

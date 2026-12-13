@@ -1,6 +1,6 @@
 const costs = require('./workOrderCosts/calculate');
 const OPEN = ['Requested', 'Open', 'In Progress'];
-const PM_TYPES = ['Planned Maintenance', 'Preventive Maintenance', 'PM'];
+const { PM_TYPES } = require('./workOrderTypes');
 const iso = value => value != null && value !== '' && Number.isFinite(+new Date(value)) ? new Date(value).toISOString() : null;
 const text = value => typeof value === 'string' ? value : '';
 function invalid(message) { throw Object.assign(new Error(message), { status: 400 }); }

@@ -291,3 +291,26 @@ describe('asset identification',()=>{
    await list('other').expect(400);
  });
 });
+
+test('classify, filter within facility and reclassify without closing work', async () => {
+  const type = 'Initial Inspection';
+  await WO.updateOne({ _id: wb }, { $set: { workOrderType: type } });
+  const created = await send('post', '/workorders', woBody({ workOrderType: type })).expect(201);
+  const list = await send('get', '/workorders?workOrderType=Initial%20Inspection').expect(200);
+  expect(list.body.total).toBe(1);
+  expect(list.body.items.map(row => row._id)).toEqual([created.body._id]);
+  const result = await send('put', '/workorders/' + created.body._id, { workOrderType: 'Consultation' }).expect(200);
+  expect(result.body.workOrder).toMatchObject({ workOrderType: 'Consultation', status: 'Open' });
+  expect((await send('get','/workorders?workOrderType=Initial%20Inspection')).body.total).toBe(0);
+});
+
+test('reject malformed types and preserve historical labels on unrelated edits', async () => {
+  await send('get', '/workorders?workOrderType=PM&workOrderType=CM').expect(400);
+  await send('post', '/workorders', woBody({ workOrderType: '   ' })).expect(400);
+  await send('put', '/workorders/' + wa, { workOrderType: ['PM'] }).expect(400);
+  await WO.updateOne({ _id: wa }, { $set: { workOrderType: 'Historical label' } });
+  await send('put', '/workorders/' + wa, { description: 'Updated description' }).expect(200);
+  await WO.updateOne({ _id: wa }, { $set: { status: 'Completed' } });
+  await send('put', '/workorders/' + wa, { workOrderType: 'Other' }).expect(409);
+  expect((await doc(WO, wa)).workOrderType).toBe('Historical label');
+});

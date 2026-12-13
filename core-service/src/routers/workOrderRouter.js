@@ -91,6 +91,7 @@ function scopedSave(workOrder, req) {
   return workOrder.save();
 }
 
+const { validType } = require('../services/workOrderTypes');
 const ordinaryEditFields = new Set([
   'description', 'workOrderType', 'priority', 'status',
   'scheduledDate', 'dueDate', 'completionDate',
@@ -109,6 +110,11 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, 
 
     // Search and operational filters must never replace tenant authorization.
     const query = { $and: [tf], status: { $ne: 'Archived' } };
+
+    if (req.query.workOrderType !== undefined) {
+      if (!validType(req.query.workOrderType)) return res.status(400).json({ error: 'Invalid work order type' });
+      query.workOrderType = req.query.workOrderType;
+    }
 
     // status filter
     if (status) query.status = status;
@@ -271,6 +277,9 @@ router.post('/', attachContractClient, authenticateToken, authorizeRoles('admin'
     const facilityId = await ownership.selectedFacility(req);
     ownership.agreeFacility(req.body, facilityId);
     const input = ownership.pick(req.body, createFields);
+    if (Object.hasOwn(input, 'workOrderType') && !validType(input.workOrderType)) {
+      ownership.fail(400, 'Invalid work order type');
+    }
     const asset = await ownership.reference(Asset, input.assetId, { facilityId });
     if (Object.hasOwn(input, 'departmentId')) input.departmentId = await ownership.department(input.departmentId, facilityId);
     input.assignedTo = input.assignedTo
@@ -396,13 +405,20 @@ router.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), ensureTen
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length === 0 ||
+        (Object.hasOwn(body, 'workOrderType') && !validType(body.workOrderType)) ||
         Object.keys(body).some(key => !ordinaryEditFields.has(key)) ||
         body.status === 'Archived') {
       return res.status(400).json({ error: 'Invalid ordinary work order update' });
     }
     const patch = Object.fromEntries(Object.entries(body));
 
-    const updated = await procedureResults.mutate(req.workOrderFilter, req.user.id, () => patch);
+    const updated = await procedureResults.mutate(req.workOrderFilter, req.user.id, before => {
+      if (Object.hasOwn(patch, 'workOrderType') && patch.workOrderType !== before.workOrderType &&
+          !['Open', 'Requested', 'In Progress'].includes(before.status)) {
+        ownership.fail(409, 'Only active work orders can be reclassified');
+      }
+      return patch;
+    });
     if (!updated) return res.status(404).json({ error: 'Work order not found' });
     res.json({ message: 'Work order updated', workOrder: updated });
   } catch (err) {

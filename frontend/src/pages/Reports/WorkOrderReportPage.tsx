@@ -1,3 +1,4 @@
+import { workOrderTypeFilters } from '@/types/workOrderTypes';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useFacility } from '../../context/FacilityContext';
@@ -42,7 +43,7 @@ export default function WorkOrderReportPage({ initialMode = 'open' }: { initialM
         <label>Completion end (UTC, inclusive)<input required type="date" min={filters.startDate || undefined} className="block border rounded p-2" value={filters.endDate || ''} onChange={e => change('endDate', e.target.value)} /></label>
         <label>Archived records<select className="block border rounded p-2" value={filters.includeArchived || 'false'} onChange={e => change('includeArchived', e.target.value)}><option value="false">Completed only</option><option value="true">Include archived with completion dates</option></select></label></>}
       <label>Priority<select className="block border rounded p-2" value={filters.priority || ''} onChange={e => change('priority', e.target.value)}><option value="">All priorities</option>{['Low', 'Normal', 'High', 'Critical'].map(p => <option key={p}>{p}</option>)}</select></label>
-      {filters.mode !== 'pm' && <label>Work Order type<input maxLength={120} placeholder="Exact type (optional)" className="block border rounded p-2" value={filters.workOrderType || ''} onChange={e => change('workOrderType', e.target.value)} /></label>}
+      {filters.mode !== 'pm' && <label>Work Order type<datalist id="report-types">{workOrderTypeFilters.map(type => <option key={type} value={type} />)}</datalist><input list="report-types" maxLength={120} placeholder="Exact type (optional)" className="block border rounded p-2" value={filters.workOrderType || ''} onChange={e => change('workOrderType', e.target.value)} /></label>}
       <button disabled={loading || !selectedFacilityId} className="rounded bg-blue-700 text-white px-4 py-2 disabled:opacity-50">{loading ? 'Generating...' : 'Generate Work Order report'}</button>
       {report && <button type="button" onClick={download} className="rounded border px-4 py-2">Download Work Order CSV</button>}
     </form>

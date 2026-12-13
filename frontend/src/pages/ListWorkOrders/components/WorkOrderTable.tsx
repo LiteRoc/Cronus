@@ -26,10 +26,14 @@ const WorkOrderTable: React.FC<WorkOrderTableProps> = ({ workOrders }) => {
 
     const renderSortIndicator = (key: SortKey) => {
       if (sortKey !== key) return null;
-      return sortDirection === "asc" ? " ▲" : " ▼";
+      return sortDirection === "asc" ? " \u2191" : " \u2193";
     };
 
     const sortedWorkOrders = [...workOrders].sort((a, b) => {
+        if (sortKey === "workOrderNumber") {
+          const comparison = String(a[sortKey]).localeCompare(String(b[sortKey]), undefined, { numeric: true });
+          return sortDirection === "asc" ? comparison : -comparison;
+        }
         const aVal = (a[sortKey] ?? "").toString().toLowerCase();
         const bVal = (b[sortKey] ?? "").toString().toLowerCase();
 
@@ -68,19 +72,19 @@ const WorkOrderTable: React.FC<WorkOrderTableProps> = ({ workOrders }) => {
             className="border px-4 py-2 cursor-pointer"
             onClick={() => handleSort("workOrderNumber")}
           >
-            Control #{renderSortIndicator("workOrderNumber")}
+            WO #{renderSortIndicator("workOrderNumber")}
           </th>
           <th
             className="border px-4 py-2 cursor-pointer"
             onClick={() => handleSort("description")}
           >
-            Model{renderSortIndicator("description")}
+            Description{renderSortIndicator("description")}
           </th>
           <th
             className="border px-4 py-2 cursor-pointer"
             onClick={() => handleSort("createdAt")}
           >
-            Manufacturer{renderSortIndicator("createdAt")}
+            Created{renderSortIndicator("createdAt")}
           </th>
           <th
             className="border px-4 py-2 cursor-pointer"
@@ -92,7 +96,7 @@ const WorkOrderTable: React.FC<WorkOrderTableProps> = ({ workOrders }) => {
             className="border px-4 py-2 cursor-pointer"
             onClick={() => handleSort("workOrderType")}
           >
-            Serial #{renderSortIndicator("workOrderType")}
+            Work Order Type{renderSortIndicator("workOrderType")}
           </th>
         </tr>
       </thead>
@@ -104,9 +108,10 @@ const WorkOrderTable: React.FC<WorkOrderTableProps> = ({ workOrders }) => {
             onClick={() => navigate(`/workorders/edit/${workOrder._id}`)}
           >
             <td className="px-3 py-2 font-medium">{workOrder.workOrderNumber}</td>
+            <td className="px-3 py-2 max-w-sm break-words">{workOrder.description}</td>
             <td className="px-3 py-2 truncate max-w-[150px]">{formatDate(workOrder.createdAt)}</td>
             <td className="border px-4 py-2">{renderStatusChip(workOrder.status)}</td>
-            <td className="border px-4 py-2">{workOrder.workOrderType}</td>
+            <td className="border px-4 py-2">{workOrder.workOrderType || "Not recorded"}</td>
           </tr>
         ))}
       </tbody>

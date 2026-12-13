@@ -29,3 +29,14 @@ test('current backlog categories are exhaustive, disjoint and preserve unknown t
   expect(r.backlogBreakdown).toEqual([{ label: 'Open PM', count: 3, overdue: 1, missingDueDates: 2 }, { label: 'Open corrective', count: 2, overdue: 0, missingDueDates: 2 }, { label: 'Other open work', count: 3, overdue: 0, missingDueDates: 3 }]);
   expect(r.backlogBreakdown.reduce((s, g) => s + g.count, 0)).toBe(r.backlog.summary.count);
 });
+
+test('detailed classifications reconcile with open work without inflating PM or corrective totals', () => {
+  const types = ['Administrative', 'Equipment Evaluation', 'Initial Inspection', 'Troubleshooting',
+    'Consultation', 'Other', 'Consumable', 'PM', 'CM', 'Initial Inspection', null];
+  const backlog = types.map((workOrderType, i) => ({ _id: String(i), workOrderType, status: 'Open' }));
+  const r = buildReport({ facility: { _id: 'f' }, filters, completed: [], backlog, generatedAt: now });
+  expect(r.charts.backlogByType).toContainEqual({ label: 'Initial Inspection', count: 2 });
+  expect(r.charts.backlogByType).toContainEqual({ label: 'Not recorded', count: 1 });
+  expect(r.charts.backlogByType.reduce((n, row) => n + row.count, 0)).toBe(types.length);
+  expect(r.backlogBreakdown.map(row => row.count)).toEqual([1, 1, 9]);
+});

@@ -35,7 +35,7 @@ export interface WorkOrder {
   };
   workOrderType: string;
   description: string;
-  status: 'Open'|'In_Progress'|'On_Hold'|'Completed'|'Cancelled'|'Closed';
+  status: 'Open'|'Requested'|'In Progress'|'Archived'|'In_Progress'|'On_Hold'|'Completed'|'Cancelled'|'Closed';
   priority: 'Low'|'Normal'|'High'|'Urgent';
   requestDate: string;
   procedures?: WorkOrderProcedure[];
@@ -58,7 +58,7 @@ export interface WorkOrderCreatePayload {
   title?: string;
   description?: string;
   scheduledDate?: string;
-  workOrderType?: 'Corrective Maintenance' | 'Planned Maintenance';
+  workOrderType?: import('./workOrderTypes').WorkOrderType;
   priority?: 'low'|'normal'|'high'|'urgent';
   assignedTo?: string; // <- userId string
   requestedBy?: string | null; // Business requester, distinct from creator/assignee
@@ -73,7 +73,7 @@ export type WorkOrderFilters = {
   assetId?: string;
   facilityId?: string;
   departmentId?: string;
-  manufacturer: string,
+  manufacturer?: string;
   startDate?: string;
   endDate?: string;
 };
