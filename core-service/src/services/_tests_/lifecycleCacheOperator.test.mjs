@@ -42,6 +42,25 @@ beforeEach(async () => {
 afterEach(async () => {jest.restoreAllMocks(); if (h) {await Promise.all([A,T,F,O,W,U].map(Model => Model.deleteMany({}))); await C.deleteMany({});}});
 afterAll(async () => {if (h) await h.stop();});
 test('test persistence fails closed', async () => {await expect(m.connect(process.env.MONGO_URI)).rejects.toThrow('not issued');});
+test.each([
+  ['unknown', null, 'expected_life_unknown'],
+  ['provisional', tid, 'policy_not_configured'],
+])('Mongo round trip preserves fresh cache without an adopted age basis (%s)', async (status, template, reason) => {
+  const a = await seed(10, {templateId: template && new m.Types.ObjectId(template)});
+  const scope = {assetIds: [String(a._id)]};
+  const asOf = new Date();
+  const live = await A.findById(a._id).populate('templateId').lean();
+  const {assessment} = (await assessAssets([live], {asOf})).get(String(a._id));
+  expect(assessment.expectedLife.status).toBe(status);
+  expect(assessment.replacementAssessment).toMatchObject({state: 'insufficient_data', reasonCodes: [reason]});
+  expect(await run({...scope, mode: 'apply'}, {asOf})).toMatchObject({refreshed: 1});
+  const saved = await A.findById(a._id).lean();
+  expect(cache.freshness(saved, (await cache.dependencies([saved])).get(String(a._id))).state).toBe('fresh');
+  expect(assessment.replacementAssessment.rules[0].inputs.ageBasis).toBeNull();
+  expect(saved.lifecycleCache.assessment).toEqual(assessment);
+  expect(await run(scope)).toMatchObject({outcomes: [{cacheState: 'fresh', wouldAttempt: false}]});
+  expect(await run({...scope, mode: 'apply'})).toMatchObject({refreshed: 0, skippedFresh: 1});
+});
 test.each([false, true])('live populated and materialized canonical parity, Organization policy=%s', async approved => {
   if (approved) await O.collection.updateOne({_id: new m.Types.ObjectId(oid)}, {$set: {lifecyclePolicies: [policy()]}});
   const a = await seed(), asOf = new Date();

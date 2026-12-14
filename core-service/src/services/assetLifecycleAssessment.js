@@ -192,7 +192,8 @@ function recommendation(age, expected, serviceAge) {
   }
   else if (age.years === null) code = ({invalid:'invalid_service_date',not_started:'service_not_started'})[age.status] || 'service_age_unknown';
   else { const reached = age.years >= expected.years; state = reached ? 'recommended' : 'not_recommended'; code = reached ? 'expected_life_reached' : 'expected_life_not_reached'; }
-  return { state, meaning: 'replacement_review', reasonCodes: [code], displayText: TEXT[code], rules: [{code:'adopted_expected_life', status: state === 'insufficient_data' ? 'insufficient_data' : 'evaluated', triggered: state === 'insufficient_data' ? null : state === 'recommended', reasonCode:code, inputs:{serviceYears:serviceAge.years,ageBasis:expected.ageBasis,reviewYears:age.years,expectedLifeYears:expected.years}}] };
+  // Keep the fingerprint stable when BSON stores an absent age basis as null.
+  return { state, meaning: 'replacement_review', reasonCodes: [code], displayText: TEXT[code], rules: [{code:'adopted_expected_life', status: state === 'insufficient_data' ? 'insufficient_data' : 'evaluated', triggered: state === 'insufficient_data' ? null : state === 'recommended', reasonCode:code, inputs:{serviceYears:serviceAge.years,ageBasis:expected.ageBasis ?? null,reviewYears:age.years,expectedLifeYears:expected.years}}] };
 }
 function buildAssetLifecycleAssessment({asset, template = null, organizationPolicy = null, maintenanceTotals = null, asOf = new Date(), computedAt = asOf, policyVersion = POLICY_VERSION, allowZeroSalvageAssumption = true}) {
   const at = date(asOf), computed = date(computedAt);
