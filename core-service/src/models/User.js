@@ -7,7 +7,7 @@ const userSchema = new Schema({
   username: { type: String, required: true, unique: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
-  role: { type: String, enum: ['admin', 'technician', 'customer', 'viewer'], default: 'viewer' },
+  role: { type: String, enum: ['admin', 'technician', 'customer', 'viewer', 'qa'], default: 'viewer' },
 
   facilities: [{
     type: mongoose.Schema.Types.ObjectId,

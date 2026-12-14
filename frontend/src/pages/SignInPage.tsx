@@ -23,18 +23,15 @@ export default function SignInPage() {
       const { token, user } = await loginUser(email, password);
       
       localStorage.setItem("token", token);
-      console.log("user token:", token);
       localStorage.setItem("user", JSON.stringify(user));
-      console.log("User:", JSON.stringify(user));
 
       setUser(user);
       setSelectedFacilityId(user.facilityId ?? "");
       setAvailableFacilities(user.facilities ?? []);
       
       //console.log('User received from backend:', user);
-      navigate("/dashboard");
+      navigate(user.role === "qa" ? "/qa" : "/dashboard");
     } catch (err: unknown) {
-      console.error("Login error:", err);
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message || "Sign-in failed. Try again.");
       } else {

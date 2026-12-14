@@ -1,6 +1,7 @@
 // app.js (ROOT)
 import express from "express";
 import cors from "cors";
+import qaContracts from "./src/routes/qaContracts.js";
 import contractRoutes from "./src/routes/contractRoutes.js";
 
 export function createApp() {
@@ -19,6 +20,7 @@ export function createApp() {
 
   app.use(express.json());
 
+  app.use("/qa", qaContracts);
   app.use("/contracts", contractRoutes);
 
   return app;

@@ -37,6 +37,8 @@ export function authenticateToken(req, res, next) {
       audience: JWT_AUD,
     });
 
+    if (decoded.role === 'qa') return res.status(403).json({ error: 'QA access only' });
+
     // Normalize into a consistent shape for the rest of the app
     // prefer standard `sub`, but fall back to legacy/custom ids if present
     const userId = decoded.sub || decoded.userId || decoded.id || decoded._id;

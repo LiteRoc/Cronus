@@ -27,7 +27,7 @@ const getStoredFacilities = async (): Promise<Facility[]> => {
   const userRaw = localStorage.getItem("user");
   const user = userRaw ? JSON.parse(userRaw) : null;
 
-  if (user.role === "admin") {
+  if (user?.role === "admin") {
     return await getAllFacilities();
   }
 

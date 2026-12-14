@@ -3,6 +3,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import { useUser } from "@/context/UserContext";
+import { QaPage, QaAdmin } from "./pages/QaPage";
 import PartDetailPage from "./pages/PartDetailPage";
 import PartsPage from "./pages/PartsPage";
 import HomePage from "./pages/HomePage";
@@ -41,11 +42,20 @@ function RootRedirect() {
 }
 
 export default function App() {
+  const { user } = useUser();
+  if (user?.role === 'qa' && localStorage.getItem('token')) {
+    return <Router><Routes>
+      <Route path="/qa" element={<QaPage />} />
+      <Route path="*" element={<Navigate to="/qa" replace />} />
+    </Routes></Router>;
+  }
   return (
     <>
       <ToastContainer />
       <Router>
         <Routes>
+          <Route path="/admin" element={<PrivateRoute><QaAdmin /></PrivateRoute>} />
+          <Route path="/qa" element={<PrivateRoute><QaPage /></PrivateRoute>} />
           {/* Public routes */}
           <Route path="/" element={<RootRedirect />} />
           <Route path="/home" element={<HomePage />} />

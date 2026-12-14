@@ -82,6 +82,7 @@ app.use(express.urlencoded({ extended: true })); // Optional, for form submissio
 app.use(express.static(path.join(__dirname, '/public')));
 
 // Routers
+app.use('/qa', require('./src/routers/qaRouter'));
 app.use('/assets', assetRouter); // All asset-related routes, including nested work order routes
 app.use('/templates', templateRouter);
 app.use('/internal-cost-rates', require('./src/routers/internalCostRateRouter'));

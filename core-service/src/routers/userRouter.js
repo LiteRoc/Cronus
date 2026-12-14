@@ -1,5 +1,7 @@
 const express = require('express');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
+const Facility = require('../models/Facility');
+const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 
 const userRouter = express.Router();
@@ -20,21 +22,63 @@ userRouter.get('/', authenticateToken, authorizeRoles('admin'), async (req, res)
 });
 
 // Add a new user (Admin only)
-userRouter.post('/', authenticateToken, authorizeRoles('admin'), async (req, res) => {
-    const { username, email, password, role } = req.body;
+async function validFacilities(ids) {
+    return Array.isArray(ids) && ids.length > 0 && ids.length <= 100 &&
+        ids.every(id => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)) &&
+        new Set(ids).size === ids.length &&
+        await Facility.countDocuments({ _id: { $in: ids } }) === ids.length;
+}
+
+userRouter.post('/', authenticateToken, authorizeRoles('admin'),
+    body('username').isString().trim().notEmpty(),
+    body('email').isString().trim().isEmail(),
+    body('password').isString().isLength({ min: 6 }),
+    body('role').optional().isString().isIn(User.schema.path('role').enumValues),
+    async (req, res) => {
+    if (!validationResult(req).isEmpty()) return res.status(400).json({ error: 'Invalid account details' });
+    const { username, email, password, role, facilities } = req.body;
+    if (role === 'qa' && (password.length < 12 || Buffer.byteLength(password) > 72)) {
+        return res.status(400).json({ error: 'Use at least 12 characters and at most 72 bytes' });
+    }
 
     try {
-        const existingUser = await User.findOne({ email });
+        if ((role === 'qa' || facilities !== undefined) && !await validFacilities(facilities)) {
+            return res.status(400).json({ error: 'Select valid facilities' });
+        }
+        const existingUser = await User.findOne({ $or: [{ email }, { username }] });
         if (existingUser) {
-            return res.status(400).json({ error: 'Email already exists' });
+            return res.status(400).json({ error: 'Username or email already exists' });
         }
 
-        const newUser = new User({ username, email, password, role, phoneNumber});
+        const newUser = new User({ username, email, password, role, facilities });
         await newUser.save();
+        if (role === 'qa') console.info(JSON.stringify({
+            event: 'qa.created', actorId: req.user.id, accountId: newUser.id, at: new Date().toISOString()
+        }));
         res.status(201).json({ message: 'User created successfully' });
     } catch (error) {
-        console.error('Error creating user:', error);
+        if (error.code === 11000) return res.status(409).json({ error: 'Account already exists' });
         res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// QA memberships are rechecked on every request. Additions require a fresh login.
+userRouter.put('/:id/qa-facilities', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+    try {
+        const { facilities } = req.body;
+        if (!/^[a-f0-9]{24}$/.test(req.params.id) ||
+            !Array.isArray(facilities) || (facilities.length && !await validFacilities(facilities))) {
+            return res.status(400).json({ error: 'Invalid facilities' });
+        }
+        const result = await User.updateOne({ _id: req.params.id, role: 'qa' }, { $set: { facilities } });
+        if (!result.matchedCount) return res.sendStatus(404);
+        console.info(JSON.stringify({
+            event: 'qa.assignments', actorId: req.user.id, accountId: req.params.id,
+            facilities, at: new Date().toISOString()
+        }));
+        return res.sendStatus(204);
+    } catch {
+        return res.status(500).json({ error: 'Unable to update assignments' });
     }
 });
 
@@ -44,11 +88,16 @@ userRouter.put('/:id', authenticateToken, authorizeRoles('admin'), async (req, r
     const { username, email, role } = req.body;
 
     try {
-        const updatedUser = await User.findByIdAndUpdate(
-            id,
-            { username, email, role, phoneNumber },
-            { new: true }
-        );
+        // QA identities are separate from operational accounts. Avoid role conversions
+        // that could leave previously issued operational sessions active.
+        if (role === 'qa' || (role !== undefined && typeof role !== 'string')) {
+            return res.status(400).json({ error: 'Create a separate QA account' });
+        }
+        const updatedUser = await User.findOneAndUpdate(
+            { _id: id, role: { $ne: 'qa' } },
+            { $set: { username, email, role } },
+            { new: true, runValidators: true }
+        ).select('-password');
         if (!updatedUser) {
             return res.status(404).json({ error: 'User not found' });
         }

@@ -76,7 +76,7 @@ authRouter.post(
     try {
       const user = await User.findOne({ email }).populate('facilities', 'name');
 
-      if (user && user.facilities.length === 0 && user.facilityId) {
+      if (user && user.role !== 'qa' && user.facilities.length === 0 && user.facilityId) {
           user.facilities = [user.facilityId];
       }
       
@@ -89,6 +89,9 @@ authRouter.post(
         return res.status(400).json({ error: 'Invalid email or password' });
       }
 
+      if (user.role === 'qa' && !user.facilities.length) {
+        return res.status(403).json({ error: 'No QA facilities assigned' });
+      }
       // Minimal, standard payload
       const payload = {
         id: user._id.toString(),         // standard JWT "subject"
@@ -107,7 +110,7 @@ authRouter.post(
         {
           expiresIn: '12h',
           issuer: JWT_ISS,
-          audience: JWT_AUD
+          audience: user.role === 'qa' ? JWT_AUD + '.qa' : JWT_AUD
         }
       );
 
