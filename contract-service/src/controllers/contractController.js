@@ -1,3 +1,4 @@
+import { commercialFields, validateAgreement, agreementEstimate, termWindow } from '../services/vendorAgreements.js';
 //src/controllers/contractController.js
 
 import mongoose from "mongoose";
@@ -5,7 +6,6 @@ import {
   getContractOverviewService, 
   getVendorLinkOverviewService,
   buildAssetAnalyticsOverview,
-  prorateAnnualCost,
  } from "../services/contractOverviewService.js";
 import Contract from '../models/Contract.js';
 import { sendError, sendSuccess } from "../utils/apiResponse.js";
@@ -744,9 +744,6 @@ export const addVendorLink = async (req, res) => {
     const {
       vendorId,
       coverageType = "full",
-      annualCost = 0,
-      startDate,
-      endDate,
       coveredAssetIds = [],
       notes
     } = req.body ?? {};
@@ -777,27 +774,28 @@ export const addVendorLink = async (req, res) => {
     if (!['full','pm-only','parts-only','labor-only','t&m','other'].includes(coverageType)) return res.status(400).json({error:'Invalid coverageType'});
     const cleanAssetIds = await validateVendorAssetAdditions({contract,assetIds:coveredAssetIds,coreClient:req.core,facilityId:resolveAuthorizedFacilityId(req)});
 
-    // prevent duplicate vendor links for same vendor (optional; remove if you want duplicates)
-    const alreadyLinked = (contract.vendorLinks ?? []).some(
-      (vl) => String(vl.vendorId) === String(vendorId)
-    );
-    if (alreadyLinked) {
-      return res.status(409).json({ error: "Vendor is already linked to this contract "});
+    const fields = commercialFields(req.body);
+    const { renewedFrom } = req.body;
+    if (renewedFrom !== undefined && (typeof renewedFrom !== 'string' || !isValidId(renewedFrom))) {
+      return res.status(400).json({ error: 'Invalid previous agreement' });
     }
-
+    if ((renewedFrom || fields.agreementNumber) &&
+        (!fields.startDate || !fields.endDate || fields.annualCost === undefined)) {
+      return res.status(400).json({error:'Enter both dates and an annual cost for the agreement'});
+    }
     contract.vendorLinks = contract.vendorLinks ?? [];
     contract.vendorLinks.push({
       vendorId: vendorSnap.vendorId,
       nameSnapshot: vendorSnap.nameSnapshot,
       coverageType,
-      annualCost: Number(annualCost || 0),
-      startDate: startDate ? new Date(startDate) : undefined,
-      endDate: endDate ? new Date(endDate) : undefined,
+      ...fields,
+      renewedFrom,
       notes: notes ?? "",
       coveredAssetIds: cleanAssetIds,
       invoices: [],
     });
 
+    validateAgreement(contract, contract.vendorLinks.at(-1));
     await contract.save();
     const created = contract.vendorLinks[contract.vendorLinks.length - 1];
     return res.status(201).json({ success: true, data: created, coverage:inspectVendorCoverage(contract) });
@@ -828,9 +826,6 @@ export const updateVendorLink = async (req, res) => {
 
     const {
       coverageType,
-      annualCost,
-      startDate,
-      endDate,
       notes,
       // allow changing vendorId? usually no; if yes, validate like addVendorLink
     } = req.body ?? {};
@@ -839,9 +834,8 @@ export const updateVendorLink = async (req, res) => {
     assertResponsibilityContained(contract, normalizeAssetIds(link.coveredAssetIds ?? []));
     if (coverageType !== undefined && !['full','pm-only','parts-only','labor-only','t&m','other'].includes(coverageType)) return res.status(400).json({error:'Invalid coverageType'});
     if (coverageType !== undefined) link.coverageType = coverageType;
-    if (annualCost !== undefined) link.annualCost = Number(annualCost || 0);
-    if (startDate !== undefined) link.startDate = startDate ? new Date(startDate) : undefined;
-    if (endDate !== undefined) link.endDate = endDate ? new Date(endDate) : undefined;
+    link.set(commercialFields(req.body ?? {}));
+    validateAgreement(contract, link);
     if (notes !== undefined) link.notes = notes ?? "";
 
     await contract.save();
@@ -886,6 +880,7 @@ export const updateVendorLinkAssets = async (req, res) => {
       link.responsibilityHistory.push({beforeAssetIds:before,afterAssetIds:after,changedBy:req.user.id,changedAt:new Date()});
     }
     link.coveredAssetIds = after;
+    if (addIds.some(id => !before.includes(id))) validateAgreement(contract, link);
 
     await contract.save();
 
@@ -982,22 +977,21 @@ export const getContractProfitability = async (req, res) => {
     const byVendor = [];
 
     for (const vl of vendorLinks) {
-      const vlStart = vl.startDate ? new Date(vl.startDate) : contractStart;
-      const vlEnd = vl.endDate ? new Date(vl.endDate) : contractEnd;
-
-      const payout = prorateAnnualCost(vl.annualCost || 0, ytdStart, now, vlStart, vlEnd);
-      vendorPayoutYTD += payout;
+      const payout = agreementEstimate({startDate:contractStart,endDate:contractEnd,vendorLinks:[vl]}, ytdStart, now).total;
+      vendorPayoutYTD = payout === null || vendorPayoutYTD === null ? null : vendorPayoutYTD + payout;
 
       const ids = resolveVendorResponsibility(contract,vl).assetIds;
 
-      ids.forEach((id) => vendorCoveredAssetIds.add(id));
+      const window = termWindow(vl, ytdStart, now);
+      const inPeriod = window.end > window.start;
+      if (inPeriod) ids.forEach((id) => vendorCoveredAssetIds.add(id));
 
       // leakage = internal cost we still incurred on vendor-covered assets
       const vendorAnalytics = await buildAssetAnalyticsOverview({
         coreClient: req.core,
-        assetIds: ids,
-        rangeStart: ytdStart,
-        rangeEnd: now,
+        assetIds: inPeriod ? ids : [],
+        rangeStart: new Date(window.start),
+        rangeEnd: new Date(window.end - 1),
         laborRate,
         travelRate,
       });
@@ -1006,8 +1000,10 @@ export const getContractProfitability = async (req, res) => {
         linkId: String(vl._id),
         vendorId: String(vl.vendorId),
         nameSnapshot: vl.nameSnapshot ?? "",
-        annualCost: Number(vl.annualCost || 0),
-        payoutYTD: Number(payout.toFixed(2)),
+        annualCost: vl.annualCost ?? null,
+        agreementNumber: vl.agreementNumber ?? "",
+        coverageType: vl.coverageType,
+        payoutYTD: payout,
         coveredAssetsCount: ids.length,
         responsibility:resolveVendorResponsibility(contract,vl),
         workOrdersYTD: vendorAnalytics.workOrdersSummary.totalYTD,
@@ -1047,7 +1043,7 @@ export const getContractProfitability = async (req, res) => {
           ytd: Number(revenueYTD.toFixed(2)),
         },
         vendorPayout: {
-          ytd: Number(vendorPayoutYTD.toFixed(2)),
+          ytd: vendorPayoutYTD === null ? null : Number(vendorPayoutYTD.toFixed(2)),
         },
         economicScopes: economics,
         profitabilityComplete,

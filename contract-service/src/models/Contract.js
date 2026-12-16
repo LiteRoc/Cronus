@@ -131,6 +131,9 @@ const vendorLinkSchema = new Schema(
     vendorId: { type: Schema.Types.ObjectId, required: true }, // from core vendors or your vendor collection
     nameSnapshot: { type: String }, // optional denormalized vendor name
 
+    agreementNumber: { type: String, trim: true, maxlength: 100 },
+    description: { type: String, trim: true, maxlength: 500 },
+    renewedFrom: { type: Schema.Types.ObjectId },
     // commercial terms
     coverageType: {
       type: String,

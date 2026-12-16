@@ -27,6 +27,14 @@ import { useVendors } from "@/hooks/useVendors";
 import ContractLifecycleIntelligenceCard from "../components/ContractLifecycleIntelligenceCard"
 import useSWR from "swr";
 
+const calendarDay = (value?: string) => value?.slice(0, 10) || "";
+function agreementStatus(link: any) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (link.endDate && calendarDay(link.endDate) < today) return "Expired";
+  if (link.startDate && calendarDay(link.startDate) > today) return "Upcoming";
+  return link.startDate && link.endDate ? "Active" : "Dates incomplete";
+}
+
 export default function ContractDetailPage() {
   const { id: contractId } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -52,6 +60,7 @@ export default function ContractDetailPage() {
   const [vendorModalOpen, setVendorModalOpen] = React.useState(false);
   const [vendorModalMode, setVendorModalMode] = React.useState<"add" | "edit">("add");
   const [vendorForm, setVendorForm] = React.useState({
+    agreementNumber: "", description: "", renewedFrom: "",
     linkId: "",
     vendorId: "",
     coverageType: "full" as "full" | "pm-only" | "parts-only" | "labor-only" | "t&m",
@@ -114,6 +123,7 @@ export default function ContractDetailPage() {
     setVendorError(null);
     setVendorModalMode("add");
     setVendorForm({
+      agreementNumber: "", description: "", renewedFrom: "",
       linkId: "",
       vendorId: "",
       coverageType: "full",
@@ -132,6 +142,7 @@ export default function ContractDetailPage() {
     setVendorError(null);
     setVendorModalMode("edit");
     setVendorForm({
+      agreementNumber: link.agreementNumber ?? "", description: link.description ?? "", renewedFrom: "",
       linkId: link._id ?? "",
       vendorId: link.vendorId ?? "",
       coverageType: link.coverageType ?? "full",
@@ -144,6 +155,18 @@ export default function ContractDetailPage() {
       originalAssetIds: Array.isArray(link.coveredAssetIds) ? link.coveredAssetIds : [],
     });
     setVendorModalOpen(true);
+  };
+
+  const renewAgreement = (link: any) => {
+    const next = new Date(link.endDate);
+    next.setUTCDate(next.getUTCDate() + 1);
+    openEditVendorLink(link);
+    setVendorModalMode("add");
+    setVendorForm(prev => ({
+      ...prev, linkId: "", renewedFrom: link._id, agreementNumber: "",
+      startDate: next.toISOString().slice(0, 10), endDate: "",
+      notes: "", originalAssetIds: [], annualCost: "",
+    }));
   };
 
   const openVendorKpis = async (link: any) => {
@@ -165,12 +188,22 @@ export default function ContractDetailPage() {
 
   const handleVendorSubmit = async () => {
     if (!contractId) return;
-    if (!vendorForm.vendorId) return;
+    if (!vendorForm.vendorId) return setVendorError("Select a vendor.");
+    const { startDate, endDate, renewedFrom, annualCost } = vendorForm;
+    if (startDate && endDate && endDate < startDate) return setVendorError("End date precedes start date.");
+    if (renewedFrom && (!startDate || !endDate || !annualCost || !vendorForm.coveredAssetIds.length))
+      return setVendorError("Enter both dates, an annual cost and at least one asset for the renewal.");
+    if (vendorForm.agreementNumber.trim() && (!startDate || !endDate || !annualCost))
+      return setVendorError("Enter both dates and an annual cost for the agreement.");
+    if (annualCost && !/^\d+(?:\.\d{1,2})?$/.test(annualCost))
+      return setVendorError("Enter a nonnegative annual cost with up to two decimal places.");
 
     setVendorError(null);
     try {
       const selectedVendor = vendors?.find((v: any) => v._id === vendorForm.vendorId);
       const basePayload = {
+        agreementNumber: vendorForm.agreementNumber.trim(),
+        description: vendorForm.description.trim(),
         vendorId: vendorForm.vendorId,
         nameSnapshot: selectedVendor?.name,
         coverageType: vendorForm.coverageType,
@@ -178,12 +211,13 @@ export default function ContractDetailPage() {
         endDate: vendorForm.endDate,
         annualCost: Number(vendorForm.annualCost || 0),
         deductible: vendorForm.deductible ? Number(vendorForm.deductible) : undefined,
-        notes: vendorForm.notes || undefined,
+        notes: vendorForm.notes,
       };
 
       if (vendorModalMode === "add") {
         await addVendorLink(contractId, {
           ...basePayload,
+          renewedFrom: renewedFrom || undefined,
           coveredAssetIds: vendorForm.coveredAssetIds,
         });
         showSuccess("Vendor link created");
@@ -194,7 +228,7 @@ export default function ContractDetailPage() {
         const add = Array.from(next).filter(id=>!prev.has(id));
         const remove = Array.from(prev).filter(id=>!next.has(id));
         if(add.length||remove.length) await updateVendorLinkAssets(contractId,vendorForm.linkId,{add,remove});
-        await updateVendorLink(contractId, vendorForm.linkId, basePayload);
+        await updateVendorLink(contractId, vendorForm.linkId, { ...basePayload, startDate: startDate || undefined, endDate: endDate || undefined, annualCost: annualCost ? Number(annualCost) : undefined });
         showSuccess("Vendor link updated");
       }
 
@@ -394,200 +428,6 @@ export default function ContractDetailPage() {
                 className="px-4 py-2 rounded border hover:bg-gray-50"
               >
                 Close
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  function VendorLinkModal({
-    open,
-    onClose,
-    mode,
-    form,
-    setForm,
-    vendors,
-    assets,
-    onSubmit,
-  }: {
-    open: boolean;
-    onClose: () => void;
-    mode: "add" | "edit";
-    form: {
-      linkId: string;
-      vendorId: string;
-      coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
-      startDate: string;
-      endDate: string;
-      annualCost: string;
-      deductible: string;
-      notes: string;
-      coveredAssetIds: string[];
-      originalAssetIds: string[];
-    };
-    setForm: React.Dispatch<
-      React.SetStateAction<{
-        linkId: string;
-        vendorId: string;
-        coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
-        startDate: string;
-        endDate: string;
-        annualCost: string;
-        deductible: string;
-        notes: string;
-        coveredAssetIds: string[];
-        originalAssetIds: string[];
-      }>
-    >;
-    vendors: any[];
-    assets: any[];
-    onSubmit: () => void;
-  }) {
-    if (!open) return null;
-
-    return (
-      <div className="fixed inset-0 z-50">
-        <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden">
-            <div className="p-5 border-b flex items-start justify-between">
-              <div>
-                <h2 className="text-xl font-semibold">
-                  {mode === "add" ? "Add Vendor Link" : "Edit Vendor Link"}
-                </h2>
-                <p className="text-sm text-gray-500">
-                  Link a vendor and define covered assets, dates, and cost.
-                </p>
-              </div>
-              <button onClick={onClose} className="text-gray-500 hover:text-gray-700 px-2 py-1">✕</button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium">Vendor</label>
-                  <select
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.vendorId}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, vendorId: e.target.value }))
-                    }
-                  >
-                    <option value="">Select vendor…</option>
-                    {vendors?.map((v) => (
-                      <option key={v._id} value={v._id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium">Coverage Type</label>
-                  <select
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.coverageType}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        coverageType: e.target.value as any,
-                      }))
-                    }
-                  >
-                    <option value="full">Full</option>
-                    <option value="pm-only">PM Only</option>
-                    <option value="parts-only">Parts Only</option>
-                    <option value="labor-only">Labor Only</option>
-                    <option value="t&m">T&M</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium">Start Date</label>
-                  <input
-                    type="date"
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, startDate: e.target.value }))
-                    }
-                  />
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium">End Date</label>
-                  <input
-                    type="date"
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.endDate}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, endDate: e.target.value }))
-                    }
-                  />
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium">Annual Cost</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.annualCost}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, annualCost: e.target.value }))
-                    }
-                  />
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium">Deductible (optional)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.deductible}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, deductible: e.target.value }))
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">Notes</label>
-                <textarea
-                  className="mt-1 w-full border rounded px-3 py-2"
-                  rows={3}
-                  value={form.notes}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, notes: e.target.value }))
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">Covered Assets</label>
-                <VendorResponsibilityPicker assets={assets} coverage={overview?.contract.coveredAssets ?? []} selected={form.coveredAssetIds} onChange={ids=>setForm(f=>({...f,coveredAssetIds:ids}))}/>
-                {vendorError&&<p role="alert" className="text-red-700">{vendorError}</p>}
-              </div>
-            </div>
-
-            <div className="p-5 border-t flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded border hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onSubmit}
-                className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
-              >
-                {mode === "add" ? "Add Vendor" : "Save Changes"}
               </button>
             </div>
           </div>
@@ -890,7 +730,7 @@ export default function ContractDetailPage() {
       </FormCard>
 
       {/* -------------------- Vendor Links -------------------- */}
-      <FormCard title="Vendor Links">
+      <FormCard title="Vendor agreements">
         <div className="flex justify-end mb-4">
           <button
             onClick={openAddVendorLink}
@@ -919,18 +759,22 @@ export default function ContractDetailPage() {
                 {(vendorLinks ?? []).map((link: any) => (
                   <tr key={link._id ?? link.vendorId} className="border-t">
                     <td className="px-3 py-2">
-                      {link.nameSnapshot ??
+                      <div className="font-medium">{link.nameSnapshot ??
                         vendors?.find((v: any) => v._id === link.vendorId)?.name ??
-                        "Vendor"}
+                        "Vendor"}</div>
+                      <div>{link.agreementNumber || "No agreement number"}</div>
+                      <div className="text-gray-600 break-words">{link.description}</div>
+                      {link.renewedFrom && <small>Renews {vendorLinks.find((x: any) => x._id === link.renewedFrom)?.agreementNumber ||
+                        calendarDay(vendorLinks.find((x: any) => x._id === link.renewedFrom)?.endDate) || "prior agreement"}</small>}
                     </td>
                     <td className="px-3 py-2">
                       {coverageTypeLabel[link.coverageType] ?? link.coverageType ?? "—"}
                     </td>
                     <td className="px-3 py-2">
-                      {link.startDate ? new Date(link.startDate).toLocaleDateString() : "—"}{" "}
-                      – {link.endDate ? new Date(link.endDate).toLocaleDateString() : "—"}
+                      <span className={agreementStatus(link) === "Active" ? "font-medium text-emerald-700" : "text-gray-600"}>{agreementStatus(link)}</span>
+                      <div className="whitespace-nowrap">{calendarDay(link.startDate) || "—"} – {calendarDay(link.endDate) || "—"}</div>
                     </td>
-                    <td className="px-3 py-2">{fmtMoney(link.annualCost ?? 0)}</td>
+                    <td className="px-3 py-2">{link.annualCost == null ? "Unknown" : fmtMoney(link.annualCost)}</td>
                     <td className="px-3 py-2">
                       {link.coveredAssetsCount ?? link.coveredAssetIds?.length ?? 0}
                       {(!!link.responsibility?.outOfCoverageAssetIds?.length || !!link.responsibility?.invalidReferenceCount)&&<p role="alert" className="text-amber-800">Out-of-coverage assignments retained; review required.</p>}
@@ -948,6 +792,8 @@ export default function ContractDetailPage() {
                       >
                         Edit
                       </button>
+                      {link.endDate && <button className="px-3 py-1 rounded border text-emerald-800 hover:bg-emerald-50"
+                        onClick={() => renewAgreement(link)}>Renew</button>}
                     </td>
                   </tr>
                 ))}
@@ -967,6 +813,7 @@ export default function ContractDetailPage() {
 
       {contract.coverage?.vendorResponsibility.overlaps.some(item=>item.status==='requires_review')&&<p role="alert" className="text-amber-800">Overlapping vendor responsibilities require review; exclusivity is not configured.</p>}
       <VendorLinkModal
+        vendorError={vendorError} coverage={overview?.contract.coveredAssets ?? []}
         open={vendorModalOpen}
         onClose={() => setVendorModalOpen(false)}
         mode={vendorModalMode}
@@ -1135,3 +982,214 @@ export default function ContractDetailPage() {
     </div>
   );
 }
+
+  function VendorLinkModal({
+    open,
+    onClose,
+    mode,
+    form,
+    setForm,
+    vendors,
+    assets,
+    onSubmit, vendorError, coverage,
+  }: {
+    vendorError: string | null;
+    coverage: string[];
+    open: boolean;
+    onClose: () => void;
+    mode: "add" | "edit";
+    form: {
+      agreementNumber: string; description: string; renewedFrom: string;
+      linkId: string;
+      vendorId: string;
+      coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
+      startDate: string;
+      endDate: string;
+      annualCost: string;
+      deductible: string;
+      notes: string;
+      coveredAssetIds: string[];
+      originalAssetIds: string[];
+    };
+    setForm: React.Dispatch<
+      React.SetStateAction<{
+        agreementNumber: string; description: string; renewedFrom: string;
+        linkId: string;
+        vendorId: string;
+        coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
+        startDate: string;
+        endDate: string;
+        annualCost: string;
+        deductible: string;
+        notes: string;
+        coveredAssetIds: string[];
+        originalAssetIds: string[];
+      }>
+    >;
+    vendors: any[];
+    assets: any[];
+    onSubmit: () => void;
+  }) {
+    if (!open) return null;
+
+    return (
+      <div className="fixed inset-0 z-50">
+        <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+        <div className="absolute inset-0 flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl bg-white rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="p-5 border-b flex items-start justify-between">
+              <div>
+                <h2 className="text-xl font-semibold">
+                  {form.renewedFrom ? "Renew agreement" : mode === "add" ? "Add Vendor Link" : "Edit Vendor Link"}
+                </h2>
+                <p className="text-sm text-gray-500">
+                  {form.renewedFrom ? "This creates a new term. Check the copied equipment and enter the new price." : "Dates include the last day. For split coverage, enter only this group’s annual cost."}
+                </p>
+              </div>
+              <button onClick={onClose} className="text-gray-500 hover:text-gray-700 px-2 py-1">✕</button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium">Vendor</label>
+                  <select
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    disabled={mode === "edit" || !!form.renewedFrom}
+                    value={form.vendorId}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, vendorId: e.target.value }))
+                    }
+                  >
+                    <option value="">Select vendor…</option>
+                    {vendors?.map((v) => (
+                      <option key={v._id} value={v._id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">Coverage Type</label>
+                  <select
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    value={form.coverageType}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        coverageType: e.target.value as any,
+                      }))
+                    }
+                  >
+                    <option value="full">Full</option>
+                    <option value="pm-only">PM Only</option>
+                    <option value="parts-only">Parts Only</option>
+                    <option value="labor-only">Labor Only</option>
+                    <option value="t&m">T&M</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">Agreement number
+                    <input className="mt-1 w-full border rounded px-3 py-2" maxLength={100}
+                      value={form.agreementNumber} onChange={e => setForm(f => ({...f, agreementNumber:e.target.value}))}/>
+                  </label>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Description
+                    <input className="mt-1 w-full border rounded px-3 py-2" maxLength={500}
+                      value={form.description} onChange={e => setForm(f => ({...f, description:e.target.value}))}/>
+                  </label>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Start Date</label>
+                  <input
+                    type="date"
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    aria-label="Start date" value={form.startDate}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, startDate: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">End Date</label>
+                  <input
+                    type="date"
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    aria-label="End date" value={form.endDate}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, endDate: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">Annual Cost</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    aria-label="Annual cost" value={form.annualCost}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, annualCost: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">Deductible (optional)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className="mt-1 w-full border rounded px-3 py-2"
+                    value={form.deductible}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, deductible: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Notes</label>
+                <textarea
+                  className="mt-1 w-full border rounded px-3 py-2"
+                  rows={3}
+                  value={form.notes}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, notes: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Covered Assets</label>
+                <VendorResponsibilityPicker assets={assets} coverage={coverage} selected={form.coveredAssetIds} onChange={ids=>setForm(f=>({...f,coveredAssetIds:ids}))}/>
+                {vendorError&&<p role="alert" className="text-red-700">{vendorError}</p>}
+              </div>
+            </div>
+
+            <div className="p-5 border-t flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded border hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={onSubmit}
+                className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                {form.renewedFrom ? "Save renewal" : mode === "add" ? "Add Vendor" : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }

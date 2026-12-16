@@ -1,3 +1,4 @@
+import { termWindow } from './vendorAgreements.js';
 import {resolveCurrentContractCoverage,resolveVendorResponsibility,inspectVendorCoverage} from './currentContractCoverage.js';
 import {canonicalCosts} from './workOrderCostAdapter.js';
 // src/services/contractOverviewService.js
@@ -322,7 +323,10 @@ export const getContractOverviewService = async ({
       coverageType: vl.coverageType,
       startDate: vl.startDate,
       endDate: vl.endDate,
-      annualCost: vl.annualCost ?? 0,
+      agreementNumber: vl.agreementNumber,
+      description: vl.description,
+      renewedFrom: vl.renewedFrom,
+      annualCost: vl.annualCost ?? null,
       notes: vl.notes ?? "",
       coveredAssetIds: [...new Set((vl.coveredAssetIds ?? []).map(String))], // retain anomalous evidence for explicit disposition
       responsibility,
@@ -450,11 +454,12 @@ export const getVendorLinkOverviewService = async ({
     departmentId: a.departmentId ?? null,
   }));
 
+  const window = termWindow(link, ytdStart, now);
   const analytics = await buildAssetAnalyticsOverview({
     coreClient,
-    assetIds,
-    rangeStart: ytdStart,
-    rangeEnd: now,
+    assetIds: window.end > window.start ? assetIds : [],
+    rangeStart: new Date(window.start),
+    rangeEnd: new Date(window.end - 1),
     laborRate,
     travelRate,
   });
@@ -467,6 +472,9 @@ export const getVendorLinkOverviewService = async ({
       coverageType: link.coverageType,
       startDate: link.startDate,
       endDate: link.endDate,
+      agreementNumber: link.agreementNumber,
+      description: link.description,
+      renewedFrom: link.renewedFrom,
       annualCost: link.annualCost ?? 0,
       coveredAssetIds: (link.coveredAssetIds ?? []).map(String),
       responsibility,

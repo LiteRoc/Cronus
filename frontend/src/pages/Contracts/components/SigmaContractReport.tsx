@@ -72,6 +72,15 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
           const cost = value as SigmaReport['costs']['scopes'][string];
           return <tr key={String(label)} className="border-b"><th className="text-left py-2">{String(label)}</th><td>{money(cost.knownSubtotal)}</td><td>{money(cost.total)}</td><td>{cost.fullyPricedCount} / {visible.activity.total}</td></tr>;
         })}</tbody></table></div>
+      {visible.vendorFees && <details className="rounded border p-3 text-sm">
+        <summary className="font-semibold cursor-pointer">Estimated recurring vendor fees · {money(visible.vendorFees.total)}</summary>
+        <p className="my-2">Annual fees prorated over 365 days, separate from direct work-order costs. Verify coverage gaps and invoice overlap.</p>
+        <div className="overflow-x-auto"><table className="w-full text-left">
+          <thead><tr><th>Vendor</th><th>Agreement</th><th>Coverage</th><th>Days</th><th>Annual</th><th>Estimate</th></tr></thead>
+          <tbody>{visible.vendorFees.lines.map((l,i) => <tr key={i}><td>{l.vendor}</td><td>{l.number || "—"}</td>
+            <td>{l.coverage}</td><td>{l.days}</td><td>{money(l.annualCost ?? null)}</td><td>{money(l.amount)}</td></tr>)}</tbody>
+        </table></div>
+      </details>}
       <details open className="rounded border border-amber-200 bg-amber-50 p-3 text-sm"><summary className="font-semibold">Report basis and limitations</summary><ul className="list-disc pl-5 space-y-1 mt-2">{visible.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></details>
       <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="text-left font-semibold">Supporting work orders</caption>
         <thead><tr className="text-left border-b"><th>Work order</th><th>Requested (UTC)</th><th>Type / status</th><th>Labor / travel hours</th><th>Known direct cost</th><th>Cost completeness</th></tr></thead>

@@ -37,7 +37,7 @@ export default function ContractProfitabilityPanel({ contractId, contractType, f
         <p>As of {data.asOf.slice(0, 10)} (UTC)</p>
         <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">{metrics.map(([label, value]) =>
           <div key={label}><dt className="text-sm text-gray-600">{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
-        {data.byVendor.map(vendor => <p key={vendor.linkId}>{vendor.nameSnapshot || 'Vendor'} payout YTD: {money(vendor.payoutYTD)}</p>)}
+        {data.byVendor.map(vendor => <p key={vendor.linkId}>{[vendor.nameSnapshot || 'Vendor', vendor.agreementNumber, vendor.coverageType].filter(Boolean).join(' · ')} payout YTD: {money(vendor.payoutYTD)}</p>)}
         {data.economicScopes.directMaintenance.total === null &&
           <p>Known direct maintenance subtotal: {money(data.economicScopes.directMaintenance.knownSubtotal)}</p>}
         {data.incompleteReason === 'vendor_payout_attribution_unreconciled' &&

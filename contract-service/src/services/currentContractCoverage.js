@@ -33,6 +33,11 @@ export function resolveVendorResponsibility(contract, link) {
     invalidReferenceCount: raw.filter(id => !validId(id)).length
   };
 }
+export function termsOverlap(a, b) {
+  const before = (end, start) => end && start &&
+    Math.floor(+new Date(end) / 86400000) < Math.floor(+new Date(start) / 86400000);
+  return !before(a.endDate, b.startDate) && !before(b.endDate, a.startDate);
+}
 export function inspectVendorCoverage(contract) {
   const links = contract.vendorLinks ?? [];
   const anomalies = links.flatMap(link => {
@@ -48,7 +53,7 @@ export function inspectVendorCoverage(contract) {
       b = links[j],
       other = new Set(resolveVendorResponsibility(contract, b).assetIds);
     const shared = resolveVendorResponsibility(contract, a).assetIds.filter(id => other.has(id));
-    if (!shared.length) continue;
+    if (!shared.length || !termsOverlap(a, b)) continue;
     const complementary = new Set([a.coverageType, b.coverageType]).size === 2 && [a.coverageType, b.coverageType].every(type => ['parts-only', 'labor-only'].includes(type));
     overlaps.push({
       linkIds: [idOf(a._id), idOf(b._id)],

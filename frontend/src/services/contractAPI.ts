@@ -96,6 +96,9 @@ export const addVendorLink = async (
   contractId: string,
   payload: {
     vendorId: string;
+    renewedFrom?: string;
+    agreementNumber?: string;
+    description?: string;
     nameSnapshot?: string;
     coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
     startDate: string;
@@ -118,6 +121,8 @@ export const updateVendorLink = async (
   linkId: string,
   payload: {
     vendorId?: string;
+    agreementNumber?: string;
+    description?: string;
     nameSnapshot?: string;
     coverageType?: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
     startDate?: string;
@@ -159,12 +164,12 @@ export const getVendorLinkOverview = async (contractId: string, linkId: string) 
 export interface ContractProfitability {
   asOf: string;
   revenue: { annual: number; ytd: number };
-  vendorPayout: { ytd: number };
+  vendorPayout: { ytd: number | null };
   internalCostToServe: { ytd_allAssets: number | null; leakage_onVendorAssets: number | null };
   economicScopes: { directMaintenance: { total: number | null; knownSubtotal: number } };
   net: { ytd: number | null; marginPct: number | null };
   incompleteReason: string | null;
-  byVendor: { linkId: string; nameSnapshot: string; payoutYTD: number }[];
+  byVendor: { linkId: string; nameSnapshot: string; agreementNumber?: string; coverageType?: string; payoutYTD: number | null }[];
 }
 
 export async function getContractProfitability(contractId: string, asOf: string, facilityId: string) {

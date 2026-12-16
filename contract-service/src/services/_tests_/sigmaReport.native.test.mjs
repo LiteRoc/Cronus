@@ -71,3 +71,18 @@ test('vendor agreements disclose exclusions and never certify contribution', asy
   assert.equal(result.costs.scopes.directMaintenance.total, 100);
   assert.equal(result.contribution, null);
 });
+
+test('recurring terms include the final day, preserve gaps and split pricing, and exclude future fees', async () => {
+  const vendorLinks = [
+    {annualCost:365,endDate:'2026-02-10'},
+    {annualCost:730,startDate:'2026-02-12',endDate:'2026-02-28'},
+    {annualCost:365,startDate:'2026-02-12',endDate:'2026-02-28'},
+    {annualCost:365,startDate:'2026-03-01'},
+  ];
+  const r=await build([], {contract:{...contract,vendorLinks}});
+  assert.deepEqual(r.vendorFees.lines.map(l=>l.days),[10,17,17]);
+  assert.equal(r.vendorFees.total,61);
+  assert.equal(r.contribution,null);
+  const missing=await build([], {contract:{...contract,vendorLinks:[{}]}});
+  assert.equal(missing.vendorFees.total,null);
+});

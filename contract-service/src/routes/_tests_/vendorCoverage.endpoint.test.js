@@ -640,3 +640,25 @@ test('tri-state recommendation counts use canonical adopted policy',async()=>{
 });
 test('empty Contract population percentages null',async()=>{c=await seed({coveredAssets:[]});const r=(await lifecycleRead().expect(200)).body;expect(r.summary.replacementRecommendedPercent).toBeNull();expect(r.replacementReview.recommendedPercentOfEvaluated).toBeNull();});
 test('upstream outage fails without fake complete zero totals',async()=>{axios.create.mockImplementation(()=>({post:async()=>{throw new Error('synthetic unavailable');}}));const r=(await lifecycleRead().expect(503)).body;expect(r.population.unavailableAssessmentCount).toBe(1);expect(r.capital).toBeUndefined();});
+
+test('renews without overwriting history, allows split scope and rejects date or asset collisions', async () => {
+  c = await seed({coveredAssets:[a,b]});
+  const post = fields => request(app).post(`/contracts/${c.id}/vendor-links`).set(headers()).send({
+    vendorId:String(v), annualCost:365, coveredAssetIds:[String(a)], startDate:'2026-01-01',
+    endDate:'2026-12-31', agreementNumber:'R2', ...fields
+  });
+  const previous = (await post({startDate:'2025-01-01', endDate:'2025-12-31', agreementNumber:'R1'}).expect(201)).body.data;
+  const renewal = await post({renewedFrom:previous._id,coverageType:'pm-only'}).expect(201);
+  expect(renewal.body.coverage.overlaps).toHaveLength(0);
+  const split = (await post({coveredAssetIds:[String(b)]}).expect(201)).body.data;
+  await post({startDate:'2026-12-31'}).expect(409);
+  await post({startDate:'2026-02-30'}).expect(400);
+  await post({annualCost:-1}).expect(400);
+  await post({renewedFrom:String(id())}).expect(400);
+  await update(split._id, {add:[String(a)]}).expect(409);
+  await request(app).patch(`/contracts/${c.id}/vendor-links/${previous._id}`).set(headers()).send({endDate:'2026-01-01'}).expect(400);
+  const links=(await saved()).vendorLinks;
+  expect(links.map(l=>l.agreementNumber)).toEqual(['R1','R2','R2']);
+  expect(String(links[1].renewedFrom)).toBe(previous._id);
+  expect(links[2].coveredAssetIds.map(String)).toEqual([String(b)]);
+});

@@ -219,3 +219,24 @@ test('amendment disposition conflict displayed without reporting success', async
   }));
   await waitFor(() => expect(state.error).toHaveBeenCalledWith('Coverage change requires explicit vendor responsibility disposition first'));
 });
+
+test('renew starts the next UTC day and creates a separate term with the selected assets', async () => {
+  state.overview.contract.vendorLinks = [{
+    _id:'old', vendorId:'V', nameSnapshot:'Synthetic Vendor', agreementNumber:'First',
+    coverageType:'full', startDate:'2025-01-01', endDate:'2025-12-31T00:00:00.000Z',
+    annualCost:100, coveredAssetIds:['A']
+  }];
+  renderPage();
+  fireEvent.click(screen.getByRole('button',{name:'Renew'}));
+  expect(screen.getByLabelText('Start date')).toHaveValue('2026-01-01');
+  expect(screen.getByLabelText('Agreement number')).toHaveValue('');
+  fireEvent.change(screen.getByLabelText('Agreement number'),{target:{value:'Second'}});
+  fireEvent.change(screen.getByLabelText('End date'),{target:{value:'2026-12-31'}});
+  fireEvent.change(screen.getByLabelText('Annual cost'),{target:{value:'150'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save renewal'}));
+  await waitFor(()=>expect(state.add).toHaveBeenCalledWith('C',expect.objectContaining({
+    renewedFrom:'old', agreementNumber:'Second', annualCost:150, coveredAssetIds:['A'], vendorId:'V'
+  })));
+  expect(state.patch).not.toHaveBeenCalled();
+  expect(state.assets).not.toHaveBeenCalled();
+});

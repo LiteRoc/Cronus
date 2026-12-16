@@ -74,6 +74,9 @@ export type VendorLink = {
   coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
   startDate: string;
   endDate: string;
+  agreementNumber?: string;
+  description?: string;
+  renewedFrom?: string;
   annualCost: number;
   deductible?: number;
   notes?: string;

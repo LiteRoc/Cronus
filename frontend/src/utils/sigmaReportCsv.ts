@@ -17,6 +17,9 @@ export function sigmaReportCsv(report: SigmaReport): string {
     [], ['Cost category', 'Known subtotal', 'Complete total', 'Complete', 'Fully priced work orders', 'Work order count'],
     ...Object.entries({ ...report.costs.components, vendorDirect: report.costs.scopes.vendorDirect, directMaintenance: report.costs.scopes.directMaintenance })
       .map(([name, cost]) => [name, cost.knownSubtotal, cost.total, cost.isComplete, cost.fullyPricedCount, cost.workOrderCount]),
+    ...(report.vendorFees ? [[], ['Estimated recurring vendor fees (separate)', report.vendorFees.total],
+      ['Vendor','Agreement','Coverage','Days','Annual cost','Estimated fee'],
+      ...report.vendorFees.lines.map(l=>[l.vendor,l.number,l.coverage,l.days,l.annualCost,l.amount])] : []),
     [], ['Report basis and limitations'], ...report.warnings.map(warning => [warning]), [],
     ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],
     ...report.workOrders.map(row => [row.number, row.id, row.assetId, row.requestDate, row.type, row.status, row.laborHours, row.travelHours,

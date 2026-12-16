@@ -1,3 +1,4 @@
+import { agreementEstimate } from './vendorAgreements.js';
 import { canonicalCosts, scopeOf } from './workOrderCostAdapter.js';
 import { proratedValueBetween } from './contractValueService.js';
 
@@ -64,6 +65,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
     schemaVersion: 'sigma-contract-report-v1', generatedAt: generatedAt.toISOString(),
     contract: { id: id(contract._id), name: contract.name ?? '', number: contract.contractNumber ?? '', facilityId: id(contract.facilityId), status: contract.status },
     period: { startDate: period.startDate, endDate: period.endDate, timeZone: 'UTC', effectiveStart: end > start ? start.toISOString() : null, effectiveEndExclusive: end > start ? end.toISOString() : null },
+    vendorFees: agreementEstimate(contract, start, end),
     contractValue: round(proratedValueBetween(contract, period.start, period.endExclusive)),
     costs: { scopes: costs.scopes, components: costs.components },
     activity: { total: rows.length, closed: rows.filter(closed).length, open: rows.filter(row => !closed(row)).length,
