@@ -14,6 +14,16 @@ test('Excel-compatible CSV contains report context, limitations and supporting c
   for (const text of ['2026-01-01', '2026-01-31', '310', 'not a period expense ledger', 'Missing cost reasons', 'Unavailable']) assert.ok(csv.includes(text));
   assert.ok(csv.includes('"Synthetic, ""quoted""\ncontract"'));
 });
+test('reconciliation exports unavailability, signed deltas and sanitized exceptions', () => {
+  const value = structuredClone(report);
+  value.reconciliation.rate.changes.push({ number: '=change', effective: '2026-01-02', delta: -100, annualAfter: 3550 });
+  value.reconciliation.assets.rows.push({ tag: '@tag', serial: 'serial', issues: ['Shared serial'] });
+  value.reconciliation.terms.push({ vendor: '+test', reasons: ['Incomplete dates'] });
+  const csv = sigmaReportCsv(value);
+  for (const text of ['Contract reconciliation', 'billing variances","Unavailable', "'=change", '"-100"', "'@tag", "'+test", 'Shared serial']) {
+    assert.ok(csv.includes(text), text);
+  }
+});
 test('untrusted formula prefixes are neutralized including whitespace', () => {
   for (const name of ['=1+1', '+1', '-1', '@SUM(A1)', '\t=1', '\r\n=1']) {
     const csv = sigmaReportCsv({ ...report, contract: { ...report.contract, name } });

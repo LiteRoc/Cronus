@@ -13,6 +13,75 @@ function row() {
 }
 const period = reportPeriod('2026-02-01', '2026-02-28');
 const build = (rows, overrides = {}) => buildSigmaReport({ contract, period, generatedAt: new Date('2026-03-01'), coreClient: { get: async () => ({ data: { workOrders: rows } }) }, ...overrides });
+test('reconciliation flags a one-cent duplication without altering the reported estimate', async () => {
+  const change = { status: 'applied', date: '2026-01-01', totalDelta: 3000, setsBase: true };
+  const sample = { ...contract, amendments: [change, { ...change, setsBase: false, totalDelta: 649.99 },
+    { ...change, excludeFromFinancials: true }, { ...change, date: '2026-03-01' }] };
+  const before = structuredClone(sample);
+  const result = await build([], { contract: sample });
+  const rate = result.reconciliation.rate;
+  assert.equal(rate.possibleDuplicate, true);
+  assert.equal(rate.difference, 0.01);
+  assert.equal(rate.annual, 7299.99);
+  assert.equal(rate.changes.length, 2);
+  assert.equal(result.contractValue, 560);
+  assert.equal(result.operatingEstimate.contribution, 560);
+  assert.deepEqual(sample, before);
+  sample.amendments[0].excludeFromFinancials = true;
+  const corrected = (await build([], { contract: sample })).reconciliation.rate;
+  assert.equal(corrected.possibleDuplicate, false);
+  assert.equal(corrected.annual, 4299.99);
+});
+test('signed changes clip to the contract end, with no annual rate outside the term', async () => {
+  const sample = { ...contract, endDate: '2026-02-15', amendments: [
+    { status: 'applied', date: '2026-02-14', totalDelta: -150 },
+    { status: 'applied', date: '2026-02-15', totalDelta: 150 },
+  ] };
+  const result = await build([], { contract: sample });
+  assert.equal(result.reconciliation.rate.annual, 3500);
+  assert.equal(result.reconciliation.rate.asOf, '2026-02-14T23:59:59.999Z');
+  const outside = await build([], { contract: sample, period: reportPeriod('2026-03-01','2026-03-02') });
+  assert.equal(outside.reconciliation.rate, null);
+});
+const firstAsset = '000000000000000000000011', secondAsset = '000000000000000000000012';
+const equipmentReport = post => build([], {
+  contract: { ...contract, coveredAssets: [firstAsset, secondAsset], vendorLinks: [
+    { nameSnapshot: 'Selected', annualCost: 365, startDate: '2026-01-01', endDate: '2026-02-01', coveredAssetIds: [contract._id] },
+    { nameSnapshot: 'Expired', annualCost: 365, endDate: '2026-01-31' },
+  ] }, coreClient: { get: async () => ({ data: { workOrders: [] } }), post },
+});
+test('current equipment exceptions keep distinct tags, limit the returned fields and respect inclusive vendor end dates', async () => {
+  const report = await equipmentReport(async (path, body) => {
+    assert.equal(path, '/assets/batch');
+    assert.deepEqual(body.assetIds, [firstAsset, secondAsset]);
+    return { data: { assets: body.assetIds.map((_id, index) => ({
+      _id, facilityId: contract.facilityId, ctrlNumber: 'TAG-' + index, status: index ? 'Active' : 'Retired',
+      serialNumber: index ? 'ABC' : 'abc ', notes: 'sensitive fixture',
+    })) } };
+  });
+  const review = report.reconciliation;
+  assert.equal(review.assets.state, 'complete');
+  assert.equal(review.assets.rows.length, 2);
+  assert.deepEqual(review.assets.rows[0].issues, ['Still listed on contract', 'Shared serial']);
+  assert.deepEqual(review.assets.rows[1].issues, ['Shared serial']);
+  assert.equal(JSON.stringify(report).includes('sensitive fixture'), false);
+  assert.deepEqual(review.terms.map(t => t.vendor), ['Selected']);
+  assert.equal(report.vendorFees.total, 1);
+});
+test('inventory failure, foreign results and missing assets remain distinct from a verified empty review', async () => {
+  for (const post of [async () => { throw Error('offline'); }, async () => ({ data: { assets: [
+    { _id: firstAsset, facilityId: contract._id, ctrlNumber: 'wrong facility' },
+  ] } })]) {
+    const result = await equipmentReport(post);
+    assert.equal(result.reconciliation.assets.state, 'unavailable');
+    assert.equal(result.contractValue, 280);
+    assert.equal(JSON.stringify(result).includes('wrong facility'), false);
+  }
+  const partial = await equipmentReport(async () => ({ data: { assets: [{ _id: firstAsset, facilityId: contract.facilityId }] } }));
+  assert.equal(partial.reconciliation.assets.state, 'partial');
+  assert.equal(partial.reconciliation.assets.missing, 1);
+  assert.deepEqual(partial.reconciliation.assets.rows[0].issues, ['Missing serial']);
+});
 test('strict calendar dates, inclusive end day, leap years and bounded ranges', () => {
   for (const dates of [['2026-02-30', '2026-03-01'], ['2026-1-01', '2026-01-02'], ['2026-02-01', '2026-01-01'], [undefined, '2026-01-01'], ['2020-01-01', '2026-01-01']]) assert.throws(() => reportPeriod(...dates));
   assert.equal(period.endExclusive.toISOString(), '2026-03-01T00:00:00.000Z');

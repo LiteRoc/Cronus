@@ -24,6 +24,28 @@ function exposureRows(review: SigmaReport['pendingExposure']): unknown[][] {
   ];
 }
 
+function reconciliationRows(review: SigmaReport['reconciliation']): unknown[][] {
+  if (!review) return [];
+  const { rate, assets, issues, terms } = review;
+  return [
+    [], ['Contract reconciliation', 'Read only. Report totals unchanged.'],
+    ['Customer invoices, vendor bills, credits and billing variances', 'Unavailable'],
+    ...issues.map(issue => ['Review', issue]),
+    ...(rate ? [
+      ['Annual rate as of (UTC)', rate.asOf], ['Annual base', rate.base],
+      ['Included annual changes', rate.applied], ['Annual rate', rate.annual],
+      ['Base minus changes', rate.difference], ['Possible duplicate baseline', rate.possibleDuplicate],
+      ['Amendment', 'Effective (UTC)', 'Annual change', 'Running annual rate'],
+      ...rate.changes.map(a => [a.number, a.effective, a.delta, a.annualAfter]),
+    ] : [['Annual rate and vendor terms', 'No contract days in this period']]),
+    ['Current equipment checks', assets.state], ['Current assets', assets.current], ['Unverified assets', assets.missing],
+    ['Tag', 'Model', 'Serial', 'Current status', 'Review'],
+    ...assets.rows.map(a => [a.tag, a.model, a.serial, a.status, a.issues.join(', ')]),
+    ['Vendor', 'Agreement', 'Review against current membership'],
+    ...terms.map(t => [t.vendor, t.number, t.reasons.join(', ')]),
+  ];
+}
+
 export function sigmaReportCsv(report: SigmaReport): string {
   const estimate = report.operatingEstimate;
   const rows: unknown[][] = [
@@ -46,6 +68,7 @@ export function sigmaReportCsv(report: SigmaReport): string {
     ...(report.vendorFees ? [[], ['Estimated recurring vendor fees (separate)', report.vendorFees.total],
       ['Vendor','Agreement','Coverage','Days','Annual cost','Estimated fee'],
       ...report.vendorFees.lines.map(l=>[l.vendor,l.number,l.coverage,l.days,l.annualCost,l.amount])] : []),
+    ...reconciliationRows(report.reconciliation),
     ...exposureRows(report.pendingExposure),
     [], ['Report basis and limitations'], ...report.warnings.map(warning => [warning]), [],
     ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],

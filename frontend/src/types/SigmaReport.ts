@@ -17,7 +17,20 @@ export type PendingExposure = { available: false; message: string } | {
   total: number | null;
   warnings: string[];
 };
+export interface ContractReconciliation {
+  rate: null | {
+    asOf: string; base: number; applied: number; annual: number; difference: number; possibleDuplicate: boolean;
+    changes: { number: string; effective: string; delta: number; annualAfter: number }[];
+  };
+  issues: string[];
+  assets: {
+    current: number; missing: number; state: 'complete' | 'partial' | 'unavailable' | 'limit';
+    rows: { tag: string; model: string; serial: string; status: string; issues: string[] }[];
+  };
+  terms: { vendor: string; number: string; reasons: string[] }[];
+}
 export interface SigmaReport {
+  reconciliation?: ContractReconciliation;
   pendingExposure?: PendingExposure | null;
   schemaVersion: string;
   generatedAt: string;

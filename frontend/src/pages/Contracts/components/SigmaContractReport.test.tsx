@@ -80,6 +80,33 @@ test.each(['technician', 'customer', 'viewer', null])('role %s cannot see or req
   expect(screen.queryByRole('button', { name: 'Generate report' })).not.toBeInTheDocument();
   expect(state.get).not.toHaveBeenCalled();
 });
+test('admin can inspect baseline, equipment and term warnings until the facility changes', async () => {
+  const value = report();
+  value.reconciliation = {
+    rate: { asOf: '2026-10-31T23:59:59.999Z', base: 1000, applied: 999.99, annual: 1999.99, difference: 0.01,
+      possibleDuplicate: true, changes: [{ number: 'A1', effective: '2026-10-01', delta: 999.99, annualAfter: 1999.99 }] },
+    issues: ['Possible duplicate baseline'],
+    assets: { state: 'complete', current: 2, missing: 0, rows: [
+      { tag: 'TEST-9', model: 'Test', serial: 'S', status: 'Inactive', issues: ['Still listed on contract'] },
+    ] },
+    terms: [{ vendor: 'Example', number: 'B2', reasons: ['Incomplete dates'] }],
+  };
+  state.get.mockResolvedValue(value);
+  const view = render(panel()); dates();
+  fireEvent.click(screen.getByText('Generate report'));
+  await screen.findByText('Possible duplicate baseline');
+  expect(screen.getByText(/Base minus changes is 0.01/)).toBeVisible();
+  expect(screen.getByText(/Customer invoices, vendor bills/)).toBeVisible();
+  fireEvent.click(screen.getByText('Included amendments (1)'));
+  fireEvent.click(screen.getByText('Equipment to verify (1)'));
+  fireEvent.click(screen.getByText('Vendor terms to verify (1)'));
+  expect(screen.getByText('A1')).toBeVisible();
+  expect(screen.getByText('TEST-9')).toBeVisible();
+  expect(screen.getByText(/Incomplete dates/)).toBeVisible();
+  state.facility = 'facility-b'; view.rerender(panel());
+  expect(screen.queryByText('TEST-9')).not.toBeInTheDocument();
+  expect(screen.queryByText('Download CSV for Excel')).not.toBeInTheDocument();
+});
 test('missing Facility prevents report generation', () => {
   state.facility = null; render(panel());
   expect(screen.getByRole('button', { name: 'Generate report' })).toBeDisabled();

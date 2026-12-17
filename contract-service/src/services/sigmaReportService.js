@@ -3,6 +3,7 @@ import { isPreventiveMaintenance } from './workOrderClassification.js';
 import { pendingAmendmentExposure } from './pendingAmendmentExposure.js';
 import { canonicalCosts, scopeOf } from './workOrderCostAdapter.js';
 import { proratedValueBetween } from './contractValueService.js';
+import { reconcileContract } from './contractReconciliation.js';
 
 const DAY = 86400000;
 const id = value => String(value?._id ?? value ?? '');
@@ -106,6 +107,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
   const pendingExposure = await pendingAmendmentExposure({
     contract, coreClient, start, end, generatedAt, linkedIds: rows.map(row => id(row._id)),
   });
+  const reconciliation = await reconcileContract({ contract, coreClient, start, end });
   const warnings = [
     'Work orders are selected by recorded Contract linkage and request date (UTC), clipped to the Contract term. Archived work orders are excluded.',
     'Costs and service hours are current totals for these work orders, including entries outside the selected period. This is not a period expense ledger or historical snapshot.',
@@ -118,7 +120,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
     schemaVersion: 'sigma-contract-report-v1', generatedAt: generatedAt.toISOString(),
     contract: { id: id(contract._id), name: contract.name ?? '', number: contract.contractNumber ?? '', facilityId: id(contract.facilityId), status: contract.status },
     period: { startDate: period.startDate, endDate: period.endDate, timeZone: 'UTC', effectiveStart: end > start ? start.toISOString() : null, effectiveEndExclusive: end > start ? end.toISOString() : null },
-    vendorFees, contractValue, operatingEstimate, pendingExposure,
+    vendorFees, contractValue, operatingEstimate, pendingExposure, reconciliation,
     costs: { scopes: costs.scopes, components: costs.components },
     activity: { total: rows.length, closed: rows.filter(closed).length, open: rows.filter(row => !closed(row)).length,
       preventive: rows.filter(isPreventiveMaintenance).length,

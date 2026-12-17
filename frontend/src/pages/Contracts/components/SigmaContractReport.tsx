@@ -6,6 +6,7 @@ import { getSigmaContractReport } from '../../../services/contractAPI';
 import type { PendingExposure, SigmaReport } from '../../../types/SigmaReport';
 import { sigmaReportCsv } from '../../../utils/sigmaReportCsv';
 import AmendmentReview from './AmendmentReview';
+import ContractReconciliationPanel from './ContractReconciliationPanel';
 
 const money = (value: number | null) => value === null ? 'Unavailable' : value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -99,6 +100,7 @@ export default function SigmaContractReport({ contractId, contractType, active, 
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {visible && <>
       <div className="text-sm"><strong>{visible.contract.number} — {visible.contract.name}</strong><p>{facility?.name ?? visible.contract.facilityId} · {visible.period.startDate} through {visible.period.endDate} · Generated {visible.generatedAt}</p></div>
+      {visible.reconciliation && <ContractReconciliationPanel review={visible.reconciliation} />}
       {estimate && <section aria-label="Operating estimate" className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
         <h3 className="font-semibold">Operating estimate before overhead</h3>
         <dl className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm tabular-nums">

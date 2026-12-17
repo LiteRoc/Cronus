@@ -16,7 +16,7 @@ const express = requireCore('express');
 const secret = 'synthetic-sigma-http-suite-only-secret';
 const id = () => new mongoose.Types.ObjectId();
 let harness, app, core, WorkOrder, contract, facility, otherFacility, actor, asset;
-let forwarded, transport, coreResponse;
+let forwarded, transport, coreResponse, inventoryLookup;
 jest.setTimeout(120000);
 
 function headers(role = 'admin', selected = facility) {
@@ -65,13 +65,16 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const level of ['log', 'warn', 'error']) jest.spyOn(console, level).mockImplementation(() => {});
   facility = id(); otherFacility = id(); actor = id(); asset = id();
-  forwarded = []; coreResponse = null;
+  forwarded = []; coreResponse = null; inventoryLookup = jest.fn();
   contract = await Contract.create({
     contractNumber: `SYNTHETIC-SIGMA-${id()}`, name: 'Synthetic Sigma HTTP Contract', type: 'customer',
     facilityId: facility, startDate: new Date('2026-01-01'), endDate: new Date('2027-01-01'),
     totalValue: 3650, status: 'active', coveredAssets: [], amendments: [], vendorLinks: [],
   });
   transport = jest.spyOn(axios, 'create').mockImplementation(config => ({
+    async post(path, body) {
+      return inventoryLookup(path, body, config.headers);
+    },
     async get(path, options = {}) {
       if (path !== `/workorders/by-contract/${contract._id}` && path !== unlinkedPath) throw new Error('Unapproved synthetic Core target');
       forwarded.push({ path, headers: { ...config.headers }, params: options.params });
@@ -90,6 +93,25 @@ afterEach(async () => {
   } finally { jest.restoreAllMocks(); }
 });
 afterAll(async () => { if (harness) await harness.stop(); });
+
+test('only a scoped admin can retrieve reconciliation exceptions and the report does not update the contract', async () => {
+  await Contract.collection.updateOne({ _id: contract._id }, { $set: { coveredAssets: [asset] } });
+  const before = await Contract.collection.findOne({ _id: contract._id });
+  inventoryLookup.mockResolvedValue({ data: { assets: [{
+    _id: String(asset), facilityId: String(facility), status: 'Inactive', serialNumber: 'S1',
+    ctrlNumber: 'SYNTHETIC-TAG', notes: 'private test metadata',
+  }] } });
+  await report(period, headers('technician')).expect(403);
+  await report(period, headers('admin', otherFacility)).expect(404);
+  expect(inventoryLookup).not.toHaveBeenCalled();
+  const auth = headers();
+  const { body } = await report(period, auth).expect(200);
+  expect(inventoryLookup).toHaveBeenCalledWith('/assets/batch', { assetIds: [String(asset)] }, expect.objectContaining(auth));
+  expect(body.data.reconciliation.assets.rows).toEqual([{
+    tag: 'SYNTHETIC-TAG', model: '', serial: 'S1', status: 'Inactive', issues: ['Still listed on contract'],
+  }]);
+  expect(await Contract.collection.findOne({ _id: contract._id })).toEqual(before);
+});
 
 describe('post-amendment review', () => {
   let addition, order, path, decisionPath;
