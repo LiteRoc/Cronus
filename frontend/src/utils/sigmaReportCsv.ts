@@ -7,6 +7,23 @@ const cell = (value: unknown) => {
   const safe = /^[\s\uFEFF]*[=+@-]/.test(text) ? `'${text}` : text;
   return `"${safe.replace(/"/g, '""')}"`;
 };
+function exposureRows(review: SigmaReport['pendingExposure']): unknown[][] {
+  if (!review) return [];
+  const rows: unknown[][] = [[], ['Pending amendment exposure', 'Excluded from operating estimate']];
+  if (!review.available) return [...rows, ['Unavailable', review.message]];
+  return [...rows,
+    ['Current pending additions', 'Unlinked requests in range on or after proposed effective date'],
+    ['Known direct costs', review.knownSubtotal], ['Recorded exposure', review.total ?? 'Unavailable'],
+    ...review.warnings.map(message => ['Review', message]),
+    ['Amendment', 'Status', 'Proposed effective date', 'Annual change'],
+    ...review.amendments.map(a => [a.number, a.status, a.effectiveDate, a.annualDelta]),
+    ['Unlinked work orders', review.workOrders.length],
+    ['Work order', 'Requested (UTC)', 'Equipment', 'Amendments', 'Type', 'Status', 'Labor minutes', 'Known cost', 'Total cost'],
+    ...review.workOrders.map(w => [w.number, w.requestDate, w.equipment, w.amendments.join(', '), w.type, w.status,
+      w.laborMinutes, w.knownSubtotal, w.total ?? 'Unavailable']),
+  ];
+}
+
 export function sigmaReportCsv(report: SigmaReport): string {
   const estimate = report.operatingEstimate;
   const rows: unknown[][] = [
@@ -29,6 +46,7 @@ export function sigmaReportCsv(report: SigmaReport): string {
     ...(report.vendorFees ? [[], ['Estimated recurring vendor fees (separate)', report.vendorFees.total],
       ['Vendor','Agreement','Coverage','Days','Annual cost','Estimated fee'],
       ...report.vendorFees.lines.map(l=>[l.vendor,l.number,l.coverage,l.days,l.annualCost,l.amount])] : []),
+    ...exposureRows(report.pendingExposure),
     [], ['Report basis and limitations'], ...report.warnings.map(warning => [warning]), [],
     ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],
     ...report.workOrders.map(row => [row.number, row.id, row.assetId, row.requestDate, row.type, row.status, row.laborHours, row.travelHours,

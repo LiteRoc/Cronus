@@ -3,10 +3,39 @@ import { Link } from 'react-router-dom';
 import { useUser } from '../../../context/UserContext';
 import { useFacility } from '../../../context/FacilityContext';
 import { getSigmaContractReport } from '../../../services/contractAPI';
-import type { SigmaReport } from '../../../types/SigmaReport';
+import type { PendingExposure, SigmaReport } from '../../../types/SigmaReport';
 import { sigmaReportCsv } from '../../../utils/sigmaReportCsv';
 
 const money = (value: number | null) => value === null ? 'Unavailable' : value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function ExposureReview({ review }: { review: PendingExposure }) {
+  return <section aria-label="Pending amendment exposure" className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3 text-sm">
+    <h3 className="font-semibold text-base">Pending amendment exposure</h3>
+    {!review.available ? <p role="alert">{review.message}</p> : <>
+      <p>These proposed changes and unlinked costs are excluded from the operating estimate.
+        Matches use current amendment status and orders requested in the selected period on or after the proposed effective date.</p>
+      <div className="flex flex-wrap gap-x-10 gap-y-2 tabular-nums">
+        <div>Unlinked work orders <strong>{review.workOrders.length}</strong></div>
+        <div>Known direct costs <strong>{money(review.knownSubtotal)}</strong></div>
+        <div>Recorded exposure <strong>{money(review.total)}</strong></div>
+      </div>
+      {review.amendments.map((item, index) => <p key={index}>
+        <strong>{item.number}</strong> · {item.status} · Proposed start {item.effectiveDate} · Annual change {money(item.annualDelta)}
+      </p>)}
+      {review.warnings.map(message => <p key={message} className="font-medium text-amber-950">{message}</p>)}
+      {review.workOrders.length ? <div className="overflow-x-auto"><table className="w-full text-left tabular-nums">
+        <caption className="sr-only">Unlinked work orders for review</caption>
+        <thead><tr><th>Work order</th><th>Requested</th><th>Equipment</th><th>Amendment</th><th>Labor hours</th><th>Known cost</th><th>Total cost</th></tr></thead>
+        <tbody>{review.workOrders.map(row => <tr key={row.id} className="border-t border-amber-200">
+          <td className="py-2"><Link className="text-blue-800 underline" to={`/workorders/edit/${row.id}`}>#{row.number}</Link>
+            <span className="block text-xs">{row.type} · {row.status}</span></td>
+          <td>{row.requestDate}</td><td>{row.equipment}</td><td>{row.amendments.join(', ')}</td>
+          <td>{(row.laborMinutes / 60).toFixed(2)}</td><td>{money(row.knownSubtotal)}</td><td>{money(row.total)}</td>
+        </tr>)}</tbody>
+      </table></div> : <p>No matching unlinked orders in this period.</p>}
+    </>}
+  </section>;
+}
 
 export default function SigmaContractReport({ contractId, contractType }: { contractId: string; contractType: string }) {
   const { user } = useUser() ?? {};
@@ -83,6 +112,7 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
         <div><p className="text-gray-600">Period contribution / margin</p><strong>Unavailable</strong><p className="text-xs">Period expense attribution is not established</p></div>
       </div>}
       <p className="text-sm">{visible.activity.total} work orders · {visible.activity.preventive} preventive · {visible.activity.open} open now · {visible.activity.closed} closed now · {visible.activity.laborHours} recorded labor hours · {visible.activity.travelHours} recorded travel hours</p>
+      {visible.pendingExposure && <ExposureReview review={visible.pendingExposure} />}
       <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="text-left font-semibold">Recorded costs for selected work orders</caption>
         <thead><tr className="text-left border-b"><th>Category</th><th>Known subtotal</th><th>Complete total</th><th>Fully priced work orders</th></tr></thead>
         <tbody>{[['Internal labor', visible.costs.components.internalLabor], ['Internal travel', visible.costs.components.internalTravel], ['Internal parts', visible.costs.components.internalParts], ['Direct vendor expenses', visible.costs.scopes.vendorDirect], ['Total direct maintenance', visible.costs.scopes.directMaintenance]].map(([label, value]) => {

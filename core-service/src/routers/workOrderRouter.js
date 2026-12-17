@@ -224,6 +224,47 @@ router.get('/:id', authenticateToken, authorizeRoles('admin', 'technician'), ens
   }
 });
 
+// Read-only input for the admin Sigma report. Never infer or write a contract link.
+router.get('/reports/unlinked-work', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const facilityId = req.headers['x-facility-id'];
+  const { assetIds, start, endExclusive } = req.query;
+  const ids = typeof assetIds === 'string' ? assetIds.split(',') : [];
+  const validId = value => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
+  const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
+  if (!validId(facilityId) || !ids.length || ids.length > 100 || !ids.every(validId) ||
+      !validDate(start) || !validDate(endExclusive) || Date.parse(start) >= Date.parse(endExclusive)) {
+    return res.status(400).json({ error: 'Select a facility, 1–100 assets and a valid UTC range.' });
+  }
+  try {
+    const assets = await Asset.find({ facilityId, _id: { $in: ids }, deletedAt: null })
+      .select('ctrlNumber manufacturer model').lean();
+    if (assets.length !== new Set(ids).size) return res.status(404).json({ error: 'Asset scope unavailable' });
+    const byId = new Map(assets.map(asset => [String(asset._id), asset]));
+    const orders = await WorkOrder.find({
+      facilityId, assetId: { $in: ids }, contractId: null, deletedAt: null, status: { $ne: 'Archived' },
+      requestDate: { $gte: new Date(start), $lt: new Date(endExclusive) },
+    }).sort({ requestDate: -1, _id: 1 }).limit(501).lean();
+    if (orders.length > 500) return res.status(422).json({ error: 'Choose a shorter reporting period' });
+    const rows = orders.map(order => {
+      const costs = costEngine.read(order);
+      return {
+        _id: order._id, facilityId: order.facilityId, assetId: order.assetId, asset: byId.get(String(order.assetId)),
+        contractId: order.contractId ?? null, workOrderNumber: order.workOrderNumber, status: order.status,
+        requestDate: order.requestDate, workOrderType: order.workOrderType ?? order.type,
+        laborMinutes: (order.timeLogs ?? []).reduce((sum, entry) => sum + (entry.timeSpent ?? 0), 0),
+        economics: { schemaVersion: order.economics?.schemaVersion, revision: order.economics?.revision },
+        costs: { calculationVersion: costs.calculationVersion, inputRevision: costs.inputRevision,
+          cacheState: costs.cacheState, readDerived: costs.readDerived, scopes: { directMaintenance: costs.scopes.directMaintenance } },
+      };
+    });
+    return res.json({ rows, count: rows.length });
+  } catch {
+    return res.status(503).json({ error: 'Unlinked work unavailable' });
+  }
+});
+
 // ---------- Get work orders by contract ----------
 router.get("/by-contract/:contractId", authenticateToken, async (req, res) => {
     try {

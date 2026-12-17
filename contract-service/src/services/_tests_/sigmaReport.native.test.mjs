@@ -163,3 +163,36 @@ test('future days and non-overlapping periods cannot produce an estimate', async
   const outside = await build([], { period: reportPeriod('2025-01-01', '2025-01-02') });
   assert.equal(outside.operatingEstimate.contribution, null);
 });
+
+const addition = { amendmentNumber: 'A1', changeType: 'add', status: 'submitted',
+  date: '2026-02-01', totalDelta: 500, items: [{ assetId: row().assetId }] };
+test('only outstanding submitted or approved additions qualify, using current coverage and report dates', async () => {
+  for (const overrides of [{ status: 'draft' }, { status: 'voided' }, { status: 'declined' }, { status: 'applied' },
+    { appliedAt: '2026-02-02' }, { changeType: 'remove' }, { changeType: 'update' }, { date: '2026-03-01' }]) {
+    const result = await build([], { contract: { ...contract, amendments: [{ ...addition, ...overrides }] } });
+    assert.equal(result.pendingExposure, null);
+  }
+  const result = await build([], { contract: { ...contract, amendments: [addition], coveredAssets: [row().assetId] } });
+  assert.equal(result.pendingExposure.workOrders.length, 0);
+  assert.match(result.pendingExposure.warnings.join(' '), /already covered/);
+});
+test('unverified, duplicated or unavailable candidates cannot leak or change the linked estimate', async () => {
+  const linked = row();
+  const candidate = { ...row(), _id: '000000000000000000000099', asset: { _id: row().assetId },
+    contractId: null, laborMinutes: 120 };
+  for (const rows of [null, [candidate, candidate], [{ ...candidate, _id: linked._id }],
+    [{ ...candidate, facilityId: 'other' }], [{ ...candidate, contractId: linked.contractId }],
+    [{ ...candidate, status: 'Archived' }], [{ ...candidate, requestDate: '2026-03-01' }]]) {
+    const result = await build([], { contract: { ...contract, amendments: [addition] },
+      coreClient: { get: async path => {
+        if (path.includes('by-contract')) return { data: { workOrders: [linked] } };
+        if (!rows) throw new Error('private diagnostic');
+        return { data: { rows, count: rows.length } };
+      } } });
+    assert.equal(result.pendingExposure.available, false);
+    assert.equal(result.pendingExposure.total, undefined);
+    assert.equal(result.pendingExposure.workOrders, undefined);
+    assert.doesNotMatch(result.pendingExposure.message, /private diagnostic/);
+    assert.equal(result.operatingEstimate.contribution, 180);
+  }
+});

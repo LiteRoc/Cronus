@@ -27,6 +27,7 @@ function headers(role = 'admin', selected = facility) {
   };
 }
 const period = { startDate: '2026-02-01', endDate: '2026-02-28' };
+const unlinkedPath = '/workorders/reports/unlinked-work';
 function report(query = period, auth = headers(), contractId = contract._id) {
   return request(app).get(`/contracts/${contractId}/sigma-report`).set(auth).query(query);
 }
@@ -72,7 +73,7 @@ beforeEach(async () => {
   });
   transport = jest.spyOn(axios, 'create').mockImplementation(config => ({
     async get(path, options = {}) {
-      if (path !== `/workorders/by-contract/${contract._id}`) throw new Error('Unapproved synthetic Core target');
+      if (path !== `/workorders/by-contract/${contract._id}` && path !== unlinkedPath) throw new Error('Unapproved synthetic Core target');
       forwarded.push({ path, headers: { ...config.headers }, params: options.params });
       if (coreResponse) return coreResponse();
       const result = await request(core).get(path).set(config.headers).query(options.params);
@@ -85,11 +86,59 @@ beforeEach(async () => {
 afterEach(async () => {
   // Cleanup is confined to collections connected by the isolated harness.
   try {
-    if (harness) await Promise.all([Contract.deleteMany({}), WorkOrder?.deleteMany({})]);
+    if (harness) await Promise.all([Contract.deleteMany({}), WorkOrder?.deleteMany({}), coreMongoose.model('Asset').deleteMany({})]);
   } finally { jest.restoreAllMocks(); }
 });
 afterAll(async () => { if (harness) await harness.stop(); });
 
+async function seedPending() {
+  await coreMongoose.model('Asset').collection.insertOne({ _id: asset, facilityId: facility, ctrlNumber: 'TEST-42', model: 'Test model' });
+  const amendment = { _id: id(), amendmentNumber: 'A1', date: new Date('2026-02-10'), submittedAt: new Date('2026-03-01'),
+    status: 'submitted', changeType: 'add', items: [{ assetId: asset }], totalDelta: 1200 };
+  await Contract.collection.updateOne({ _id: contract._id }, { $set: { amendments: [amendment] } });
+  return amendment;
+}
+test('pending additions expose only eligible unlinked costs once, without changing contract reporting or records', async () => {
+  const baseline = (await report().expect(200)).body.data;
+  const amendment = await seedPending();
+  const second = { ...amendment, _id: id(), amendmentNumber: 'A2', status: 'approved' };
+  await Contract.collection.updateOne({ _id: contract._id }, { $push: { amendments: second } });
+  const candidate = nativeWorkOrder({ requestDate: new Date('2026-02-10') });
+  delete candidate.contractId;
+  const unlinked = fields => nativeWorkOrder({ contractId: null, ...fields });
+  await WorkOrder.collection.insertMany([candidate, unlinked({ status: 'Archived' }), unlinked({ deletedAt: new Date() }),
+    unlinked({ assetId: id() }), unlinked({ facilityId: otherFacility }), unlinked({ facilityId: null }),
+    unlinked({ requestDate: new Date('2026-02-09T23:59:59.999Z') }), unlinked({ requestDate: new Date('2026-03-01') }),
+    nativeWorkOrder({ contractId: id() })]);
+  const before = await Contract.findById(contract._id).lean();
+  const data = (await report().expect(200)).body.data;
+  expect(data.operatingEstimate).toEqual(baseline.operatingEstimate);
+  expect(data.contractValue).toBe(baseline.contractValue);
+  expect(data.activity.total).toBe(0);
+  expect(data.pendingExposure).toMatchObject({ available: true, total: 100, knownSubtotal: 100,
+    workOrders: [{ id: String(candidate._id), laborMinutes: 120, equipment: 'TEST-42 Test model', amendments: ['A1', 'A2'] }] });
+  expect(data.pendingExposure.warnings.join(' ')).toMatch(/counted once/);
+  expect(await Contract.findById(contract._id).lean()).toEqual(before);
+  expect(await WorkOrder.collection.findOne({ _id: candidate._id })).toEqual(candidate);
+});
+test('partially priced pending work retains known cost without reporting a complete total', async () => {
+  await seedPending();
+  await WorkOrder.collection.insertOne(nativeWorkOrder({ contractId: null, travelLogs: [{ _id: id(), travelTime: 20 }] }));
+  const data = (await report().expect(200)).body.data;
+  expect(data.pendingExposure).toMatchObject({ available: true, total: null, knownSubtotal: 100 });
+});
+test('Core requires an admin and exact asset ownership for exposure lookups', async () => {
+  await seedPending();
+  const lookup = auth => request(core).get(unlinkedPath).set(auth).query({
+    assetIds: String(asset), start: '2026-02-01T00:00:00.000Z', endExclusive: '2026-03-01T00:00:00.000Z'
+  });
+  await lookup({}).expect(401);
+  await lookup(headers('technician')).expect(403);
+  await lookup(headers('customer')).expect(403);
+  await lookup(headers('admin', null)).expect(400);
+  await lookup(headers('admin', otherFacility)).expect(404);
+  await lookup(headers()).expect('Cache-Control', 'no-store').expect(200);
+});
 test('anonymous request is rejected before any Core request', async () => {
   await report(period, {}).expect(401);
   expect(forwarded).toHaveLength(0);

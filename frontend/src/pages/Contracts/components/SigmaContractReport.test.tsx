@@ -51,6 +51,32 @@ test('selected dates and Facility are requested; partial costs and Work Order li
   fireEvent.change(screen.getByLabelText('End date (inclusive)'), { target: { value: '2026-11-01' } });
   expect(screen.queryByRole('button', { name: 'Download CSV for Excel' })).not.toBeInTheDocument();
 });
+test('pending review is separate, navigable and cleared on a facility switch', async () => {
+  state.get.mockResolvedValue({ ...report(), pendingExposure: {
+    available: true, knownSubtotal: 150, total: null, warnings: ['Some costs are missing.'],
+    amendments: [{ number: 'A1', status: 'submitted', effectiveDate: '2026-10-02', annualDelta: 900 }],
+    workOrders: [{ id: 'order-b', number: 42, equipment: 'TEST-42', requestDate: '2026-10-12',
+      status: 'Completed', type: 'PM', amendments: ['A1'], laborMinutes: 90, knownSubtotal: 150, total: null }]
+  } });
+  const view = render(panel()); dates();
+  fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));
+  const review = await screen.findByRole('region', { name: 'Pending amendment exposure' });
+  expect(review).toHaveTextContent('Recorded exposure Unavailable');
+  expect(review).toHaveTextContent('150.00');
+  expect(review).toHaveTextContent('1.50');
+  expect(review).toHaveTextContent('TEST-42');
+  expect(screen.getByRole('link', { name: '#42' })).toHaveAttribute('href', '/workorders/edit/order-b');
+  state.facility = 'other';
+  view.rerender(panel());
+  expect(review).not.toBeInTheDocument();
+});
+test('failed pending lookup does not imply zero exposure', async () => {
+  state.get.mockResolvedValue({ ...report(), pendingExposure: { available: false, message: 'Lookup unavailable' } });
+  render(panel()); dates();
+  fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Lookup unavailable');
+  expect(screen.queryByText('Recorded exposure')).not.toBeInTheDocument();
+});
 test('upstream failure displays an error and offers no download', async () => {
   state.get.mockRejectedValue({ response: { data: { error: 'Report unavailable' } } });
   render(panel()); dates(); fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));

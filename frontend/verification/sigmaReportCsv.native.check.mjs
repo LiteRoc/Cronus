@@ -40,3 +40,16 @@ test('partial costs export known subtotal and blank unknown total, never zero to
   copy.costs.scopes.directMaintenance = { knownSubtotal: 125, total: null, isComplete: false, missingComponents: [{ reason: 'labor_unknown' }], workOrderCount: 1, fullyPricedCount: 0 };
   assert.ok(sigmaReportCsv(copy).includes('"directMaintenance","125","","false","0","1"'));
 });
+test('pending work is separate, spreadsheet-safe and explicit about unknown totals', () => {
+  const csv = sigmaReportCsv({ ...report, pendingExposure: {
+    available: true, knownSubtotal: 75, total: null, warnings: ['Incomplete'],
+    amendments: [{ number: 'A1', status: 'submitted', effectiveDate: '2026-01-01', annualDelta: 500 }],
+    workOrders: [{ number: 42, requestDate: '2026-01-12', equipment: '=TEST()', amendments: ['A1'],
+      type: 'PM', status: 'Completed', laborMinutes: 45, knownSubtotal: 75, total: null }]
+  } });
+  assert.ok(csv.includes('"Recorded exposure","Unavailable"'));
+  assert.ok(csv.includes("'=TEST()"));
+  assert.ok(csv.includes('"Estimated operating contribution before overhead","310"'));
+  assert.ok(sigmaReportCsv({ ...report, pendingExposure: { available: false, message: 'Lookup failed' } })
+    .includes('"Unavailable","Lookup failed"'));
+});

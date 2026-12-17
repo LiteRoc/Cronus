@@ -6,7 +6,19 @@ export interface ReportCost {
   workOrderCount?: number;
   fullyPricedCount?: number;
 }
+export type PendingExposure = { available: false; message: string } | {
+  available: true;
+  amendments: { number: string; status: string; effectiveDate: string; annualDelta: number | null }[];
+  workOrders: {
+    id: string; number: string | number; amendments: string[]; equipment: string; requestDate: string;
+    type: string; status: string; laborMinutes: number; knownSubtotal: number; total: number | null;
+  }[];
+  knownSubtotal: number;
+  total: number | null;
+  warnings: string[];
+};
 export interface SigmaReport {
+  pendingExposure?: PendingExposure | null;
   schemaVersion: string;
   generatedAt: string;
   contract: { id: string; name: string; number: string; facilityId: string; status: string };
