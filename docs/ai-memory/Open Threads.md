@@ -2,7 +2,9 @@
 
 ## December 17, 2026 · Contract reporting
 
-- **Phase 4 is pending.** Applied additions leave the pending report. Decide how to surface outstanding orders after application, distinguish request and service dates, review overlapping proposals across contracts and audit explicit linking or exclusion. Preserve the original cost records.
+- **Phase 4 follow-up.** See the [reconciliation checkpoint](../engineering-journal/2026-12-17-Amendment-Reconciliation.md). Verify a real decision only when a legitimate applied addition and an authorized reviewer are available. Never advance a pending amendment to exercise a test. Track the queue limit, historical visibility, concurrent coverage changes and correction workflow.
+- **Phase 5 design.** Reconstruct equipment membership independently of retirement, warranty, customer billing, vendor service, invoice periods and credits. Establish one annual baseline. Flag possible duplicate imports and unresolved asset identifiers for review. Do not assume every invoice omission ends service.
+- **Historical amendment identifiers.** Targeted repair was verified on the test installation. Review missing IDs on future imports. A clean queue does not establish that all historical work has been assigned.
 - **Legacy agreement IDs.** Two test contracts were repaired. Other imports may still omit subdocument IDs. Add a guard so Renew cannot silently become Add when an internal ID is absent. Review imports separately before any broader repair.
 - **Financial attribution.** Keep accounting margin unavailable until expense dates and possible vendor duplication are reconciled. The estimate uses request dates. A history of past amendment statuses is not reconstructed.
 - **Operational follow-up.** Preserve the three uncommitted Ubuntu files. Recheck the live CSV and the unavailable and partial exposure paths when appropriate. Investigate the reported Visual Studio telemetry traffic in an approved isolated environment before another full Core or frontend run. Its origin and payload remain unverified.

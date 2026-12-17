@@ -1,6 +1,20 @@
 # Current Context
 
-## December 17, 2026 · Phase 3 checkpoint
+## December 17, 2026 · Phase 4 reconciliation
+
+The owner verified the admin queue on Ubuntu at `6b699c8`, based on
+`665e9d7`. Pending exposure stays separate from the operating estimate.
+After an eligible addition is applied, an administrator can review unlinked
+work across periods, defer it, or record a reason for linking or excluding it.
+Synthetic checks cover writes. Live validation covered reads only.
+
+See the [Phase 4 journal](../engineering-journal/2026-12-17-Amendment-Reconciliation.md)
+for validation, legacy ID repair, coverage limits and rollout. The next task
+is Phase 5 design for equipment history, customer billing and vendor expenses.
+Keep actuals and estimates distinct. Preserve unresolved dates and identifiers.
+No financial correction or automatic assignment is authorized by this checkpoint.
+
+## December 17, 2026 · Phase 3 checkpoint (historical)
 
 The owner verified the Sigma report on Ubuntu at `f798829`. Current capabilities
 include vendor renewals and split fees, consistent PM counts, estimated operating
@@ -13,9 +27,6 @@ changes below are already in that history. Their earlier delivery notes describe
 past checkpoints. See the [December checkpoint](../engineering-journal/2026-12-17-Contract-Reporting-Checkpoint.md)
 for the complete commit map, validation, supported limits and three local Ubuntu
 overrides. Check remote refs and runtime separately before the next deployment.
-
-Next priority after main synchronization is Phase 4 design. Do not change
-contract assignments or apply amendments during discovery.
 
 ---
 
