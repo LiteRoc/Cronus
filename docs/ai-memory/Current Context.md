@@ -1,6 +1,16 @@
 # Current Context
 
-## December 17, 2026 · Phase 4 reconciliation
+## December 17, 2026 — Phase 5A reconciliation dashboard
+
+Ubuntu validation at `4564885` covered two read-only dashboard cases.
+Both November CSV comparisons passed.
+The Sigma report now exposes the recorded rate calculation, possible
+duplicate baseline, current equipment exceptions and vendor term checks.
+Operating estimates are unchanged. Customer billing remains unverified.
+See the [Phase 5A checkpoint](../engineering-journal/2026-12-17-Contract-Reconciliation.md)
+for validation, limits and follow-up.
+
+## December 17, 2026 · Phase 4 reconciliation (historical)
 
 The owner verified the admin queue on Ubuntu at `6b699c8`, based on
 `665e9d7`. Pending exposure stays separate from the operating estimate.
@@ -9,7 +19,7 @@ work across periods, defer it, or record a reason for linking or excluding it.
 Synthetic checks cover writes. Live validation covered reads only.
 
 See the [Phase 4 journal](../engineering-journal/2026-12-17-Amendment-Reconciliation.md)
-for validation, legacy ID repair, coverage limits and rollout. The next task
+for validation, legacy ID repair, coverage limits and rollout. The proposed follow-up at that checkpoint
 is Phase 5 design for equipment history, customer billing and vendor expenses.
 Keep actuals and estimates distinct. Preserve unresolved dates and identifiers.
 No financial correction or automatic assignment is authorized by this checkpoint.
