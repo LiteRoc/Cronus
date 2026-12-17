@@ -820,7 +820,7 @@ export default function ContractDetailPage() {
         form={vendorForm}
         setForm={setVendorForm}
         vendors={vendors ?? []}
-        assets={facilityAssets ?? []}
+        assets={[...(facilityAssets ?? []), ...(assets ?? [])]}
         onSubmit={handleVendorSubmit}
       />
 

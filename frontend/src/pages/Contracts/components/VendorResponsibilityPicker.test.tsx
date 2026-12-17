@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { test, expect, vi } from 'vitest';
 import Picker, { contractResponsibilityOptions } from './VendorResponsibilityPicker';
+import { useState } from 'react';
 const assets = [{
   _id: 'A',
   ctrlNumber: 'Contract A'
@@ -14,6 +15,32 @@ test('picker offers only Contract membership', () => {
   expect(screen.queryByLabelText('Facility B')).not.toBeInTheDocument();
 });
 test('duplicate options normalize', () => expect(contractResponsibilityOptions([...assets, assets[0]], ['A'])).toEqual([assets[0]]));
+test('filters without clearing assignments and counts distinct contract members only', () => {
+  function Harness() {
+    const [selected, setSelected] = useState(['A', 'A', 'outside']);
+    return <Picker assets={[{...assets[0], manufacturer: 'Example', modelNumber: 'M2', serialNumber: 'S1'}, assets[1]]}
+      coverage={['A', 'A', 'B']} selected={selected} onChange={setSelected} />;
+  }
+  render(<Harness />);
+  const filter = screen.getByLabelText('Show selected only');
+  fireEvent.click(filter);
+  expect(screen.getByRole('status')).toHaveTextContent('1 of 2 contract assets selected');
+  expect(screen.queryByLabelText('Facility B')).toBeNull();
+  expect(screen.getByRole('alert')).toHaveTextContent('outside current Contract coverage');
+  fireEvent.click(screen.getByRole('checkbox', {name: /Contract A.*Example M2.*S1/}));
+  expect(screen.getByRole('status')).toHaveTextContent('0 of 2');
+  fireEvent.click(filter);
+  fireEvent.click(screen.getByLabelText('Facility B'));
+  expect(screen.getByRole('status')).toHaveTextContent('1 of 2');
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+});
+test('empty filter can be cleared to select equipment', () => {
+  render(<Picker assets={assets} coverage={['A']} selected={[]} onChange={vi.fn()} />);
+  fireEvent.click(screen.getByLabelText('Show selected only'));
+  expect(screen.getByText(/No assets selected/)).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('Show selected only'));
+  expect(screen.getByLabelText('Contract A')).not.toBeChecked();
+});
 test('valid selection does not erase anomalous responsibility', () => {
   const change = vi.fn();
   render(<Picker assets={assets} coverage={['A']} selected={['B']} onChange={change} />);

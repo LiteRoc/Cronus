@@ -221,6 +221,8 @@ test('amendment disposition conflict displayed without reporting success', async
 });
 
 test('renew starts the next UTC day and creates a separate term with the selected assets', async () => {
+  state.overview.contract.coveredAssets.push('C2');
+  state.overview.assets.push({ _id: 'C2', ctrlNumber: 'Overview only', manufacturer: 'Example', model: 'M1', serialNumber: 'S2' });
   state.overview.contract.vendorLinks = [{
     _id:'old', vendorId:'V', nameSnapshot:'Synthetic Vendor', agreementNumber:'First',
     coverageType:'full', startDate:'2025-01-01', endDate:'2025-12-31T00:00:00.000Z',
@@ -228,6 +230,11 @@ test('renew starts the next UTC day and creates a separate term with the selecte
   }];
   renderPage();
   fireEvent.click(screen.getByRole('button',{name:'Renew'}));
+  expect(screen.getByText('1 of 2 contract assets selected')).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', {name: /Overview only.*Example M1.*S2/})).not.toBeChecked();
+  fireEvent.click(screen.getByLabelText('Show selected only'));
+  expect(screen.queryByRole('checkbox', {name: /Overview only/})).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Member A')).toBeChecked();
   expect(screen.getByLabelText('Start date')).toHaveValue('2026-01-01');
   expect(screen.getByLabelText('Agreement number')).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Agreement number'),{target:{value:'Second'}});
