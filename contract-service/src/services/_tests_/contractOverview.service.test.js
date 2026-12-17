@@ -22,6 +22,15 @@ function calculate(workOrders, overrides = {}) {
 }
 
 describe("buildAssetAnalyticsOverview", () => {
+  test("counts completed planned maintenance alongside open legacy PMs", async () => {
+    const result = await calculate([
+      { _id: "wo-1", assetId: "asset-1", workOrderType: "Planned Maintenance", status: "Completed" },
+      { _id: "wo-2", assetId: "asset-1", type: "PM", status: "Open" },
+      { _id: "wo-3", assetId: "asset-1", workOrderType: "Corrective Maintenance", status: "Completed" },
+    ]);
+    expect(result.pmSummary).toMatchObject({ dueThisYear: 2, completedThisYear: 1, compliancePercent: 50 });
+  });
+
   test("returns a complete zero-value analytics object for no work orders", async () => {
     const result = await calculate([], { assetIds: [] });
 

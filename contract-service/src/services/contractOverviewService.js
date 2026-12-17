@@ -1,4 +1,5 @@
 import { termWindow } from './vendorAgreements.js';
+import { isPreventiveMaintenance } from './workOrderClassification.js';
 import {resolveCurrentContractCoverage,resolveVendorResponsibility,inspectVendorCoverage} from './currentContractCoverage.js';
 import {canonicalCosts} from './workOrderCostAdapter.js';
 // src/services/contractOverviewService.js
@@ -104,9 +105,7 @@ export async function buildAssetAnalyticsOverview({
         ) / 10
       : 0;
 
-  const pmWOs = workOrders.filter(
-    (wo) => wo.type === "PM" || wo.workOrderType === "Preventive Maintenance"
-  );
+  const pmWOs = workOrders.filter(isPreventiveMaintenance);
   const completedPMs = pmWOs.filter(isClosed).length;
   const overduePMs = pmWOs.filter(
     (wo) => !isClosed(wo) && wo.dueDate && new Date(wo.dueDate) < new Date()
@@ -228,7 +227,7 @@ export const getContractOverviewService = async ({
       : 0;
 
   // PM Summary
-  const pmWOs = workOrders.filter((wo) => wo.type === "PM" || wo.workOrderType === "Preventive Maintenance");
+  const pmWOs = workOrders.filter(isPreventiveMaintenance);
   const completedPMs = pmWOs.filter(
     (wo) => wo.completionDate || wo.closedAt || wo.status === "Completed"
   ).length;

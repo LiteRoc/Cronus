@@ -18,6 +18,27 @@ test('strict calendar dates, inclusive end day, leap years and bounded ranges', 
   assert.equal(period.endExclusive.toISOString(), '2026-03-01T00:00:00.000Z');
   assert.equal(reportPeriod('2024-02-29', '2024-02-29').endExclusive.toISOString(), '2024-03-01T00:00:00.000Z');
 });
+test('planned and corrective orders count as one PM without changing costs', async () => {
+  const planned = { ...row(), type: undefined, workOrderType: 'Planned Maintenance' };
+  const corrective = { ...row(), _id: '000000000000000000000005', workOrderType: 'Corrective Maintenance', type: undefined };
+  const result = await build([planned, corrective]);
+  assert.equal(result.activity.total, 2);
+  assert.equal(result.activity.preventive, 1);
+  assert.equal(result.costs.scopes.directMaintenance.total, 200);
+});
+test('PM counts use the displayed work order type, falling back to legacy type', async () => {
+  for (const label of ['Planned Maintenance', 'Preventive Maintenance', 'PM']) {
+    for (const fields of [{ workOrderType: label }, { type: label }, { workOrderType: label, type: label }]) {
+      const result = await build([{ ...row(), type: undefined, ...fields }]);
+      assert.equal(result.activity.preventive, 1, JSON.stringify(fields));
+    }
+  }
+  for (const workOrderType of ['Corrective Maintenance', 'PM Review', 'Other']) {
+    const result = await build([{ ...row(), workOrderType, type: 'PM' }]);
+    assert.equal(result.activity.preventive, 0, workOrderType);
+  }
+  assert.equal((await build([{ ...row(), type: undefined }])).activity.preventive, 0);
+});
 test('month value, canonical costs, hours and activity agree with supporting records', async () => {
   const result = await build([row()]);
   assert.equal(result.contractValue, 280);

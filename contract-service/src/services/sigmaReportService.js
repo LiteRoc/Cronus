@@ -1,4 +1,5 @@
 import { agreementEstimate } from './vendorAgreements.js';
+import { isPreventiveMaintenance } from './workOrderClassification.js';
 import { canonicalCosts, scopeOf } from './workOrderCostAdapter.js';
 import { proratedValueBetween } from './contractValueService.js';
 
@@ -69,7 +70,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
     contractValue: round(proratedValueBetween(contract, period.start, period.endExclusive)),
     costs: { scopes: costs.scopes, components: costs.components },
     activity: { total: rows.length, closed: rows.filter(closed).length, open: rows.filter(row => !closed(row)).length,
-      preventive: rows.filter(row => row.type === 'PM' || row.workOrderType === 'Preventive Maintenance').length,
+      preventive: rows.filter(isPreventiveMaintenance).length,
       laborHours: round(rows.reduce((sum, row) => sum + hours(row.timeLogs, 'timeSpent'), 0)),
       travelHours: round(rows.reduce((sum, row) => sum + hours(row.travelLogs, 'travelTime'), 0)) },
     contribution: null, marginPercent: null, warnings,
