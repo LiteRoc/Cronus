@@ -82,6 +82,7 @@ vi.mock('../components/ContractTimelineTable', () => ({
 vi.mock('../components/ContractLifecycleIntelligenceCard', () => ({
   default: () => null
 }));
+vi.mock('../components/CustomerBilling', () => ({ default: () => null }));
 vi.mock('../components/SigmaContractReport', () => ({
   default: () => null
 }));

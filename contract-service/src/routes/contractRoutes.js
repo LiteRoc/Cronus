@@ -31,6 +31,7 @@ import {
 
 import { getContractValue } from "../controllers/contractValueController.js";
 import { getSigmaContractReport } from '../controllers/sigmaReportController.js';
+import { customerBilling } from '../controllers/customerBillingController.js';
 import { amendmentReviewScope } from '../controllers/amendmentReviewController.js';
 import { getContractLifecycleIntelligence } from "../controllers/contractLifecycleController.js";
 
@@ -64,6 +65,9 @@ router.post('/:id/amendments/:idx/void', ...adminMutation, voidAmendment);
 // VALUE ROUTES
 router.get('/:id/value', authenticateToken, getContractValue);
 router.get('/:id/sigma-report', authenticateToken, authorizeRoles('admin'), getSigmaContractReport);
+router.get('/:id/customer-billing', ...adminMutation, customerBilling);
+router.post('/:id/customer-billing', ...adminMutation, customerBilling);
+router.post('/:id/customer-billing/:groupId', ...adminMutation, customerBilling);
 router.get('/:id/amendment-review-scope', authenticateToken, authorizeRoles('admin'), amendmentReviewScope);
 
 // VENDOR ROUTES

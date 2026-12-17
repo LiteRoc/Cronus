@@ -1,6 +1,7 @@
 // src/pages/Contracts/Contracts/ContractDetailPage.tsx
 
 import React from "react";
+import CustomerBilling from '../components/CustomerBilling';
 import SigmaContractReport from '../components/SigmaContractReport';
 import VendorResponsibilityPicker from '../components/VendorResponsibilityPicker';
 import { useNavigate, useParams } from "react-router-dom";
@@ -526,6 +527,8 @@ export default function ContractDetailPage() {
       {/* -------------------- Header -------------------- */}
       <h1 className="text-2xl font-semibold">{contract.name}</h1>
       <p className="text-gray-500">{contract.type}</p>
+      {contract.type === 'customer' && contract._id === contractId &&
+        <CustomerBilling contractId={contractId} status={contract.status} />}
       <SigmaContractReport contractId={contractId || ''} contractType={contract.type}
         active={contract.status === 'active'} onLinked={() => {
           void mutate();
