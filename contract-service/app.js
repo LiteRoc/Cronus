@@ -13,7 +13,7 @@ export function createApp() {
 	"http://localhost:5173",
 	"http://192.168.1.185:5173"
 	],
-      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     })
   );

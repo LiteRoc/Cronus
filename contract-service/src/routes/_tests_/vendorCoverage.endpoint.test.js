@@ -662,3 +662,37 @@ test('renews without overwriting history, allows split scope and rejects date or
   expect(String(links[1].renewedFrom)).toBe(previous._id);
   expect(links[2].coveredAssetIds.map(String)).toEqual([String(b)]);
 });
+
+const editPreflight = origin => request(app)
+  .options(`/contracts/${c.id}/vendor-links/${id()}`)
+  .set('Origin', origin)
+  .set('Access-Control-Request-Method', 'PATCH')
+  .set('Access-Control-Request-Headers', 'authorization,content-type,x-facility-id');
+
+test.each(['http://localhost:5173', 'http://192.168.1.185:5173'])(
+  'vendor edit preflight permits PATCH from %s', async origin => {
+    const { headers } = await editPreflight(origin).expect(204);
+    expect(headers['access-control-allow-origin']).toBe(origin);
+    expect(headers['access-control-allow-methods'].split(/,\s*/)).toContain('PATCH');
+    expect(headers['access-control-allow-headers'].toLowerCase().split(/,\s*/))
+      .toEqual(expect.arrayContaining(['authorization', 'content-type', 'x-facility-id']));
+  }
+);
+
+test('vendor edit preflight does not authorize an unlisted origin', async () => {
+  const { headers } = await editPreflight('https://unlisted.example');
+  expect(headers['access-control-allow-origin']).toBeUndefined();
+});
+
+test('only an admin can correct the vendor end date and retain assigned assets', async () => {
+  await create().expect(201);
+  const [link] = (await saved()).vendorLinks;
+  const edit = role => request(app).patch(`/contracts/${c.id}/vendor-links/${link._id}`)
+    .set(headers(role)).send({ endDate: '2027-03-20' });
+  await edit('technician').expect(403);
+  await edit('customer').expect(403);
+  await edit('admin').expect(200);
+  const [updated] = (await saved()).vendorLinks;
+  expect(updated.endDate.toISOString()).toBe('2027-03-20T00:00:00.000Z');
+  expect(updated.coveredAssetIds.map(String)).toEqual([String(a)]);
+});
