@@ -53,7 +53,7 @@ export interface Contract {
   };
   startDate: string;
   endDate: string;
-  status: "draft" | "submitted" | "approved" | "applied" | "declined" | "voided" | "superseded";
+  status: "draft" | "in_review" | "submitted" | "approved" | "active" | "declined" | "expired" | "terminated" | "voided" | "superseded";
   totalValue: number;
   coveredAssets?: string[];
   amendments?: Amendment[];

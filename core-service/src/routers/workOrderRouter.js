@@ -224,6 +224,11 @@ router.get('/:id', authenticateToken, authorizeRoles('admin', 'technician'), ens
   }
 });
 
+const reconciliation = require('../services/amendmentReconciliation');
+const reconciliationAccess = [authenticateToken, authorizeRoles('admin'), attachContractClient];
+router.get('/amendment-review/:contractId', ...reconciliationAccess, reconciliation.list);
+router.post('/amendment-review/:contractId/:orderId', ...reconciliationAccess, reconciliation.decide);
+
 // Read-only input for the admin Sigma report. Never infer or write a contract link.
 router.get('/reports/unlinked-work', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -314,7 +319,7 @@ const protectedCreateFields = ['referenceReceipt','referenceFence','referenceRec
 router.post('/', attachContractClient, authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
   try {
     ownership.object(req.body);
-    if (protectedCreateFields.some(key => Object.hasOwn(req.body, key))) ownership.fail(400, 'Protected creation field');
+    if (Object.hasOwn(req.body, 'amendmentReviews') || protectedCreateFields.some(key => Object.hasOwn(req.body, key))) ownership.fail(400, 'Protected creation field');
     const facilityId = await ownership.selectedFacility(req);
     ownership.agreeFacility(req.body, facilityId);
     const input = ownership.pick(req.body, createFields);

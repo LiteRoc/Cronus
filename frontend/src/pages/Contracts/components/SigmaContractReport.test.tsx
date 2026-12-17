@@ -5,6 +5,8 @@ import type { SigmaReport } from '../../../types/SigmaReport';
 import SigmaContractReport from './SigmaContractReport';
 
 const state = vi.hoisted(() => ({ role: 'admin' as string | null, facility: 'facility-a' as string | null, get: vi.fn() }));
+const reviewApi = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('../../../services/apiClient', () => ({ default: reviewApi }));
 vi.mock('../../../context/UserContext', () => ({ useUser: () => ({ user: state.role ? { role: state.role } : null }) }));
 vi.mock('../../../context/FacilityContext', () => ({ useFacility: () => ({ selectedFacilityId: state.facility, availableFacilities: [{ _id: 'facility-a', name: 'Synthetic Hospital' }] }) }));
 vi.mock('../../../services/contractAPI', () => ({ getSigmaContractReport: state.get }));
@@ -27,6 +29,50 @@ function dates() {
   fireEvent.change(screen.getByLabelText('End date (inclusive)'), { target: { value: '2026-10-31' } });
 }
 beforeEach(() => { state.role = 'admin'; state.facility = 'facility-a'; state.get.mockReset(); state.get.mockResolvedValue(report()); });
+
+async function openReview(blockers: string[] = []) {
+  const linked = vi.fn();
+  const row = { orderId: 'order', number: 12, amendmentId: 'addition', amendmentNumber: 'TEST-1.2',
+    equipment: 'Pump', serviceDates: ['2026-10-02'], laborMinutes: 90, directCost: 100, revision: 'version', blockers };
+  reviewApi.get.mockReset().mockResolvedValueOnce({ data: { rows: [row], history: [] } });
+  reviewApi.post.mockReset().mockResolvedValue({});
+  render(<MemoryRouter><SigmaContractReport contractId="contract-a" contractType="customer" active onLinked={linked} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Check for work orders'));
+  fireEvent.click(await screen.findByText('Review #12'));
+  return linked;
+}
+test('link requires confirmation and updates history and the displayed period', async () => {
+  const linked = await openReview();
+  dates();
+  fireEvent.click(screen.getByText('Generate report'));
+  await screen.findByText('Download CSV for Excel');
+  fireEvent.click(screen.getByText('Link to contract'));
+  expect(screen.getByText('Confirm link')).toBeDisabled();
+  expect(reviewApi.post).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Reason for decision'), { target: { value: ' Verified ' } });
+  reviewApi.get.mockResolvedValueOnce({ data: { rows: [], history: [{ decision: 'link', reason: 'Verified' }] } });
+  fireEvent.click(screen.getByText('Confirm link'));
+  await screen.findByText('Decision history (1)');
+  expect(reviewApi.post).toHaveBeenCalledWith('/workorders/amendment-review/contract-a/order',
+    { decision: 'link', reason: 'Verified', amendmentId: 'addition', revision: 'version' },
+    { headers: { 'x-facility-id': 'facility-a' } });
+  expect(linked).toHaveBeenCalledOnce();
+  expect(state.get).toHaveBeenCalledTimes(2);
+});
+test('blocked matches allow deferral or exclusion without changing profitability', async () => {
+  const linked = await openReview(['Check dates']);
+  expect(screen.getByText('Link to contract')).toBeDisabled();
+  fireEvent.click(screen.getByText('Review later'));
+  expect(reviewApi.post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Review #12'));
+  fireEvent.click(screen.getByText('Exclude from amendment'));
+  fireEvent.change(screen.getByLabelText('Reason for decision'), { target: { value: 'Separate purchase' } });
+  reviewApi.get.mockResolvedValueOnce({ data: { rows: [], history: [] } });
+  fireEvent.click(screen.getByText('Confirm exclusion'));
+  await screen.findByText(/The order remains unlinked/);
+  expect(reviewApi.post.mock.calls[0][1].decision).toBe('exclude');
+  expect(linked).not.toHaveBeenCalled();
+});
 
 test.each(['technician', 'customer', 'viewer', null])('role %s cannot see or request internal report', role => {
   state.role = role;

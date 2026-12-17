@@ -120,6 +120,17 @@ const WorkOrderSchema = new Schema({
   // assignment
   assignedTo:     { type: Schema.Types.ObjectId, ref: 'User' },
   contractId:     { type: mongoose.Schema.Types.ObjectId },
+  amendmentReviews: { type: [new Schema({
+    contractId: { type: Schema.Types.ObjectId, required: true },
+    amendmentId: { type: Schema.Types.ObjectId, required: true },
+    amendmentNumber: { type: String, required: true },
+    decision: { type: String, enum: ['link', 'exclude'], required: true },
+    reason: { type: String, required: true, maxlength: 500 },
+    actor: { type: Schema.Types.ObjectId, required: true },
+    decidedAt: { type: Date, required: true },
+    effective: Date, applied: Date, requested: Date, completed: Date,
+    serviceDates: [String], assetId: Schema.Types.ObjectId, directCost: Number, revision: String,
+  }, { _id: false })], default: undefined, select: false },
 
 
   // NEW: soft link back to the ticket that originated this WO (if any)

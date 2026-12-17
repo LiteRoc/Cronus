@@ -5,6 +5,7 @@ import { useFacility } from '../../../context/FacilityContext';
 import { getSigmaContractReport } from '../../../services/contractAPI';
 import type { PendingExposure, SigmaReport } from '../../../types/SigmaReport';
 import { sigmaReportCsv } from '../../../utils/sigmaReportCsv';
+import AmendmentReview from './AmendmentReview';
 
 const money = (value: number | null) => value === null ? 'Unavailable' : value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -37,7 +38,9 @@ function ExposureReview({ review }: { review: PendingExposure }) {
   </section>;
 }
 
-export default function SigmaContractReport({ contractId, contractType }: { contractId: string; contractType: string }) {
+export default function SigmaContractReport({ contractId, contractType, active, onLinked }: {
+  contractId: string; contractType: string; active?: boolean; onLinked?: () => void;
+}) {
   const { user } = useUser() ?? {};
   const { selectedFacilityId, availableFacilities } = useFacility();
   const today = new Date().toISOString().slice(0, 10);
@@ -54,8 +57,8 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
   const visible = report && report.contract.id === contractId && report.contract.facilityId === selectedFacilityId &&
     report.period.startDate === startDate && report.period.endDate === endDate ? report : null;
   if (user?.role !== 'admin' || contractType !== 'customer') return null;
-  async function generate(event: React.FormEvent) {
-    event.preventDefault();
+  async function generate(event?: React.FormEvent) {
+    event?.preventDefault();
     if (!selectedFacilityId) { setError('Select a hospital before generating a report.'); return; }
     const sequence = ++request.current, requestedContext = context;
     setLoading(true); setReport(null); setError('');
@@ -80,6 +83,12 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
   return <section className="rounded-xl border bg-white p-5 space-y-4" aria-label="Sigma internal Contract report">
     <div><h2 className="text-xl font-semibold">Sigma internal Contract report</h2>
       <p className="text-sm text-gray-600">Select a period to review contract value and recorded service activity. Dates use UTC.</p></div>
+    {active && selectedFacilityId && <AmendmentReview key={context} contractId={contractId} facilityId={selectedFacilityId}
+      onLinked={() => {
+        if (visible || loading) void generate();
+        else setReport(null);
+        onLinked?.();
+      }} />}
     <form onSubmit={generate} className="flex flex-wrap items-end gap-3">
       <label className="text-sm">Start date<input required type="date" value={startDate} max={endDate} onChange={event => setStartDate(event.target.value)} className="block border rounded p-2" /></label>
       <label className="text-sm">End date (inclusive)<input required type="date" value={endDate} min={startDate} onChange={event => setEndDate(event.target.value)} className="block border rounded p-2" /></label>

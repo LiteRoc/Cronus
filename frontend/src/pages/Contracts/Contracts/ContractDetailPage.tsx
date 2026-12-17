@@ -25,7 +25,7 @@ import ContractProfitabilityPanel from "../components/ContractProfitabilityPanel
 import { showSuccess, showError } from "@/utils/toastUtils";
 import { useVendors } from "@/hooks/useVendors";
 import ContractLifecycleIntelligenceCard from "../components/ContractLifecycleIntelligenceCard"
-import useSWR from "swr";
+import useSWR, { mutate as refreshCache } from "swr";
 
 const calendarDay = (value?: string) => value?.slice(0, 10) || "";
 function agreementStatus(link: any) {
@@ -526,7 +526,11 @@ export default function ContractDetailPage() {
       {/* -------------------- Header -------------------- */}
       <h1 className="text-2xl font-semibold">{contract.name}</h1>
       <p className="text-gray-500">{contract.type}</p>
-      <SigmaContractReport contractId={contractId || ''} contractType={contract.type} />
+      <SigmaContractReport contractId={contractId || ''} contractType={contract.type}
+        active={contract.status === 'active'} onLinked={() => {
+          void mutate();
+          void refreshCache(key => Array.isArray(key) && key[0] === 'contract-profitability' && key[1] === contractId);
+        }} />
 
       {valueError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

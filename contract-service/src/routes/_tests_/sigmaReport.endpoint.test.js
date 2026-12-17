@@ -91,6 +91,118 @@ afterEach(async () => {
 });
 afterAll(async () => { if (harness) await harness.stop(); });
 
+describe('post-amendment review', () => {
+  let addition, order, path, decisionPath;
+  const list = (auth = headers()) => request(core).get(path).set(auth);
+  const decide = (body, auth = headers()) => request(core).post(decisionPath).set(auth).send(body);
+  const saved = () => WorkOrder.collection.findOne({ _id: order._id });
+  const review = async () => {
+    const { body } = await list().expect(200);
+    expect(body.rows).toHaveLength(1);
+    return { decision: 'link', reason: 'Service verified', revision: body.rows[0].revision, amendmentId: String(addition._id) };
+  };
+  beforeEach(async () => {
+    await coreMongoose.model('Facility').collection.insertMany([{ _id: facility }, { _id: otherFacility }]);
+    path = '/workorders/amendment-review/' + contract._id;
+    addition = await seedPending();
+    order = nativeWorkOrder({ completionDate: new Date('2026-02-14T15:00Z') });
+    order.timeLogs[0].workDate = '2026-02-14';
+    delete order.contractId;
+    decisionPath = path + '/' + order._id;
+    await WorkOrder.collection.insertOne(order);
+    await Contract.collection.updateOne({ _id: contract._id }, { $set: {
+      coveredAssets: [asset], 'amendments.0.status': 'applied', 'amendments.0.appliedAt': new Date('2026-03-03'),
+    } });
+    jest.spyOn(requireCore('axios'), 'create').mockImplementation(config => ({
+      async get(url) {
+        if (url !== '/contracts/' + contract._id + '/amendment-review-scope') throw new Error('Unexpected route');
+        const result = await request(app).get(url).set(config.headers);
+        if (result.status !== 200) throw Object.assign(new Error('Scope rejected'), { response: result });
+        return { data: result.body };
+      },
+    }));
+  });
+  afterEach(async () => { await coreMongoose.model('Facility').deleteMany({}); });
+
+  test('review is read-only and a confirmed link changes the requested month exactly once', async () => {
+    const before = (await report().expect(200)).body.data;
+    expect(before.pendingExposure).toBeNull();
+    const { body } = await list().expect(200);
+    expect(body.rows[0]).toMatchObject({ serviceDates: ['2026-02-14'], requested: order.requestDate.toISOString(),
+      directCost: 100, blockers: [], laborMinutes: 120 });
+    const payload = await review();
+    expect(await saved()).toEqual(order);
+    const attempts = await Promise.all([decide(payload), decide(payload)]);
+    expect(attempts.map(result => result.status).sort()).toEqual([200, 409]);
+    const record = await saved();
+    expect(String(record.contractId)).toBe(String(contract._id));
+    expect(record.amendmentReviews).toHaveLength(1);
+    expect(String(record.amendmentReviews[0].actor)).toBe(String(actor));
+    expect(record.amendmentReviews[0]).toMatchObject({ reason: payload.reason, decision: 'link', directCost: 100 });
+    for (const key of ['economics','costs','timeLogs','partsUsed','travelLogs','requestDate','completionDate']) {
+      expect(record[key]).toEqual(order[key]);
+    }
+    const after = (await report().expect(200)).body.data;
+    expect(after.operatingEstimate.contribution).toBeCloseTo(before.operatingEstimate.contribution - 100);
+    expect(after.contractValue).toBe(before.contractValue);
+    expect(after.workOrders).toHaveLength(1);
+    expect((await list()).body).toMatchObject({ rows: [], history: [{ decision: 'link' }] });
+  });
+  test('exclusion removes only this match and never assigns costs', async () => {
+    const payload = await review();
+    await decide({ ...payload, decision: 'exclude' }).expect(200);
+    await decide(payload).expect(409);
+    expect((await saved()).contractId).toBeUndefined();
+    expect((await list()).body).toMatchObject({ rows: [], history: [{ decision: 'exclude' }] });
+    expect((await report()).body.data.activity.total).toBe(0);
+  });
+  test('rejects cross-facility, unauthenticated, unauthorized and malformed requests', async () => {
+    const payload = await review();
+    await list({}).expect(401);
+    await list(headers('admin', null)).expect(400);
+    await list(headers('admin', otherFacility)).expect(404);
+    for (const role of ['technician', 'customer', 'qa']) {
+      await list(headers(role)).expect(403);
+      await decide(payload, headers(role)).expect(403);
+    }
+    await decide(payload, headers('admin', otherFacility)).expect(409);
+    await decide({ ...payload, actor: String(id()) }).expect(400);
+    await decide({ ...payload, reason: ' ' }).expect(400);
+    expect(await saved()).toEqual(order);
+  });
+  test('a changed order or withdrawn coverage invalidates a review', async () => {
+    const payload = await review();
+    await WorkOrder.collection.updateOne({ _id: order._id }, { $set: { updatedAt: new Date() } });
+    await decide(payload).expect(409);
+    const fresh = await review();
+    await Contract.collection.updateOne({ _id: contract._id }, { $set: { coveredAssets: [] } });
+    await decide(fresh).expect(409);
+    expect((await saved()).amendmentReviews).toBeUndefined();
+  });
+  test('only requests in the retrospective window qualify', async () => {
+    await WorkOrder.collection.insertMany([
+      nativeWorkOrder({ contractId: null, requestDate: new Date('2026-02-09T23:59Z') }),
+      nativeWorkOrder({ contractId: null, requestDate: new Date('2026-03-04') }),
+      nativeWorkOrder({ contractId: id() }), nativeWorkOrder({ contractId: null, deletedAt: new Date() }),
+      nativeWorkOrder({ contractId: null, status: 'Archived' }), nativeWorkOrder({ contractId: null, facilityId: otherFacility }),
+    ]);
+    await review();
+    await Contract.collection.updateOne({ _id: contract._id }, { $set: { 'amendments.0.status': 'approved' } });
+    expect((await list()).body.rows).toEqual([]);
+  });
+  test('blocks competing contract coverage and out-of-range work dates', async () => {
+    await WorkOrder.collection.updateOne({ _id: order._id }, { $unset: { 'timeLogs.0.workDate': '' } });
+    await decide(await review()).expect(409);
+    await WorkOrder.collection.updateOne({ _id: order._id }, { $set: { 'timeLogs.0.workDate': '2026-02-08' } });
+    await decide(await review()).expect(409);
+    await WorkOrder.collection.updateOne({ _id: order._id }, { $set: { 'timeLogs.0.workDate': '2026-02-14' } });
+    await Contract.collection.insertOne({ facilityId: facility, status: 'active', type: 'customer',
+      startDate: contract.startDate, endDate: contract.endDate, coveredAssets: [asset] });
+    await decide(await review()).expect(409);
+    expect((await saved()).contractId).toBeUndefined();
+  });
+});
+
 async function seedPending() {
   await coreMongoose.model('Asset').collection.insertOne({ _id: asset, facilityId: facility, ctrlNumber: 'TEST-42', model: 'Test model' });
   const amendment = { _id: id(), amendmentNumber: 'A1', date: new Date('2026-02-10'), submittedAt: new Date('2026-03-01'),
