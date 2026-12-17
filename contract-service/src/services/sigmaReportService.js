@@ -27,6 +27,51 @@ const hours = (logs, field) => (logs ?? []).reduce((sum, log) => {
 }, 0);
 const closed = row => ['completed', 'closed', 'archived'].includes(String(row.status).toLowerCase()) || Boolean(row.closedAt || row.completionDate);
 
+// Work-order totals follow request dates. Keep this separate from period accounting.
+function estimateOperations({ contractValue, vendorFees, costs, rows, start, end, generatedAt }) {
+  const blockers = [];
+  const cautions = [];
+  const { directMaintenance, vendorDirect, internal } = costs.scopes;
+  const cents = value => Math.round(value * 100);
+  if (end <= start) {
+    blockers.push('The selected dates fall outside the contract term.');
+  } else if (+end > (Math.floor(+generatedAt / DAY) + 1) * DAY) {
+    blockers.push('Choose an end date no later than today (UTC).');
+  } else if (end > generatedAt) {
+    cautions.push('Today is still in progress. The estimate includes the full day of contract value and fees.');
+  }
+  if (!directMaintenance.isComplete || !vendorDirect.isComplete || !internal.isComplete ||
+      Object.values(costs.components).some(cost => !cost.isComplete)) {
+    blockers.push('Some work-order costs are missing. Review the incomplete totals below.');
+  } else if (cents(internal.total) + cents(vendorDirect.total) !== cents(directMaintenance.total) ||
+      Object.values(costs.components).reduce((sum, cost) => sum + cents(cost.total), 0) !== cents(internal.total)) {
+    blockers.push('Work-order cost components do not reconcile with the direct maintenance total.');
+  }
+  if (vendorFees.total === null) {
+    blockers.push('Check the dates and annual prices for the vendor agreements with unavailable fees.');
+  } else if (vendorFees.total > 0 && vendorDirect.knownSubtotal > 0) {
+    blockers.push('Direct vendor charges may overlap recurring fees. The report cannot separate these charges yet.');
+  }
+  if (!rows.length && end > start) {
+    cautions.push('No linked work orders were requested in this period. Unlinked work and its costs are excluded.');
+  } else if (rows.some(row => !closed(row))) {
+    cautions.push('Open work orders may accrue additional costs.');
+  }
+  if (!vendorFees.lines.length && end > start) {
+    cautions.push('No recurring fees were found for these dates. Verify vendor coverage.');
+  }
+  if (blockers.length) return { contribution: null, marginPercent: null, blockers, cautions };
+
+  // Direct maintenance already includes labor, travel, parts and direct vendor expenses.
+  const value = cents(contractValue);
+  const remaining = value - cents(vendorFees.total) - cents(directMaintenance.total);
+  if (![value, cents(vendorFees.total), cents(directMaintenance.total), remaining].every(Number.isSafeInteger)) {
+    return { contribution: null, marginPercent: null, blockers: ['Amounts exceed the supported range.'], cautions };
+  }
+  if (value <= 0) cautions.push('Margin requires a positive prorated contract value.');
+  return { contribution: remaining / 100, marginPercent: value > 0 ? round(100 * remaining / value) : null, blockers, cautions };
+}
+
 // Read-only report. Explicit Contract linkage, not reconstructed historical membership.
 export async function buildSigmaReport({ contract, coreClient, period, generatedAt = new Date() }) {
   const termStart = new Date(contract.startDate), termEnd = new Date(contract.endDate);
@@ -54,6 +99,9 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
     }
   }
   const costs = canonicalCosts(rows);
+  const vendorFees = agreementEstimate(contract, start, end);
+  const contractValue = round(proratedValueBetween(contract, period.start, period.endExclusive));
+  const operatingEstimate = estimateOperations({ contractValue, vendorFees, costs, rows, start, end, generatedAt });
   const warnings = [
     'Work orders are selected by recorded Contract linkage and request date (UTC), clipped to the Contract term. Archived work orders are excluded.',
     'Costs and service hours are current totals for these work orders, including entries outside the selected period. This is not a period expense ledger or historical snapshot.',
@@ -66,8 +114,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
     schemaVersion: 'sigma-contract-report-v1', generatedAt: generatedAt.toISOString(),
     contract: { id: id(contract._id), name: contract.name ?? '', number: contract.contractNumber ?? '', facilityId: id(contract.facilityId), status: contract.status },
     period: { startDate: period.startDate, endDate: period.endDate, timeZone: 'UTC', effectiveStart: end > start ? start.toISOString() : null, effectiveEndExclusive: end > start ? end.toISOString() : null },
-    vendorFees: agreementEstimate(contract, start, end),
-    contractValue: round(proratedValueBetween(contract, period.start, period.endExclusive)),
+    vendorFees, contractValue, operatingEstimate,
     costs: { scopes: costs.scopes, components: costs.components },
     activity: { total: rows.length, closed: rows.filter(closed).length, open: rows.filter(row => !closed(row)).length,
       preventive: rows.filter(isPreventiveMaintenance).length,

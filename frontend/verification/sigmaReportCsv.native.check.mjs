@@ -20,6 +20,21 @@ test('untrusted formula prefixes are neutralized including whitespace', () => {
     assert.ok(csv.includes(`"'${name}"`));
   }
 });
+test('operating estimate exports signed numbers, warnings and unavailable accounting separately', () => {
+  const csv = sigmaReportCsv(report);
+  assert.ok(csv.includes('"Estimated operating contribution before overhead","310"'));
+  assert.ok(csv.includes('"Contribution","Unavailable"'));
+  assert.ok(csv.includes('No linked work orders'));
+  const estimate = { contribution: -31, marginPercent: -10, blockers: [], cautions: [] };
+  const loss = sigmaReportCsv({ ...report, operatingEstimate: estimate });
+  assert.ok(loss.includes('"Estimated operating margin (%)","-10"'));
+  assert.ok(loss.includes('"Estimated operating contribution before overhead","-31"'));
+  const blocked = sigmaReportCsv({ ...report, operatingEstimate: {
+    contribution: null, marginPercent: null, blockers: ['Verify vendor overlap'], cautions: []
+  } });
+  assert.ok(blocked.includes('"Estimated operating margin (%)","Unavailable"'));
+  assert.ok(blocked.includes('"Estimate unavailable","Verify vendor overlap"'));
+});
 test('partial costs export known subtotal and blank unknown total, never zero total', () => {
   const copy = structuredClone(report);
   copy.costs.scopes.directMaintenance = { knownSubtotal: 125, total: null, isComplete: false, missingComponents: [{ reason: 'labor_unknown' }], workOrderCount: 1, fullyPricedCount: 0 };

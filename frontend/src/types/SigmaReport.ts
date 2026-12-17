@@ -19,6 +19,12 @@ export interface SigmaReport {
   activity: { total: number; closed: number; open: number; preventive: number; laborHours: number; travelHours: number };
   contribution: null;
   marginPercent: null;
+  operatingEstimate?: {
+    contribution: number | null;
+    marginPercent: number | null;
+    blockers: string[];
+    cautions: string[];
+  };
   warnings: string[];
   workOrders: { id: string; number: string; assetId: string; requestDate: string; type: string; status: string; laborHours: number; travelHours: number; cost: ReportCost }[];
 }

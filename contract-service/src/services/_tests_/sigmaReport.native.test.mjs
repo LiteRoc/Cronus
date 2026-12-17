@@ -106,4 +106,60 @@ test('recurring terms include the final day, preserve gaps and split pricing, an
   assert.equal(r.contribution,null);
   const missing=await build([], {contract:{...contract,vendorLinks:[{}]}});
   assert.equal(missing.vendorFees.total,null);
+  assert.equal(missing.operatingEstimate.contribution, null);
+  assert.match(missing.operatingEstimate.blockers.join(' '), /annual prices/);
+  assert.equal(r.operatingEstimate.contribution, 219);
+  assert.match(r.operatingEstimate.cautions.join(' '), /No linked work orders/);
+});
+
+const withFees = { ...contract, vendorLinks: [
+  { annualCost: 365, startDate: '2026-02-01', endDate: '2026-02-28' },
+  { annualCost: 730, startDate: '2026-02-15', endDate: '2026-02-28' }
+] };
+function internalOnly() {
+  const order = row();
+  order.costs.scopes.vendorDirect = scope(0);
+  order.costs.scopes.directMaintenance = scope(70);
+  return order;
+}
+test('operating estimate deducts split fees and direct maintenance once, separate from accounting', async () => {
+  const result = await build([internalOnly()], { contract: withFees });
+  assert.deepEqual(result.operatingEstimate, { contribution: 154, marginPercent: 55, blockers: [], cautions: [] });
+  assert.equal(result.contribution, null);
+  assert.equal(result.marginPercent, null);
+  const direct = await build([row()]);
+  assert.equal(direct.operatingEstimate.contribution, 180);
+  assert.equal(direct.operatingEstimate.marginPercent, 64.29);
+});
+test('vendor overlap, incomplete pricing and inconsistent components withhold both estimates', async () => {
+  const partial = row();
+  delete partial.costs.components.internalParts;
+  const mismatch = row();
+  mismatch.costs.scopes.directMaintenance = scope(101);
+  for (const [result, reason] of [
+    [await build([row()], { contract: withFees }), /overlap/],
+    [await build([partial]), /missing/],
+    [await build([mismatch]), /reconcile/]
+  ]) {
+    assert.equal(result.operatingEstimate.contribution, null);
+    assert.equal(result.operatingEstimate.marginPercent, null);
+    assert.match(result.operatingEstimate.blockers.join(' '), reason);
+  }
+});
+test('losses remain visible, zero value has no margin and open work is flagged', async () => {
+  const loss = await build([{ ...internalOnly(), status: 'Open' }], { contract: { ...withFees, totalValue: 365 } });
+  assert.equal(loss.operatingEstimate.contribution, -98);
+  assert.equal(loss.operatingEstimate.marginPercent, -350);
+  assert.match(loss.operatingEstimate.cautions.join(' '), /Open work orders/);
+  const zero = await build([row()], { contract: { ...contract, totalValue: 0 } });
+  assert.equal(zero.operatingEstimate.contribution, -100);
+  assert.equal(zero.operatingEstimate.marginPercent, null);
+});
+test('future days and non-overlapping periods cannot produce an estimate', async () => {
+  const future = await build([], { generatedAt: new Date('2026-02-27T12:00Z') });
+  assert.equal(future.operatingEstimate.contribution, null);
+  const current = await build([], { generatedAt: new Date('2026-02-28T12:00Z') });
+  assert.match(current.operatingEstimate.cautions.join(' '), /in progress/);
+  const outside = await build([], { period: reportPeriod('2025-01-01', '2025-01-02') });
+  assert.equal(outside.operatingEstimate.contribution, null);
 });

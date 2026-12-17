@@ -2,16 +2,25 @@ import type { SigmaReport } from '../types/SigmaReport';
 
 // Quote every cell and neutralize spreadsheet formula prefixes, including whitespace.
 const cell = (value: unknown) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return `"${value}"`;
   const text = value == null ? '' : String(value);
   const safe = /^[\s\uFEFF]*[=+@-]/.test(text) ? `'${text}` : text;
   return `"${safe.replace(/"/g, '""')}"`;
 };
 export function sigmaReportCsv(report: SigmaReport): string {
+  const estimate = report.operatingEstimate;
   const rows: unknown[][] = [
     ['Sigma internal Contract report'], ['Contract', report.contract.number, report.contract.name],
     ['Facility ID', report.contract.facilityId], ['Start date (UTC)', report.period.startDate], ['End date (inclusive UTC)', report.period.endDate],
     ['Generated at', report.generatedAt], ['Prorated contract value', report.contractValue],
     ['Contribution', 'Unavailable'], ['Margin', 'Unavailable'],
+    ...(estimate ? [
+      ['Estimated operating contribution before overhead', estimate.contribution ?? 'Unavailable'],
+      ['Estimated operating margin (%)', estimate.marginPercent ?? 'Unavailable'],
+      ['Estimate basis', 'Prorated contract value less recurring fees and current direct costs of work orders requested in the period. Excludes overhead and unlinked work.'],
+      ...estimate.blockers.map(message => ['Estimate unavailable', message]),
+      ...estimate.cautions.map(message => ['Estimate caution', message]),
+    ] : []),
     ['Work orders', report.activity.total], ['Open now', report.activity.open], ['Closed now', report.activity.closed],
     ['Preventive work orders', report.activity.preventive], ['Recorded labor hours', report.activity.laborHours], ['Recorded travel hours', report.activity.travelHours],
     [], ['Cost category', 'Known subtotal', 'Complete total', 'Complete', 'Fully priced work orders', 'Work order count'],

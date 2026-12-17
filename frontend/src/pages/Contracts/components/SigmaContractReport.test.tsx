@@ -57,6 +57,32 @@ test('upstream failure displays an error and offers no download', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Report unavailable');
   expect(screen.queryByRole('button', { name: 'Download CSV for Excel' })).not.toBeInTheDocument();
 });
+test('shows the operating estimate separately from actual margin and clears it on date change', async () => {
+  const data = report();
+  data.operatingEstimate = { contribution: -31, marginPercent: -10, blockers: [], cautions: ['Open orders may change.'] };
+  data.vendorFees = { total: 291, lines: [] };
+  Object.assign(data.costs.scopes.directMaintenance, { total: 50, isComplete: true, missingComponents: [] });
+  state.get.mockResolvedValue(data);
+  render(panel()); dates();
+  fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));
+  const estimate = await screen.findByRole('region', { name: 'Operating estimate' });
+  expect(estimate).toHaveTextContent('-31.00');
+  expect(estimate).toHaveTextContent('-10.00%');
+  expect(estimate).toHaveTextContent('Open orders may change.');
+  expect(estimate).toHaveTextContent('Actual period contribution and margin remain unavailable');
+  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-02' } });
+  expect(estimate).not.toBeInTheDocument();
+});
+test('reports why an estimate is blocked without substituting a zero margin', async () => {
+  state.get.mockResolvedValue({ ...report(), operatingEstimate: {
+    contribution: null, marginPercent: null, blockers: ['Missing work-order costs.'], cautions: []
+  } });
+  render(panel()); dates();
+  fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));
+  const estimate = await screen.findByRole('region', { name: 'Operating estimate' });
+  expect(estimate).toHaveTextContent('Missing work-order costs.');
+  expect(estimate).not.toHaveTextContent('0.00%');
+});
 test('late response after Facility switch cannot display or export the previous report', async () => {
   let resolve!: (value: SigmaReport) => void;
   state.get.mockReturnValue(new Promise<SigmaReport>(done => { resolve = done; }));

@@ -47,6 +47,7 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const facility = availableFacilities.find(item => item._id === selectedFacilityId);
+  const estimate = visible?.operatingEstimate;
   return <section className="rounded-xl border bg-white p-5 space-y-4" aria-label="Sigma internal Contract report">
     <div><h2 className="text-xl font-semibold">Sigma internal Contract report</h2>
       <p className="text-sm text-gray-600">Select a period to review contract value and recorded service activity. Dates use UTC.</p></div>
@@ -60,11 +61,27 @@ export default function SigmaContractReport({ contractId, contractType }: { cont
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {visible && <>
       <div className="text-sm"><strong>{visible.contract.number} — {visible.contract.name}</strong><p>{facility?.name ?? visible.contract.facilityId} · {visible.period.startDate} through {visible.period.endDate} · Generated {visible.generatedAt}</p></div>
-      <div className="grid sm:grid-cols-3 gap-4">
+      {estimate && <section aria-label="Operating estimate" className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
+        <h3 className="font-semibold">Operating estimate before overhead</h3>
+        <dl className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm tabular-nums">
+          <div><dt>Prorated value</dt><dd className="font-semibold">{money(visible.contractValue)}</dd></div>
+          <div><dt>Recurring fees</dt><dd className="font-semibold">{money(visible.vendorFees?.total ?? null)}</dd></div>
+          <div><dt>Direct maintenance</dt><dd className="font-semibold">{money(visible.costs.scopes.directMaintenance.total)}</dd></div>
+          <div><dt>Estimated contribution</dt>
+            <dd className={`text-lg font-bold ${(estimate.contribution ?? 0) < 0 ? 'text-red-800' : 'text-slate-900'}`}>{money(estimate.contribution)}</dd></div>
+          <div><dt>Estimated margin</dt><dd className="text-lg font-bold">{estimate.marginPercent === null ? 'Unavailable' : money(estimate.marginPercent) + '%'}</dd></div>
+        </dl>
+        {estimate.blockers.map(message => <p className="text-sm font-medium text-red-800" key={message}>{message}</p>)}
+        {estimate.cautions.map(message => <p className="text-sm text-amber-900" key={message}>{message}</p>)}
+        <p className="text-xs text-slate-600">Estimated contribution subtracts recurring fees and direct maintenance from prorated value.
+          Direct costs include all entries on linked work orders requested in this period, even if the work happened later.
+          Actual period contribution and margin remain unavailable.</p>
+      </section>}
+      {!estimate && <div className="grid sm:grid-cols-3 gap-4">
         <div><p className="text-gray-600">Prorated contract value</p><strong>{money(visible.contractValue)}</strong><p className="text-xs">Contract currency; not invoiced or collected revenue</p></div>
         <div><p className="text-gray-600">Known direct work-order costs</p><strong>{money(visible.costs.scopes.directMaintenance.knownSubtotal)}</strong><p className="text-xs">{visible.costs.scopes.directMaintenance.fullyPricedCount} of {visible.activity.total} work orders fully priced</p></div>
         <div><p className="text-gray-600">Period contribution / margin</p><strong>Unavailable</strong><p className="text-xs">Period expense attribution is not established</p></div>
-      </div>
+      </div>}
       <p className="text-sm">{visible.activity.total} work orders · {visible.activity.preventive} preventive · {visible.activity.open} open now · {visible.activity.closed} closed now · {visible.activity.laborHours} recorded labor hours · {visible.activity.travelHours} recorded travel hours</p>
       <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="text-left font-semibold">Recorded costs for selected work orders</caption>
         <thead><tr className="text-left border-b"><th>Category</th><th>Known subtotal</th><th>Complete total</th><th>Fully priced work orders</th></tr></thead>

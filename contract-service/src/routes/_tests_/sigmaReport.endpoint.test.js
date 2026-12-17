@@ -138,6 +138,7 @@ test('real Core projection and canonical serializer produce a traceable read-onl
   const data = result.body.data;
   expect(data.contract).toMatchObject({ id: String(contract._id), facilityId: String(facility) });
   expect(data.contractValue).toBe(280);
+  expect(data.operatingEstimate).toMatchObject({ contribution: 180, marginPercent: 64.29, blockers: [] });
   expect(data.activity).toMatchObject({ total: 1, closed: 1, open: 0, preventive: 1, laborHours: 2 });
   expect(data.costs.scopes.directMaintenance).toMatchObject({ total: 100, knownSubtotal: 100, isComplete: true });
   expect(data.workOrders).toHaveLength(1);
