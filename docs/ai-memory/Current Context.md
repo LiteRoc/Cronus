@@ -1,5 +1,26 @@
 # Current Context
 
+## December 17, 2026 · Phase 3 checkpoint
+
+The owner verified the Sigma report on Ubuntu at `f798829`. Current capabilities
+include vendor renewals and split fees, consistent PM counts, estimated operating
+contribution before overhead, and a separate review of unlinked work for pending
+additions. Accounting contribution remains unavailable. No automatic assignment
+or post-application reconciliation exists.
+
+The integration base is `38bb37e`. The year-end, month-end and older reporting
+changes below are already in that history. Their earlier delivery notes describe
+past checkpoints. See the [December checkpoint](../engineering-journal/2026-12-17-Contract-Reporting-Checkpoint.md)
+for the complete commit map, validation, supported limits and three local Ubuntu
+overrides. Check remote refs and runtime separately before the next deployment.
+
+Next priority after main synchronization is Phase 4 design. Do not change
+contract assignments or apply amendments during discovery.
+
+---
+
+The following entries are historical context.
+
 ## Year-end reporting and PDF exports - November 17, 2026
 
 Owner confirmed month-end 50960f1 deployed and working. Active development branch

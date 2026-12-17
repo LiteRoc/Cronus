@@ -1,5 +1,17 @@
 # Open Threads
 
+## December 17, 2026 · Contract reporting
+
+- **Phase 4 is pending.** Applied additions leave the pending report. Decide how to surface outstanding orders after application, distinguish request and service dates, review overlapping proposals across contracts and audit explicit linking or exclusion. Preserve the original cost records.
+- **Legacy agreement IDs.** Two test contracts were repaired. Other imports may still omit subdocument IDs. Add a guard so Renew cannot silently become Add when an internal ID is absent. Review imports separately before any broader repair.
+- **Financial attribution.** Keep accounting margin unavailable until expense dates and possible vendor duplication are reconciled. The estimate uses request dates. A history of past amendment statuses is not reconstructed.
+- **Operational follow-up.** Preserve the three uncommitted Ubuntu files. Recheck the live CSV and the unavailable and partial exposure paths when appropriate. Investigate the reported Visual Studio telemetry traffic in an approved isolated environment before another full Core or frontend run. Its origin and payload remain unverified.
+
+See the [Phase 3 checkpoint](../engineering-journal/2026-12-17-Contract-Reporting-Checkpoint.md).
+The November report publication tasks below are historical. Year-end and earlier
+reporting commits are already ancestors of `38bb37e`. Separate unresolved design
+and data-quality questions below remain relevant.
+
 ## Annual operations and PDF verification - November 17, 2026
 
 On feat/year-end-report: calendar/fiscal year report plus month/year PDF summaries
