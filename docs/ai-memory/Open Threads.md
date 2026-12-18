@@ -1,9 +1,17 @@
 # Open Threads
 
+## December 17, 2026 - Phase 5B.2 design review
+
+- Phase 5B.1 closed. Credit, replacement and void behavior has synthetic coverage only. Review live evidence when genuine corrections arise. Consider readable actor names and local timestamps while retaining stored audit identities and UTC.
+- [Reconciliation proposal](../design/Phase-5B2-Customer-Billing-Reconciliation.md) uses approved equipment-based pricing for the pilot. Aggregate annual prices before monthly rounding. Management selects first included and excluded months individually. Bill at month end for that month. For retirement or replacement under the negotiated drop provision, check vendor confirmation against the actual removal date. Partial periods stay in review. Late credits follow the original service month and the memo issue month in their respective views. Keep duplicate baseline concerns open. Invoice history alone cannot establish contractual entitlement.
+- Decide what evidence establishes completeness of manually entered invoice history. A missing record alone cannot establish underbilling.
+
 ## December 17, 2026 · Contract reporting
 
 - **Phase 5A follow-up.** Both November exports matched the dashboards. Retain the duplicate baseline and membership exceptions for evidence review. See the [Phase 5A checkpoint](../engineering-journal/2026-12-17-Contract-Reconciliation.md).
-- **Phase 5B proposal.** Track actual invoice periods, recurring charges, one-time adjustments and credits separately from calculated rates. Investigate unlinked historical work against dated membership before assigning costs.
+- **Asset warranty.** Register assets at service start, capture warranty dates and show an active warranty warning at the top of the asset page. Option B approved. Require technician acknowledgment before repair or parts ordering and record it in work-order history. No reason or management approval is required. Confirm workflow entry points, including external purchasing. Implementation pending.
+- **Equipment replacement.** Stop billing the outgoing unit. Begin CAM billing for the replacement after manufacturer warranty expires. Confirm the replacement price and warranty dates. Review mid-month expirations separately.
+- **Historical work.** Investigate unlinked work against dated membership before assigning costs.
 - **Phase 4 follow-up.** See the [reconciliation checkpoint](../engineering-journal/2026-12-17-Amendment-Reconciliation.md). Verify a real decision only when a legitimate applied addition and an authorized reviewer are available. Never advance a pending amendment to exercise a test. Track the queue limit, historical visibility, concurrent coverage changes and correction workflow.
 - **Phase 5 design.** Reconstruct equipment membership independently of retirement, warranty, customer billing, vendor service, invoice periods and credits. Establish one annual baseline. Flag possible duplicate imports and unresolved asset identifiers for review. Do not assume every invoice omission ends service.
 - **Historical amendment identifiers.** Targeted repair was verified on the test installation. Review missing IDs on future imports. A clean queue does not establish that all historical work has been assigned.

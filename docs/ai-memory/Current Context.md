@@ -1,12 +1,23 @@
 # Current Context
 
-## December 17, 2026 — Phase 5A reconciliation dashboard
+## December 17, 2026 - Customer billing history closed
+
+Phase 5B.1 is deployed at `af98a98`. Two verified invoices confirmed
+recurring and additional totals, draft exclusion and retained edit history.
+See the [deployment and validation record](../engineering-journal/2026-12-17-Customer-Billing-History.md).
+
+Next is [Phase 5B.2 design review](../design/Phase-5B2-Customer-Billing-Reconciliation.md).
+The current panel filters by issue date. For each full month, the pilot sums approved annual equipment prices,
+divides by 12 and rounds once to cents. Service-month comparison remains in design. The existing
+operating estimate is independent of invoices.
+
+## December 17, 2026 — Phase 5A reconciliation dashboard (historical)
 
 Ubuntu validation at `4564885` covered two read-only dashboard cases.
 Both November CSV comparisons passed.
 The Sigma report now exposes the recorded rate calculation, possible
 duplicate baseline, current equipment exceptions and vendor term checks.
-Operating estimates are unchanged. Customer billing remains unverified.
+Operating estimates are unchanged. Phase 5A did not measure actual billing.
 See the [Phase 5A checkpoint](../engineering-journal/2026-12-17-Contract-Reconciliation.md)
 for validation, limits and follow-up.
 
