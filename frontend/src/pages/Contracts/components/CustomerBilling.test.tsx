@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import CustomerBilling from './CustomerBilling';
+import { createRef } from 'react';
+import BillingReconciliationPanel from './BillingReconciliationPanel';
+import CustomerBilling, { type BillingHistoryHandle } from './CustomerBilling';
 import type { BillingDocument, BillingGroup } from '../../../types/CustomerBilling';
 
 const state = vi.hoisted(() => ({ facility: 'A', role: 'admin', get: vi.fn(), post: vi.fn() }));
@@ -126,4 +128,45 @@ test('a lost save response requires a refresh before another invoice can be ente
   await screen.findByText('INV-A');
   expect(state.post).toHaveBeenCalledTimes(1);
   expect(screen.getAllByText('—')).toHaveLength(4);
+});
+
+function linkedReport() {
+  const history = createRef<BillingHistoryHandle>();
+  render(<>
+    <CustomerBilling historyRef={history} contractId="C" status="active" />
+    <BillingReconciliationPanel onOpenBilling={n => history.current?.openDocument(n)}
+      review={{ available: true, allocated: null, issued: null, unallocated: [],
+        months: [[], ['Possible duplicate'], ['No verified recurring charge']].map((flags, i) =>
+          ({ month: '2026-0' + (i+1), documents: i ? [] : ['INV-A'], flags, totals: null })) }} />
+  </>);
+}
+
+test('review badges and report link open the verified record even with a hidden or filtered history', async () => {
+  state.get.mockResolvedValue({ data: { contractId: 'C', facilityId: 'A', groups: [group(invoice())] } });
+  linkedReport();
+  expect(screen.getByText('No flags')).toHaveClass('bg-emerald-100');
+  expect(screen.getByText('Possible duplicate')).toHaveClass('bg-red-100');
+  expect(screen.getByText('No verified recurring charge')).toHaveClass('bg-amber-100');
+  click('Open billing document INV-A');
+  expect(await screen.findByText('Add credit memo')).toBeVisible();
+  expect(screen.getByText('Customer billing').closest('details')).toHaveAttribute('open');
+  fill('Issued through', '2025-12-31');
+  click('Open billing document INV-A');
+  expect(await screen.findByText('Add credit memo')).toBeVisible();
+  expect(screen.getByLabelText('Issued through')).toHaveValue('');
+  click('Add invoice');
+  fill('Invoice number','keep-this');
+  click('Open billing document INV-A');
+  expect(screen.getByLabelText('Invoice number')).toHaveValue('keep-this');
+  expect(screen.getByRole('alert')).toHaveTextContent('Finish or cancel');
+  expect(state.post).not.toHaveBeenCalled();
+});
+
+test('a stale report link cannot select an unverified document', async () => {
+  state.get.mockResolvedValue({ data: { contractId: 'C', facilityId: 'A',
+    groups: [group({ ...invoice(), status: 'voided' })] } });
+  linkedReport();
+  click('Open billing document INV-A');
+  expect(await screen.findByRole('alert')).toHaveTextContent('no longer verified');
+  expect(screen.getByText('voided', { selector: 'span' }).closest('details')).not.toHaveAttribute('open');
 });

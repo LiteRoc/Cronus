@@ -27,16 +27,21 @@ function summarize(rows: Selection[]) {
   return totals;
 }
 
-export default function CustomerBilling({ contractId, status }: { contractId: string; status: string }) {
+export type BillingHistoryHandle = { openDocument: (number: string) => void };
+type HistoryProps = { contractId: string; historyRef?: React.Ref<BillingHistoryHandle> };
+
+export default function CustomerBilling({ contractId, status, historyRef }: HistoryProps & { status: string }) {
   const { user } = useUser() ?? {};
   const { selectedFacilityId } = useFacility();
   if (user?.role !== 'admin' || !selectedFacilityId ||
     !['active', 'expired', 'terminated', 'superseded'].includes(status)) return null;
   return <History key={[contractId, selectedFacilityId, user._id].join('/')}
-    contractId={contractId} facilityId={selectedFacilityId} />;
+    historyRef={historyRef} contractId={contractId} facilityId={selectedFacilityId} />;
 }
 
-function History({ contractId, facilityId }: { contractId: string; facilityId: string }) {
+function History({ contractId, facilityId, historyRef }: HistoryProps & { facilityId: string }) {
+  const panel = React.useRef<HTMLDetailsElement>(null);
+  const [target, setTarget] = React.useState<string>();
   const [groups, setGroups] = React.useState<BillingGroup[]>();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
@@ -48,6 +53,40 @@ function History({ contractId, facilityId }: { contractId: string; facilityId: s
   const config = { headers: { 'x-facility-id': facilityId } };
   const scoped = (g: { facilityId: string; contractId: string }) =>
     g.facilityId === facilityId && g.contractId === contractId;
+
+  React.useImperativeHandle(historyRef, () => ({
+    openDocument(number) {
+      if (!panel.current) return;
+      panel.current.open = true;
+      panel.current.querySelector('summary')?.focus();
+      panel.current.scrollIntoView?.({ block: 'start' });
+      if (task) {
+        setError('Finish or cancel the current billing entry before opening another document.');
+        return;
+      }
+      setStart(''); setEnd(''); setStatus('');
+      setTarget(number);
+      // Recheck current verification status even if the panel was already open.
+      if (!busy) void load();
+    },
+  }));
+
+  React.useEffect(() => {
+    if (!target || busy || !panel.current) return;
+    setTarget(undefined);
+    if (!groups) return;
+    const matches = Array.from(panel.current.querySelectorAll<HTMLDetailsElement>('details[data-verified-number]'))
+      .filter(el => el.dataset.verifiedNumber === target);
+    if (!matches.length) {
+      setError('This document is no longer verified here. Regenerate the report.');
+      return;
+    }
+    // Invoices and credits can share a number. Show both when ambiguous.
+    for (const el of matches) el.open = true;
+    if (matches.length > 1) setError('Multiple verified documents share this number. Check the document type.');
+    matches[0].querySelector('summary')?.focus();
+    matches[0].scrollIntoView?.({ block: 'center' });
+  }, [busy, groups, target]);
 
   async function load() {
     setBusy(true); setError(''); setGroups(undefined);
@@ -91,7 +130,7 @@ function History({ contractId, facilityId }: { contractId: string; facilityId: s
   const invalidRange = start && end && start > end;
   const hasVerified = rows.some(verified);
 
-  return <details className="rounded-xl border bg-white p-4 space-y-4"
+  return <details ref={panel} className="rounded-xl border bg-white p-4 space-y-4"
     onToggle={e => { if (e.currentTarget.open && !groups && !busy) void load(); }}>
     <summary className="cursor-pointer font-semibold">Customer billing</summary>
     <p className="text-sm text-slate-600">Manual records by issue date. Only verified entries count toward billed amounts.
@@ -138,7 +177,8 @@ function History({ contractId, facilityId }: { contractId: string; facilityId: s
           const linked = doc.kind === 'invoice' && group.documents.some(d => d.kind === 'credit' &&
             ['draft', 'verified'].includes(d.status));
           const prior = group.documents.find(d => d._id === doc.supersedes);
-          return <details key={doc._id} className="border-t pt-3 text-sm space-y-3">
+          return <details key={doc._id} data-verified-number={verified(row) ? doc.data.documentNumber : undefined}
+            className="border-t pt-3 text-sm space-y-3">
             <summary className="cursor-pointer">
               {doc.data.documentDate} &middot; {doc.kind === 'invoice' ? 'Invoice' : 'Credit memo'} <strong>{doc.data.documentNumber}</strong>
               {doc.kind === 'credit' && ' for invoice ' + original?.data.documentNumber}

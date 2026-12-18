@@ -1,4 +1,4 @@
-import type { SigmaReport } from '../types/SigmaReport';
+import type { BillingTotals, SigmaReport } from '../types/SigmaReport';
 
 // Quote every cell and neutralize spreadsheet formula prefixes, including whitespace.
 const cell = (value: unknown) => {
@@ -29,7 +29,7 @@ function reconciliationRows(review: SigmaReport['reconciliation']): unknown[][] 
   const { rate, assets, issues, terms } = review;
   return [
     [], ['Contract reconciliation', 'Read only. Report totals unchanged.'],
-    ['Customer invoices, vendor bills, credits and billing variances', 'Unavailable'],
+    ['Vendor bills and billing variances', 'Unavailable'],
     ...issues.map(issue => ['Review', issue]),
     ...(rate ? [
       ['Annual rate as of (UTC)', rate.asOf], ['Annual base', rate.base],
@@ -43,6 +43,29 @@ function reconciliationRows(review: SigmaReport['reconciliation']): unknown[][] 
     ...assets.rows.map(a => [a.tag, a.model, a.serial, a.status, a.issues.join(', ')]),
     ['Vendor', 'Agreement', 'Review against current membership'],
     ...terms.map(t => [t.vendor, t.number, t.reasons.join(', ')]),
+  ];
+}
+
+function billingRows(review: SigmaReport['billingReconciliation']): unknown[][] {
+  const heading = [[], ['Customer billing reconciliation', 'USD, current verified documents only']];
+  if (!review?.available) return [...heading, ['Billing history unavailable']];
+  const dollars = (cents: number) => cents / 100;
+  const amounts = (t: BillingTotals | null) => t
+    ? [t.recurring, t.additional, t.credits, t.recurringCredits, t.netRecurring, t.net].map(dollars)
+    : Array(6).fill(null);
+  const issued = review.issued;
+  return [...heading,
+    ['Manual history may be incomplete. Do not add issue and service totals.'],
+    ['Issue date basis', 'Recurring', 'Additional', 'Credits', 'Net billed'],
+    ['Issued in range', ...(issued ? [issued.recurring, issued.additional, issued.credits, issued.net].map(dollars)
+      : ['No verified documents'])],
+    ['Service month', 'Recurring', 'Additional', 'All credits', 'Recurring credits', 'Net recurring',
+      'Net billed', 'Documents', 'Review'],
+    ...review.months.map(m => [m.month, ...amounts(m.totals), m.documents.join(', '), m.flags.join(' | ')]),
+    ['Allocated service total', ...amounts(review.allocated)],
+    ['Unallocated lines', review.unallocated.length, 'Excluded from service totals'],
+    ['Document', 'Issued', 'Service start', 'Service end', 'Category', 'Amount', 'Reason'],
+    ...review.unallocated.map(l => [l.number, l.issued, l.start, l.end, l.category, dollars(l.amount), l.reason]),
   ];
 }
 
@@ -69,6 +92,7 @@ export function sigmaReportCsv(report: SigmaReport): string {
       ['Vendor','Agreement','Coverage','Days','Annual cost','Estimated fee'],
       ...report.vendorFees.lines.map(l=>[l.vendor,l.number,l.coverage,l.days,l.annualCost,l.amount])] : []),
     ...reconciliationRows(report.reconciliation),
+    ...billingRows(report.billingReconciliation),
     ...exposureRows(report.pendingExposure),
     [], ['Report basis and limitations'], ...report.warnings.map(warning => [warning]), [],
     ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],

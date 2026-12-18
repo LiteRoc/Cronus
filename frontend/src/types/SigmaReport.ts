@@ -29,7 +29,21 @@ export interface ContractReconciliation {
   };
   terms: { vendor: string; number: string; reasons: string[] }[];
 }
+export type BillingTotals = {
+  recurring: number; additional: number; credits: number; recurringCredits: number;
+  netRecurring: number; net: number; lines: number;
+};
+export type BillingReconciliation = { available: false } | {
+  available: true;
+  issued: BillingTotals | null;
+  allocated: BillingTotals | null;
+  months: { month: string; totals: BillingTotals | null; documents: string[]; flags: string[] }[];
+  unallocated: { number: string; issued: string; start?: string; end?: string;
+    category: string; amount: number; reason: string }[];
+};
+
 export interface SigmaReport {
+  billingReconciliation?: BillingReconciliation;
   reconciliation?: ContractReconciliation;
   pendingExposure?: PendingExposure | null;
   schemaVersion: string;

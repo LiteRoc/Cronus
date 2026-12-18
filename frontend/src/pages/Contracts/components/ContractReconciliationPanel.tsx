@@ -45,6 +45,6 @@ export default function ContractReconciliationPanel({ review }: { review: Contra
     {!!terms.length && <details><summary className="cursor-pointer font-medium">Vendor terms to verify ({terms.length})</summary>
       {terms.map((term, i) => <p key={i}>{term.vendor} {term.number} · {term.reasons.join(', ')}</p>)}
     </details>}
-    <p className="border-t pt-2 text-slate-700">Customer invoices, vendor bills, credits and billing variances are unavailable. This review does not change coverage or report totals.</p>
+    <p className="border-t pt-2 text-slate-700">Customer invoices, vendor bills and credits are excluded from this rate calculation. Billing variance is unavailable. This review does not change coverage or report totals.</p>
   </section>;
 }

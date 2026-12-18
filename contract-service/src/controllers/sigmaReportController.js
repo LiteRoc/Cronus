@@ -1,3 +1,5 @@
+import Billing from '../models/CustomerBillingDocument.js';
+import { reconcileBilling } from '../services/billingReconciliation.js';
 import Contract from '../models/Contract.js';
 import { buildSigmaReport, reportPeriod } from '../services/sigmaReportService.js';
 
@@ -19,6 +21,19 @@ export async function getSigmaContractReport(req, res) {
       return res.status(400).json({ error: 'Report requires an active or historical customer Contract' });
     }
     const data = await buildSigmaReport({ contract, coreClient: req.core, period });
+    try {
+      // Include earlier invoices and later credits. Exclude notes, evidence,
+      // identifiers used for deduplication, payment details and audit data.
+      const groups = await Billing.find({ facilityId, contractId: contract._id })
+        .select('-_id documents.kind documents.status documents.data.documentNumber ' +
+          'documents.data.documentDate documents.data.periodStart documents.data.periodEnd ' +
+          'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
+          'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd')
+        .sort({ _id: 1 }).lean();
+      data.billingReconciliation = reconcileBilling({ groups, contract, period, generatedAt: new Date(data.generatedAt) });
+    } catch {
+      data.billingReconciliation = { available: false };
+    }
     res.setHeader('Cache-Control', 'no-store');
     return res.json({ success: true, data });
   } catch (_) {

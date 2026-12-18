@@ -63,3 +63,18 @@ test('pending work is separate, spreadsheet-safe and explicit about unknown tota
   assert.ok(sigmaReportCsv({ ...report, pendingExposure: { available: false, message: 'Lookup failed' } })
     .includes('"Unavailable","Lookup failed"'));
 });
+
+test('verified billing CSV uses snapshot cents, signed credits, missing months and escaped references', () => {
+  const totals = { recurring: 10000, additional: 2500, credits: -1000, recurringCredits: -1000, netRecurring: 9000, net: 11500 };
+  const csv = sigmaReportCsv({ ...report, billingReconciliation: {
+    available: true, issued: { ...totals, credits: 0, net: 12500 }, allocated: totals,
+    months: [{ month: '2026-01', totals, flags: ['Later credit'], documents: ['=INV'] },
+      { month: '2026-02', totals: null, flags: ['No verified recurring charge'], documents: [] }],
+    unallocated: [{ number: '+X', issued: '2026-01-02', amount: 555, category: 'parts', reason: 'Missing service dates' }],
+  } });
+  assert.ok(csv.includes('"Issued in range","100","25","0","125"'));
+  assert.ok(csv.includes('"2026-01","100","25","-10","-10","90","115"'));
+  assert.ok(csv.includes('"2026-02","","","","","","","","No verified recurring charge"'));
+  assert.ok(csv.includes("'=INV") && csv.includes("'+X") && csv.includes('"5.55","Missing service dates"'));
+  assert.ok(sigmaReportCsv(report).includes('Billing history unavailable'));
+});

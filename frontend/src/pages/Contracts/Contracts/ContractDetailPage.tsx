@@ -1,7 +1,7 @@
 // src/pages/Contracts/Contracts/ContractDetailPage.tsx
 
 import React from "react";
-import CustomerBilling from '../components/CustomerBilling';
+import CustomerBilling, { type BillingHistoryHandle } from '../components/CustomerBilling';
 import SigmaContractReport from '../components/SigmaContractReport';
 import VendorResponsibilityPicker from '../components/VendorResponsibilityPicker';
 import { useNavigate, useParams } from "react-router-dom";
@@ -37,6 +37,7 @@ function agreementStatus(link: any) {
 }
 
 export default function ContractDetailPage() {
+  const billingHistory = React.useRef<BillingHistoryHandle>(null);
   const { id: contractId } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -528,8 +529,9 @@ export default function ContractDetailPage() {
       <h1 className="text-2xl font-semibold">{contract.name}</h1>
       <p className="text-gray-500">{contract.type}</p>
       {contract.type === 'customer' && contract._id === contractId &&
-        <CustomerBilling contractId={contractId} status={contract.status} />}
-      <SigmaContractReport contractId={contractId || ''} contractType={contract.type}
+        <CustomerBilling historyRef={billingHistory} contractId={contractId} status={contract.status} />}
+      <SigmaContractReport onOpenBilling={number => billingHistory.current?.openDocument(number)}
+        contractId={contractId || ''} contractType={contract.type}
         active={contract.status === 'active'} onLinked={() => {
           void mutate();
           void refreshCache(key => Array.isArray(key) && key[0] === 'contract-profitability' && key[1] === contractId);

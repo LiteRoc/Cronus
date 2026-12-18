@@ -197,3 +197,36 @@ test('Contract switch clears a completed report', async () => {
   view.rerender(panel('contract-b'));
   await waitFor(() => expect(screen.queryByRole('link', { name: 'WO-TEST' })).not.toBeInTheDocument());
 });
+
+test('service totals, review flags and excluded lines follow the selected report scope', async () => {
+  const totals = { recurring: 10000, additional: 2500, credits: -1000, recurringCredits: -1000,
+    netRecurring: 9000, net: 11500, lines: 3 };
+  state.get.mockResolvedValue({ ...report(), billingReconciliation: {
+    available: true, issued: null, allocated: totals,
+    months: [{ month: '2026-10', totals, documents: ['INV-A', 'CM-B'], flags: ['Later credit'] }],
+    unallocated: [{ number: 'PENDING', issued: '2026-10-05', category: 'parts', amount: 555, reason: 'Missing service dates' }],
+  } });
+  const openBilling = vi.fn();
+  const view = render(<MemoryRouter><SigmaContractReport contractId="contract-a" contractType="customer"
+    onOpenBilling={openBilling} /></MemoryRouter>);
+  dates();
+  fireEvent.click(screen.getByText('Generate report'));
+  await screen.findByText('Later credit');
+  fireEvent.click(screen.getByRole('button', { name: 'Open billing document INV-A' }));
+  expect(openBilling).toHaveBeenCalledWith('INV-A');
+  expect(screen.getByText('Recurring credits')).toBeVisible();
+  expect(screen.getByText('No verified documents issued in this range.')).toBeVisible();
+  expect(screen.getAllByText('$115.00')).toHaveLength(2);
+  expect(screen.getAllByText('$90.00')).toHaveLength(2);
+  fireEvent.click(screen.getByText('Unallocated lines (1)'));
+  expect(screen.getByText(/Missing service dates/)).toHaveTextContent('$5.55');
+  state.facility = 'facility-b'; view.rerender(panel());
+  expect(screen.queryByText('INV-A')).toBeNull();
+});
+
+test.each([undefined, { available: false }])('absent or unavailable billing never invents zero totals (%j)', async billingReconciliation => {
+  state.get.mockResolvedValue({ ...report(), billingReconciliation });
+  render(panel()); dates(); fireEvent.click(screen.getByText('Generate report'));
+  expect(await screen.findByText(/Billing history unavailable/)).toBeVisible();
+  expect(screen.queryByText('Allocated service total')).toBeNull();
+});

@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { jest } from '@jest/globals';
+import Billing from '../../models/CustomerBillingDocument.js';
 import Contract from '../../models/Contract.js';
 import { createIsolatedMongoHarness } from '../../security/_tests_/securityTestHarness.js';
 
@@ -89,7 +90,7 @@ beforeEach(async () => {
 afterEach(async () => {
   // Cleanup is confined to collections connected by the isolated harness.
   try {
-    if (harness) await Promise.all([Contract.deleteMany({}), WorkOrder?.deleteMany({}), coreMongoose.model('Asset').deleteMany({})]);
+    if (harness) await Promise.all([Billing.deleteMany({}), Contract.deleteMany({}), WorkOrder?.deleteMany({}), coreMongoose.model('Asset').deleteMany({})]);
   } finally { jest.restoreAllMocks(); }
 });
 afterAll(async () => { if (harness) await harness.stop(); });
@@ -415,4 +416,36 @@ test('successive requests carry their own JWT and selected Facility', async () =
   expect(forwarded.map(call => call.headers.Authorization)).toEqual([first.Authorization, second.Authorization]);
   expect(forwarded.map(call => call.headers['x-facility-id'])).toEqual([String(facility), String(otherFacility)]);
   expect(transport).toHaveBeenCalledTimes(2);
+});
+
+test('reads verified billing for the selected contract and facility only, without history or mutations', async () => {
+  const scope = { contractId: contract._id, facilityId: facility };
+  const fixture = (documentNumber, overrides = {}) => ({
+    ...scope, ...overrides, keys: [documentNumber],
+    documents: [{ kind: 'invoice', status: 'verified', history: [{ actor: 'private-actor' }],
+      data: { documentNumber, documentDate: '2026-02-28', notes: 'private-note', evidence: 'private-source',
+        periodStart: '2026-02-01', periodEnd: '2026-02-28',
+        lines: [{ _id: id(), category: 'recurring', amountCents: 10001 }] } }],
+  });
+  const baseline = (await report().expect(200)).body.data;
+  expect(baseline.billingReconciliation).toMatchObject({ available: true, issued: null, allocated: null });
+  await Billing.collection.insertMany([fixture('A'), fixture('wrong-site', { facilityId: otherFacility }),
+    fixture('wrong-contract', { contractId: id() })]);
+  const before = await Billing.collection.findOne(scope);
+  const { body: { data } } = await report().expect(200);
+  expect(data.billingReconciliation.months).toEqual([expect.objectContaining({
+    month: '2026-02', documents: ['A'], totals: expect.objectContaining({ net: 10001 }),
+  })]);
+  expect(JSON.stringify(data.billingReconciliation)).not.toMatch(/private-|wrong-/);
+  expect(await Billing.collection.findOne(scope)).toEqual(before);
+  expect(data.operatingEstimate).toEqual(baseline.operatingEstimate);
+  expect(data.contractValue).toEqual(baseline.contractValue);
+});
+
+test('billing failure leaves the rest of the report available and does not reveal internal errors', async () => {
+  jest.spyOn(Billing, 'find').mockImplementation(() => { throw new Error('private-database-error'); });
+  const { body } = await report().expect(200);
+  expect(body.data.billingReconciliation).toEqual({ available: false });
+  expect(body.data.reconciliation).toBeDefined();
+  expect(JSON.stringify(body)).not.toContain('private-database-error');
 });
