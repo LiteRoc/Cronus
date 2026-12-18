@@ -1,15 +1,16 @@
 # Current Context
 
-## December 17, 2026 - Customer billing history closed
+## December 18, 2026 - Phase 5B.2a closed
 
-Phase 5B.1 is deployed at `af98a98`. Two verified invoices confirmed
-recurring and additional totals, draft exclusion and retained edit history.
-See the [deployment and validation record](../engineering-journal/2026-12-17-Customer-Billing-History.md).
+Verified billing by issue date and service month is deployed at edcf6e4.
+Live dashboard, CSV and both invoice links passed validation.
+See the [release record](../engineering-journal/2026-12-18-Customer-Billing-Reconciliation.md)
+and [billing history baseline](../engineering-journal/2026-12-17-Customer-Billing-History.md).
 
-Next is [Phase 5B.2 design review](../design/Phase-5B2-Customer-Billing-Reconciliation.md).
-The current panel filters by issue date. For each full month, the pilot sums approved annual equipment prices,
-divides by 12 and rounds once to cents. Service-month comparison remains in design. The existing
-operating estimate is independent of invoices.
+Next is [Phase 5B.2b](../design/Phase-5B2-Customer-Billing-Reconciliation.md).
+Reconstruct expected recurring charges from approved equipment prices and
+billing dates. Count opening inventory once. Keep unresolved comparisons
+unavailable and the existing operating estimate separate.
 
 ## December 17, 2026 — Phase 5A reconciliation dashboard (historical)
 

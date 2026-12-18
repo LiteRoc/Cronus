@@ -1,6 +1,9 @@
 # Open Threads
 
-## December 17, 2026 - Phase 5B.2 design review
+## December 18, 2026 - Phase 5B.2b expected billing
+
+- Reconstruct opening inventory once and trace each approved price change to an item and effective period. Resolve duplicate identities and missing customer cutoffs before publishing variance.
+- Reconcile vendor removals and renewals separately against dated agreements and invoices. Estimated expenses remain provisional.
 
 - Phase 5B.1 closed. Credit, replacement and void behavior has synthetic coverage only. Review live evidence when genuine corrections arise. Consider readable actor names and local timestamps while retaining stored audit identities and UTC.
 - [Reconciliation proposal](../design/Phase-5B2-Customer-Billing-Reconciliation.md) uses approved equipment-based pricing for the pilot. Aggregate annual prices before monthly rounding. Management selects first included and excluded months individually. Bill at month end for that month. For retirement or replacement under the negotiated drop provision, check vendor confirmation against the actual removal date. Partial periods stay in review. Late credits follow the original service month and the memo issue month in their respective views. Keep duplicate baseline concerns open. Invoice history alone cannot establish contractual entitlement.

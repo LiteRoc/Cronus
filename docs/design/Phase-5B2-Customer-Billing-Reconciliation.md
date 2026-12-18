@@ -1,7 +1,7 @@
 # Phase 5B.2 - Customer billing reconciliation
 
 Design proposal for review, December 17, 2026. The six billing rules below are approved for the pilot.
-Implementation remains pending. [Billing history baseline](../engineering-journal/2026-12-17-Customer-Billing-History.md)
+Phase 5B.2a deployed December 18, 2026. [Billing history baseline](../engineering-journal/2026-12-17-Customer-Billing-History.md)
 
 ## What a reviewer should learn
 
@@ -192,7 +192,7 @@ The 365-day operating estimate stays separate. Verified invoices corroborate
 actual charges only. Require a documented item-level reconstruction before
 publishing a contractual total. Show a supported subtotal and exceptions
 when incomplete. The source mapping and evidence of invoice completeness
-remain open. No new persistent store or workflow is approved.
+remain open. Phase 5B.2b.1 covers the contract-owned model and calculation only.
 
 ### Actual billing and attribution
 
@@ -296,3 +296,25 @@ Rollback removes the optional report section without changing stored billing.
 6. **Approved - equipment replacements (Option A).** Remove the outgoing
    equipment from billing. Start recurring CAM billing for the replacement
    when its manufacturer warranty ends, subject to partial-period review.
+
+## December 18, 2026 - Equipment billing ownership (Option C)
+
+The customer contract owns equipment billing history. Authorized staff manage
+prices and billing decisions in the contract's Equipment Billing tab. The asset
+page will offer authorized users a read-only view of the same history and a
+link to the contract. Keep pricing out of technician warranty notices. Never
+copy customer prices into asset records.
+
+1. 5B.2b.1 introduces the contract-service pricing history model and a pure
+   monthly calculator with synthetic tests. Keep revisions and their approval
+   evidence. Require explicit schedule completeness for each month. Distinguish
+   an approved zero or exclusion from missing information. Never import a
+   default zero delta as a price. Do not alter the contract value engine.
+2. 5B.2b.2 adds management and read-only views with facility and role checks.
+   Proposed display states include pending, billable, excluded, under warranty,
+   ended and needs review. A display state alone cannot establish a price.
+3. 5B.2b.3 reconstructs a pilot schedule under separate approval. Reconcile
+   equipment identities and opening prices before confirming completeness.
+4. 5B.2c presents comparisons in the report and CSV. An aggregate recurring
+   invoice supports a monthly comparison. Identifying a specific omitted
+   asset requires itemized evidence. Warranty alerts follow separately.
