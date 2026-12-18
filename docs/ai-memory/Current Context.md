@@ -1,5 +1,12 @@
 # Current Context
 
+## December 18, 2026 - Phase 5B.2b.1 reviewed
+
+Contract Detail now uses tabs and a contract-owned equipment billing schedule.
+The shared header applies across the signed-in workspace. Offline review and
+targeted tests passed. Ubuntu deployment and live validation remain pending.
+See the [equipment billing release record](../engineering-journal/2026-12-18-Equipment-Billing.md).
+
 ## December 18, 2026 - Phase 5B.2a closed
 
 Verified billing by issue date and service month is deployed at edcf6e4.
@@ -7,10 +14,7 @@ Live dashboard, CSV and both invoice links passed validation.
 See the [release record](../engineering-journal/2026-12-18-Customer-Billing-Reconciliation.md)
 and [billing history baseline](../engineering-journal/2026-12-17-Customer-Billing-History.md).
 
-Next is [Phase 5B.2b](../design/Phase-5B2-Customer-Billing-Reconciliation.md).
-Reconstruct expected recurring charges from approved equipment prices and
-billing dates. Count opening inventory once. Keep unresolved comparisons
-unavailable and the existing operating estimate separate.
+See the [billing design](../design/Phase-5B2-Customer-Billing-Reconciliation.md) for the comparison rules.
 
 ## December 17, 2026 — Phase 5A reconciliation dashboard (historical)
 

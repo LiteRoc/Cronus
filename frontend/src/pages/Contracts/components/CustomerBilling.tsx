@@ -28,19 +28,22 @@ function summarize(rows: Selection[]) {
 }
 
 export type BillingHistoryHandle = { openDocument: (number: string) => void };
-type HistoryProps = { contractId: string; historyRef?: React.Ref<BillingHistoryHandle> };
+type HistoryProps = { contractId: string; historyRef?: React.Ref<BillingHistoryHandle>; visible?: boolean };
 
-export default function CustomerBilling({ contractId, status, historyRef }: HistoryProps & { status: string }) {
+export default function CustomerBilling({ contractId, status, historyRef, visible }: HistoryProps & { status: string }) {
   const { user } = useUser() ?? {};
   const { selectedFacilityId } = useFacility();
   if (user?.role !== 'admin' || !selectedFacilityId ||
     !['active', 'expired', 'terminated', 'superseded'].includes(status)) return null;
   return <History key={[contractId, selectedFacilityId, user._id].join('/')}
-    historyRef={historyRef} contractId={contractId} facilityId={selectedFacilityId} />;
+    historyRef={historyRef} visible={visible} contractId={contractId} facilityId={selectedFacilityId} />;
 }
 
-function History({ contractId, facilityId, historyRef }: HistoryProps & { facilityId: string }) {
+function History({ contractId, facilityId, historyRef, visible }: HistoryProps & { facilityId: string }) {
   const panel = React.useRef<HTMLDetailsElement>(null);
+  React.useEffect(() => {
+    if (visible && panel.current) panel.current.open = true;
+  }, [visible]);
   const [target, setTarget] = React.useState<string>();
   const [groups, setGroups] = React.useState<BillingGroup[]>();
   const [busy, setBusy] = React.useState(false);

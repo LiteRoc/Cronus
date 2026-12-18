@@ -8,7 +8,7 @@ const key = value => String(value?._id ?? value ?? '').toLowerCase();
 
 // Use exactly the same signed changes and exclusive cutoff as the report.
 // A near match is a reason to inspect source documents, never a correction.
-function checkRate(contract, start, end) {
+export function checkRate(contract, start, end) {
   if (end <= start) return null;
   const cutoff = new Date(+end - 1);
   const rate = calculateAnnualValueAsOf(contract, cutoff);

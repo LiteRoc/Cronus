@@ -1,5 +1,8 @@
 // src/pages/Contracts/Contracts/ContractDetailPage.tsx
 
+import { useUser } from '@/context/UserContext';
+import { useFacility } from '@/context/FacilityContext';
+import EquipmentBilling from '../components/EquipmentBilling';
 import React from "react";
 import CustomerBilling, { type BillingHistoryHandle } from '../components/CustomerBilling';
 import SigmaContractReport from '../components/SigmaContractReport';
@@ -37,12 +40,44 @@ function agreementStatus(link: any) {
 }
 
 export default function ContractDetailPage() {
+  const { selectedFacilityId } = useFacility();
+  const { user } = useUser();
+  const { id } = useParams();
+  return <ContractWorkspace key={[id, selectedFacilityId, user?._id, user?.role].join('/')} />;
+}
+
+function ContractWorkspace() {
+  const { selectedFacilityId } = useFacility();
+  const { user } = useUser();
+  const [tab,setTab] = React.useState('Overview');
+  const more = React.useRef<HTMLDetailsElement>(null);
+  const [expanded,setExpanded] = React.useState(false);
+  const [requestedMonth,setMonth] = React.useState('');
+  const [focusId,setFocusId] = React.useState<string>();
+  const clearFocus = React.useCallback(() => setFocusId(undefined), []);
+  const [search,setSearch] = React.useState('');
+  const [targetInvoice,setTargetInvoice] = React.useState('');
+  function navigateSection(label: string) {
+    if (more.current) more.current.open = false;
+    setFocusId(undefined);
+    setTab(label);
+  }
+  function openInvoice(number: string) {
+    navigateSection('Customer invoices');
+    setTargetInvoice(number);
+  }
+  React.useEffect(() => {
+    if (tab === 'Customer invoices' && targetInvoice) {
+      billingHistory.current?.openDocument(targetInvoice);
+      setTargetInvoice('');
+    }
+  }, [tab, targetInvoice]);
   const billingHistory = React.useRef<BillingHistoryHandle>(null);
   const { id: contractId } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const { assets: facilityAssets } = useFacilityAssetsForSelect();
-  const { overview, isLoading, isError, mutate } = useContractOverview(contractId);
+  const { overview, isLoading, isError, mutate } = useContractOverview(contractId, selectedFacilityId || undefined);
 
   const [asOf, setAsOf] = React.useState<string>(new Date().toISOString().slice(0, 10));
   const { value, isLoading: valueLoading, isError: valueError } = useContractValue(contractId || "", asOf);
@@ -99,7 +134,7 @@ export default function ContractDetailPage() {
     isLoading: isLifecycleLoading,
     error: lifecycleError,
   } = useSWR(
-    contractId ? ["contract-lifecycle-intelligence", contractId] : null,
+    contractId ? ["contract-lifecycle-intelligence", contractId, selectedFacilityId] : null,
     ([, id]) => getContractLifecycleIntelligence(id)
   );
 
@@ -247,6 +282,18 @@ export default function ContractDetailPage() {
   if (isError || !overview) return <ErrorMessage message="Contract not found." />;
 
   const { contract, workOrders, pmSummary, parts, assets } = overview;
+  const reportAllowed = user?.role === 'admin' && contract.type === 'customer' && contract._id === contractId;
+  const billingAllowed = reportAllowed && !!selectedFacilityId &&
+    ['active','expired','terminated','superseded'].includes(contract.status);
+  const sections = ['Overview','Equipment','Amendments','Vendor agreements',
+    ...(billingAllowed ? ['Equipment billing','Customer invoices'] : []),
+    ...(reportAllowed ? ['Reconciliation'] : []), 'Financials','History'];
+  const section = sections.includes(tab) ? tab : 'Overview';
+  const now = new Date();
+  const previous = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,1)).toISOString().slice(0,7);
+  const last = new Date(contract.endDate);
+  const lastMonth = Number.isFinite(+last) ? new Date(+last - 1).toISOString().slice(0,7) : previous;
+  const month = requestedMonth || [calendarDay(contract.startDate).slice(0,7), previous, lastMonth].sort()[1];
   const vendorLinks = contract.vendorLinks ?? [];
   //console.log("Current Contract Amendments:", contract.contractNumber, contract.amendments);
   const financiallyLive = ["approved", "active", "expired", "terminated", "superseded"].includes(contract.status);
@@ -524,70 +571,46 @@ export default function ContractDetailPage() {
   }
 
   return (
-    <div className="p-6 space-y-8">
-      {/* -------------------- Header -------------------- */}
-      <h1 className="text-2xl font-semibold">{contract.name}</h1>
-      <p className="text-gray-500">{contract.type}</p>
-      {contract.type === 'customer' && contract._id === contractId &&
-        <CustomerBilling historyRef={billingHistory} contractId={contractId} status={contract.status} />}
-      <SigmaContractReport onOpenBilling={number => billingHistory.current?.openDocument(number)}
-        contractId={contractId || ''} contractType={contract.type}
-        active={contract.status === 'active'} onLinked={() => {
-          void mutate();
-          void refreshCache(key => Array.isArray(key) && key[0] === 'contract-profitability' && key[1] === contractId);
-        }} />
-
-      {valueError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          Unable to calculate contract value for the selected date.
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        <button
-          onClick={() => setAmendmentOpen(true)}
-          className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
-        >
-          Add Amendment
-        </button>
-
-        <AddAmendmentModal
-          open={amendmentOpen}
-          onClose={() => setAmendmentOpen(false)}
-          assets={facilityAssets}
-          defaultDate={new Date().toISOString().slice(0, 10)}
-          onSubmit={async (payload) => {
-            const draftRes = await createDraftAmendment(contractId, payload);
-            console.log("Draft amendment created:", draftRes);
-            await mutate();
-            showSuccess("Draft amendment created");
-          }}
-        />
+    <div className="space-y-5 text-slate-900 [color-scheme:light]">
+      <div className="space-y-1">
+        <p className="text-sm text-slate-600">{contract.contractNumber} · {contract.type} contract · <span className="capitalize">{contract.status}</span></p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{contract.name}</h1>
+        <p className="text-sm text-slate-600">{calendarDay(contract.startDate)} – {calendarDay(contract.endDate)}</p>
       </div>
-
-      <ContractValuePanel asOf={asOf} setAsOf={setAsOf} value={value} loading={valueLoading} />
-
-      <div className="mt-6 space-y-6">
-        <ContractValueChart rows={value?.fullTimeline || []} />
-        <ContractTimelineTable 
-          title="Applied events (as-of)" 
-          rows={value?.appliedEventsAsOf || []}
-          onRowClick={openEvent}
-          />
-        <ContractTimelineTable 
-          title="Full timeline" 
-          rows={value?.fullTimeline || []}
-          onRowClick={openEvent}
-          />
-
-        <TimelineEventDetailsModal
-          event={selectedEvent}
-          open={eventModalOpen}
-          onClose={closeEvent}
-        />
+      <nav aria-label="Contract sections" className="relative flex gap-3 2xl:gap-5 items-center border-b border-slate-200">
+        {sections.map((label,i) => <button key={label} aria-current={section === label ? 'page' : undefined}
+          className={(i >= 5 ? 'hidden xl:block ' : i >= 2 ? 'hidden md:block ' : '') +
+            'shrink-0 whitespace-nowrap px-0 py-3 bg-transparent rounded-none border-0 border-b-2 text-sm font-semibold ' +
+            (section === label ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-blue-700')}
+          onClick={() => navigateSection(label)}>{label}</button>)}
+        <details ref={more} className="ml-auto xl:hidden" onToggle={e => setExpanded(e.currentTarget.open)} onKeyDown={e => {
+          if (e.key === 'Escape') e.currentTarget.open = false;
+        }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
+          <summary className="cursor-pointer text-sm text-blue-700 font-semibold">More</summary>
+          <div className="absolute top-full right-0 z-20 rounded-lg border bg-white shadow-lg p-2">
+            {expanded && sections.slice(2).map((label,i) => <button key={label} aria-current={section === label ? 'page' : undefined}
+              className={'block w-full bg-white px-4 py-2 text-left text-sm hover:bg-slate-100 '+(i<3?'md:hidden ':'')+(section===label?'font-bold text-blue-700':'')}
+              onClick={() => navigateSection(label)}>{label}</button>)}
+          </div>
+        </details>
+      </nav>
+      {billingAllowed && selectedFacilityId && <EquipmentBilling contractId={contractId} facilityId={selectedFacilityId}
+        section={section} month={month} setMonth={setMonth} navigate={navigateSection} invoice={openInvoice}
+        focusId={focusId} clearFocus={clearFocus}/>}
+      <div hidden={section !== 'Customer invoices'}>
+        {billingAllowed && <CustomerBilling visible={section === 'Customer invoices'} historyRef={billingHistory}
+          contractId={contractId} status={contract.status} />}
       </div>
-
-      {/* -------------------- KPI Cards -------------------- */}
+      <div hidden={section !== 'Reconciliation'}>
+        {reportAllowed && <SigmaContractReport onOpenBilling={openInvoice}
+          contractId={contractId} contractType={contract.type}
+          active={contract.status === 'active'} onLinked={() => {
+            void mutate();
+            void refreshCache(key => Array.isArray(key) && key[0] === 'contract-profitability' && key[1] === contractId);
+          }} />}
+      </div>
+      <div hidden={section !== "Overview"} className="space-y-5">
+      <details open={!billingAllowed}><summary className="cursor-pointer font-semibold py-2">Service activity and work orders</summary>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         <FormCard title="PM Compliance">
           <p className="text-3xl font-bold text-blue-600">
@@ -609,7 +632,124 @@ export default function ContractDetailPage() {
           <p className="text-3xl font-bold text-blue-600">{parts.totalUsed}</p>
         </FormCard>
       </div>
+      {/* -------------------- Work Orders -------------------- */}
+      <FormCard title="Recent Work Orders">
+        {overview.workOrdersList?.length ? (
+          <ul className="text-sm space-y-2">
+            {overview.workOrdersList.slice(0, 10).map((wo: any) => {
+              const statusRaw = wo.status ?? "Open";
+              const statusGroup = statusRaw === "Completed" ? "Completed" : "Open";
+              const statusClasses =
+                statusGroup === "Completed"
+                  ? "bg-green-100 text-green-800"
+                  : "bg-blue-100 text-blue-800";
+              const assetLabel = wo.assetId ? assetLabelById.get(wo.assetId) ?? "Asset" : "Asset";
 
+              return (
+                <li
+                  key={wo._id}
+                  className="border-b pb-2 flex flex-wrap items-center justify-between gap-2 text-gray-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/workorders/edit/${wo._id}`)}
+                      className="font-medium text-blue-700 hover:underline"
+                      title="Open work order"
+                    >
+                      WO #{wo.workOrderNumber ?? "—"}
+                    </button>
+                    <span className="text-gray-500">{wo.type ?? "—"}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-gray-500">
+                    {wo.assetId && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/assets/edit/${wo.assetId}`)}
+                        className="text-blue-700 hover:underline"
+                        title="Open asset"
+                      >
+                        {assetLabel}
+                      </button>
+                    )}
+                    <span className="text-gray-400">•</span>
+                    <span>{new Date(wo.createdAt).toLocaleDateString()}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-0.5 rounded text-xs ${statusClasses}`}>
+                      {statusGroup}
+                    </span>
+                    <span className="text-xs text-gray-500 capitalize">{statusRaw}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-gray-500 italic">No recent work orders.</p>
+        )}
+      </FormCard>
+
+      {/* -------------------- Parts Summary -------------------- */}
+      <FormCard title="Parts Summary">
+        <p>Total parts used: {parts.totalUsed}</p>
+        <p>Internal parts cost: {fmtMoney(parts.totalPartCost)}</p>
+      </FormCard>
+
+      {/* -------------------- PM Summary -------------------- */}
+      <FormCard title="PM Summary">
+        <p>Total PMs this year: {pmSummary.dueThisYear}</p>
+        <p>Completed: {pmSummary.completedThisYear}</p>
+        <p>Overdue: {pmSummary.overdue}</p>
+      </FormCard>
+      </details>
+      </div>
+      <div hidden={section !== "Equipment"} className="space-y-5">
+      <FormCard title="Covered Assets">
+        <input type="search" aria-label="Search covered equipment" placeholder="Model, tag or serial" value={search}
+          onChange={e => setSearch(e.target.value)} className="mb-3 rounded border px-3 py-2 text-sm"/>
+        {!assets.length && <p>No assets linked to this contract.</p>}
+        <ul className="divide-y text-sm">
+          {assets.filter(a => [a.ctrlNumber, a.manufacturer, a.model, a.serialNumber].join(' ').toLowerCase()
+            .includes(search.trim().toLowerCase())).map(a => <li key={a._id} className="flex flex-wrap gap-3 py-3">
+              <b>{a.manufacturer} {a.model}</b><span>{a.ctrlNumber} · SN {a.serialNumber || 'N/A'}</span>
+              {billingAllowed && <button className="ml-auto text-blue-700" onClick={() => {
+                setFocusId(a._id); setTab('Equipment billing');
+              }}>Review billing →</button>}
+            </li>)}
+        </ul>
+      </FormCard>
+      <ContractLifecycleIntelligenceCard
+        lifecycle={lifecycle}
+        isLoading={isLifecycleLoading}
+        error={lifecycleError}
+      />
+
+      </div>
+      <div hidden={section !== "Amendments"} className="space-y-5">
+      <div className="flex justify-end">
+        <button
+          onClick={() => setAmendmentOpen(true)}
+          className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+        >
+          Add Amendment
+        </button>
+
+        <AddAmendmentModal
+          open={amendmentOpen}
+          onClose={() => setAmendmentOpen(false)}
+          assets={facilityAssets}
+          defaultDate={new Date().toISOString().slice(0, 10)}
+          onSubmit={async (payload) => {
+            const draftRes = await createDraftAmendment(contractId, payload);
+            console.log("Draft amendment created:", draftRes);
+            await mutate();
+            showSuccess("Draft amendment created");
+          }}
+        />
+      </div>
       {/* -------------------- Amendemnts ------------------------------ */}
       <FormCard title="Amendments">
         {(contract.amendments?.length ?? 0) === 0 ? (
@@ -737,7 +877,8 @@ export default function ContractDetailPage() {
           </div>
         )}
       </FormCard>
-
+      </div>
+      <div hidden={section !== "Vendor agreements"} className="space-y-5">
       {/* -------------------- Vendor Links -------------------- */}
       <FormCard title="Vendor agreements">
         <div className="flex justify-end mb-4">
@@ -811,45 +952,18 @@ export default function ContractDetailPage() {
           </div>
         )}
       </FormCard>
-
-      <PreviewModal
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        data={previewData}
-        loading={previewLoading}
-        error={previewError}
-      />
-
       {contract.coverage?.vendorResponsibility.overlaps.some(item=>item.status==='requires_review')&&<p role="alert" className="text-amber-800">Overlapping vendor responsibilities require review; exclusivity is not configured.</p>}
-      <VendorLinkModal
-        vendorError={vendorError} coverage={overview?.contract.coveredAssets ?? []}
-        open={vendorModalOpen}
-        onClose={() => setVendorModalOpen(false)}
-        mode={vendorModalMode}
-        form={vendorForm}
-        setForm={setVendorForm}
-        vendors={vendors ?? []}
-        assets={[...(facilityAssets ?? []), ...(assets ?? [])]}
-        onSubmit={handleVendorSubmit}
-      />
+      </div>
+      <div hidden={section !== "Financials"} className="space-y-5">
+      {valueError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Unable to calculate contract value for the selected date.
+        </div>
+      )}
 
-      <VendorKpiModal
-        open={vendorKpiOpen}
-        onClose={() => setVendorKpiOpen(false)}
-        link={selectedVendorLink}
-        loading={vendorKpiLoading}
-        error={vendorKpiError}
-        data={vendorKpiData}
-      />
+      <ContractValuePanel asOf={asOf} setAsOf={setAsOf} value={value} loading={valueLoading} />
 
       <ContractProfitabilityPanel contractId={contractId} contractType={contract.type} financiallyLive={financiallyLive} asOf={asOf} />
-
-      <ContractLifecycleIntelligenceCard
-        lifecycle={lifecycle}
-        isLoading={isLifecycleLoading}
-        error={lifecycleError}
-      />
-        
       <FormCard title="Top Cost Assets (YTD)">
         {!value ? (
           <p className="text-gray-500 italic">Loading contract value…</p>
@@ -900,94 +1014,57 @@ export default function ContractDetailPage() {
           })()
         )}
       </FormCard>
+      </div>
+      <div hidden={section !== "History"} className="space-y-5">
+      <div className="mt-6 space-y-6">
+        <ContractValueChart rows={value?.fullTimeline || []} />
+        <ContractTimelineTable
+          title="Applied events (as-of)"
+          rows={value?.appliedEventsAsOf || []}
+          onRowClick={openEvent}
+          />
+        <ContractTimelineTable
+          title="Full timeline"
+          rows={value?.fullTimeline || []}
+          onRowClick={openEvent}
+          />
 
-      {/* -------------------- Covered Assets -------------------- */}
-      <FormCard title="Covered Assets">
-        {assets.length === 0 ? (
-          <p className="text-gray-500 italic">No assets linked to this contract.</p>
-        ) : (
-          <ul className="list-disc pl-6 text-sm space-y-1">
-            {assets.map((a: any) => (
-              <li key={a._id}>
-                {a.manufacturer} {a.model} — SN: {a.serialNumber || "N/A"}
-              </li>
-            ))}
-          </ul>
-        )}
-      </FormCard>
+        <TimelineEventDetailsModal
+          event={selectedEvent}
+          open={eventModalOpen}
+          onClose={closeEvent}
+        />
+      </div>
+      </div>
+      <PreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        data={previewData}
+        loading={previewLoading}
+        error={previewError}
+      />
 
-      {/* -------------------- Work Orders -------------------- */}
-      <FormCard title="Recent Work Orders">
-        {overview.workOrdersList?.length ? (
-          <ul className="text-sm space-y-2">
-            {overview.workOrdersList.slice(0, 10).map((wo: any) => {
-              const statusRaw = wo.status ?? "Open";
-              const statusGroup = statusRaw === "Completed" ? "Completed" : "Open";
-              const statusClasses =
-                statusGroup === "Completed"
-                  ? "bg-green-100 text-green-800"
-                  : "bg-blue-100 text-blue-800";
-              const assetLabel = wo.assetId ? assetLabelById.get(wo.assetId) ?? "Asset" : "Asset";
+      <VendorLinkModal
+        vendorError={vendorError} coverage={overview?.contract.coveredAssets ?? []}
+        open={vendorModalOpen}
+        onClose={() => setVendorModalOpen(false)}
+        mode={vendorModalMode}
+        form={vendorForm}
+        setForm={setVendorForm}
+        vendors={vendors ?? []}
+        assets={[...(facilityAssets ?? []), ...(assets ?? [])]}
+        onSubmit={handleVendorSubmit}
+      />
 
-              return (
-                <li
-                  key={wo._id}
-                  className="border-b pb-2 flex flex-wrap items-center justify-between gap-2 text-gray-700"
-                >
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/workorders/edit/${wo._id}`)}
-                      className="font-medium text-blue-700 hover:underline"
-                      title="Open work order"
-                    >
-                      WO #{wo.workOrderNumber ?? "—"}
-                    </button>
-                    <span className="text-gray-500">{wo.type ?? "—"}</span>
-                  </div>
+      <VendorKpiModal
+        open={vendorKpiOpen}
+        onClose={() => setVendorKpiOpen(false)}
+        link={selectedVendorLink}
+        loading={vendorKpiLoading}
+        error={vendorKpiError}
+        data={vendorKpiData}
+      />
 
-                  <div className="flex items-center gap-2 text-gray-500">
-                    {wo.assetId && (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/assets/edit/${wo.assetId}`)}
-                        className="text-blue-700 hover:underline"
-                        title="Open asset"
-                      >
-                        {assetLabel}
-                      </button>
-                    )}
-                    <span className="text-gray-400">•</span>
-                    <span>{new Date(wo.createdAt).toLocaleDateString()}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded text-xs ${statusClasses}`}>
-                      {statusGroup}
-                    </span>
-                    <span className="text-xs text-gray-500 capitalize">{statusRaw}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-gray-500 italic">No recent work orders.</p>
-        )}
-      </FormCard>
-
-      {/* -------------------- Parts Summary -------------------- */}
-      <FormCard title="Parts Summary">
-        <p>Total parts used: {parts.totalUsed}</p>
-        <p>Internal parts cost: {fmtMoney(parts.totalPartCost)}</p>
-      </FormCard>
-
-      {/* -------------------- PM Summary -------------------- */}
-      <FormCard title="PM Summary">
-        <p>Total PMs this year: {pmSummary.dueThisYear}</p>
-        <p>Completed: {pmSummary.completedThisYear}</p>
-        <p>Overdue: {pmSummary.overdue}</p>
-      </FormCard>
     </div>
   );
 }

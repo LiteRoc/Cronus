@@ -1,6 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { test, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+vi.mock('@/context/UserContext', () => ({ useUser: () => ({ user: { role: 'admin' } }) }));
+vi.mock('@/context/FacilityContext', () => ({ useFacility: () => ({ selectedFacilityId: 'F' }) }));
+vi.mock('../components/EquipmentBilling', () => ({ default: () => null }));
 const state = vi.hoisted(() => ({
   overview: null as any,
   mutate: vi.fn(),
@@ -134,8 +137,25 @@ beforeEach(() => {
   state.patch.mockResolvedValue({});
   state.assets.mockResolvedValue({});
 });
+test('customer workspace opens on Overview and all nine sections are reachable', () => {
+  renderPage();
+  expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current','page');
+  for (const name of ['Equipment','Amendments','Vendor agreements','Equipment billing',
+    'Customer invoices','Reconciliation','Financials','History','Overview']) {
+    const tab = screen.getByRole('button', { name });
+    fireEvent.click(tab);
+    expect(tab).toHaveAttribute('aria-current','page');
+  }
+});
+test('vendor contracts omit customer billing controls', () => {
+  state.overview.contract.type = 'vendor';
+  renderPage();
+  expect(screen.queryByRole('button',{ name:'Equipment billing' })).toBeNull();
+  expect(screen.queryByRole('button',{ name:'Customer invoices' })).toBeNull();
+});
 test('Contract detail vendor modal does not offer unrelated Facility Asset', () => {
   renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor agreements' }));
   fireEvent.click(screen.getByRole('button', {
     name: 'Add Vendor Link'
   }));
@@ -151,6 +171,7 @@ test('Contract detail surfaces backend containment rejection', async () => {
     }
   });
   renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor agreements' }));
   fireEvent.click(screen.getByRole('button', {
     name: 'Add Vendor Link'
   }));
@@ -181,6 +202,7 @@ test('explicit anomaly removal precedes commercial edit; no silent discard', asy
     }
   }];
   renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor agreements' }));
   expect(screen.getByText('Out-of-coverage assignments retained; review required.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {
     name: 'Edit'
@@ -215,6 +237,7 @@ test('amendment disposition conflict displayed without reporting success', async
     }
   });
   renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Amendments' }));
   fireEvent.click(screen.getByRole('button', {
     name: 'Apply'
   }));
@@ -230,6 +253,7 @@ test('renew starts the next UTC day and creates a separate term with the selecte
     annualCost:100, coveredAssetIds:['A']
   }];
   renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor agreements' }));
   fireEvent.click(screen.getByRole('button',{name:'Renew'}));
   expect(screen.getByText('1 of 2 contract assets selected')).toBeInTheDocument();
   expect(screen.getByRole('checkbox', {name: /Overview only.*Example M1.*S2/})).not.toBeChecked();

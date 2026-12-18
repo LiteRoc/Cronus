@@ -43,7 +43,7 @@ function calendar(period, contract, generatedAt) {
   return months;
 }
 
-export function reconcileBilling({ groups, period, contract, generatedAt }) {
+export function reconcileBilling({ groups, period, contract, generatedAt, includeComparisonFacts = false }) {
   const months = calendar(period, contract, generatedAt);
   const issued = empty(), allocated = empty(), unallocated = [];
   const inRange = date => date >= period.startDate && date <= period.endDate;
@@ -64,7 +64,17 @@ export function reconcileBilling({ groups, period, contract, generatedAt }) {
         const dates = original && serviceDates(original.line, original.data);
         const category = original?.line.category;
         const month = dates && months.get(dates[0].slice(0, 7));
+        // A credit inherits its target's classification. Unknown targets and
+        // undated recurring lines can affect any month in the comparison.
+        const relevant = !['parts', 'service', 'project', 'pass-through', 'other'].includes(category);
+        const markAffected = key => {
+          if (!includeComparisonFacts || !relevant) return;
+          for (const row of months.values()) {
+            if (!dates || (row.end >= dates[0] && row.start <= dates[1])) row[key] = true;
+          }
+        };
         if (status === 'draft') {
+          markAffected('pendingRecurring');
           if (month && !credit && recurring(category)) month.draft = true;
           continue;
         }
@@ -85,6 +95,7 @@ export function reconcileBilling({ groups, period, contract, generatedAt }) {
         else if (dates[0] !== month.start || dates[1] !== month.end) reason = 'Partial service month';
 
         if (reason) {
+          markAffected('unresolvedRecurring');
           unallocated.push({ number: data.documentNumber, issued: data.documentDate,
             category: line.category, amount, start: dates?.[0], end: dates?.[1], reason });
           if (dates) for (const row of months.values()) {
@@ -93,6 +104,8 @@ export function reconcileBilling({ groups, period, contract, generatedAt }) {
           continue;
         }
         add(month.totals, amount, category, credit);
+        if (recurring(category)) month.hasRecurring = true;
+        else if (relevant) month.unresolvedRecurring = true;
         add(allocated, amount, category, credit);
         month.documents.add(data.documentNumber);
         if (credit) month.documents.add(original.data.documentNumber);
@@ -112,7 +125,11 @@ export function reconcileBilling({ groups, period, contract, generatedAt }) {
     if (!row.boundary && row.closed && !row.charges && !row.flags.has('Unallocated lines')) {
       row.flags.add('No verified recurring charge');
     }
-    rows.push({ month: row.month, totals: row.totals.lines ? row.totals : null,
+    const facts = includeComparisonFacts ? { comparisonFacts: {
+      hasRecurring: !!row.hasRecurring, charges: row.charges, closed: row.closed, fullMonth: !row.boundary,
+      pending: !!row.pendingRecurring, unresolved: !!row.unresolvedRecurring,
+    } } : {};
+    rows.push({ ...facts, month: row.month, totals: row.totals.lines ? row.totals : null,
       documents: [...row.documents].sort(), flags: [...row.flags].sort() });
   }
   return { available: true, issued: issued.lines ? issued : null,

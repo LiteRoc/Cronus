@@ -2,6 +2,7 @@
 
 ## December 18, 2026 - Phase 5B.2b expected billing
 
+- Phase 5B.2b.1 awaits Gitea sync, Ubuntu deployment and read-only verification of navigation, month selection, invoice links and reconciliation. Keep local core-service changes intact. Do not copy demo decisions into live schedules.
 - Reconstruct opening inventory once and trace each approved price change to an item and effective period. Resolve duplicate identities and missing customer cutoffs before publishing variance.
 - Reconcile vendor removals and renewals separately against dated agreements and invoices. Estimated expenses remain provisional.
 

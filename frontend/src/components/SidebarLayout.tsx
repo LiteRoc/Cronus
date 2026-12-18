@@ -1,5 +1,5 @@
 import React from 'react';
-import cronusLogo from '../assets/branding/cronus-logo.png';
+import { FiMenu, FiX } from 'react-icons/fi';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FiLogOut } from 'react-icons/fi';
 import { logoutUser } from '../services/authAPI';
@@ -45,7 +45,7 @@ const SidebarLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const username = user?.username;
 
   const linkClasses = (path: string) =>
-    `flex items-center p-2 rounded hover:bg-gray-700 ${
+    `flex items-center gap-2 p-2 rounded text-slate-100 hover:text-white hover:bg-gray-700 ${
       location.pathname.startsWith(path) ? 'bg-gray-700 font-semibold' : ''
     }`;
 
@@ -55,48 +55,37 @@ const SidebarLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     navigate('/signin');
   };
 
+  const [open, setOpen] = React.useState(false);
+  const section = links.filter(link => location.pathname === link.to || location.pathname.startsWith(link.to + '/'))
+    .sort((a,b) => b.to.length - a.to.length)[0];
+  const facility = availableFacilities.find(f => f._id === selectedFacilityId);
+  React.useEffect(() => setOpen(false), [location.pathname]);
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar */}
-      <aside className="w-64 max-w-[75vw] shrink-0 bg-gray-800 text-white flex flex-col justify-between p-4 h-screen overflow-y-auto">
-        {/* Top section (branding + welcome + nav) */}
+    <div className="flex h-screen flex-col bg-slate-50" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+      <header className="flex shrink-0 items-center gap-3 bg-[#101e34] text-white px-4 py-3 shadow-sm">
+        <button className="lg:hidden p-1 bg-transparent text-white hover:bg-slate-700" aria-controls="main-navigation" aria-expanded={open}
+          aria-label="Toggle navigation" onClick={() => setOpen(!open)}>{open ? <FiX /> : <FiMenu />}</button>
+        <div className="flex items-center gap-2 font-bold tracking-[.12em] lg:w-52">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="3.5">
+            <path stroke="#6fe2c9" d="M20 5a10 10 0 1 0 0 14"/><path stroke="#91bfff" d="M16 9a5 5 0 1 0 0 6"/>
+          </svg>CRONUS
+        </div>
+        {section && <Link className="hidden sm:block text-sm text-slate-200 hover:underline" to={section.to}>{section.label}</Link>}
+        <div className="ml-auto flex min-w-0 items-center gap-3 text-sm">
+          {availableFacilities.length > 1 ? <select aria-label="Current Facility" id="facility"
+            className="min-w-0 max-w-[44vw] rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-white"
+            value={selectedFacilityId || ''} onChange={handleFacilityChange}>
+            <option value="" disabled>Select facility</option>
+            {availableFacilities.map(f => <option key={f._id} value={f._id}>{f.name}</option>)}
+          </select> : <span className="truncate">{facility?.name}</span>}
+          <span className="hidden md:block whitespace-nowrap border-l border-slate-600 pl-3">{username}</span>
+        </div>
+      </header>
+      <div className="relative flex min-h-0 flex-1">
+        {open && <button aria-label="Close navigation" onClick={() => setOpen(false)} className="absolute inset-0 z-30 bg-slate-950/30 lg:hidden"/>}
+        <aside id="main-navigation" className={(open ? 'flex' : 'hidden') + ' absolute inset-y-0 left-0 z-40 lg:static lg:flex w-56 max-w-[80vw] shrink-0 bg-gray-800 text-white flex-col justify-between p-3 overflow-y-auto'}>
         <div className="shrink-0">
-          <div className="mx-auto mb-4 w-full max-w-48 rounded bg-white p-2">
-            <img
-              src={cronusLogo}
-              alt="Cronus Clinical Asset Management"
-              width={1374}
-              height={1145}
-              className="block h-auto w-full"
-            />
-          </div>
-          <h1 className="text-2xl font-bold mb-1">Welcome, {username}</h1>
-
-          {(user?.role === "admin" || normalizedRole === "technician") && (
-            <p className="text-xs text-gray-400 italic mb-4">{user?.role}</p>
-          )}
-          {/* Facility switcher */}
-          {availableFacilities.length > 1 && (
-            <div className="mb-4">
-              <label htmlFor="facility" className="block text-xs text-gray-400 mb-1">
-                Current Facility:
-              </label>
-              <select
-                id="facility"
-                className="w-full p-2 rounded-md bg-gray-800 text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                value={selectedFacilityId || ""}
-                onChange={handleFacilityChange}
-              >
-                {availableFacilities.map((facility) => (
-                  <option key={facility._id} value={facility._id}>
-                    {facility.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/*<div className="text-2xl font-bold mb-6">Cronus</div>*/}
+          <p className="px-2 py-3 text-xs text-slate-300">{username} · {user?.role}</p>
           <nav className="flex flex-col space-y-2">
             {links.map(({ to, label, icon }) => (
               <Link key={to} to={to} className={linkClasses(to)}>
@@ -119,7 +108,8 @@ const SidebarLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1 h-screen overflow-y-auto p-6 bg-gray-100">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-slate-50">{children}</main>
+      </div>
     </div>
   );
 };
