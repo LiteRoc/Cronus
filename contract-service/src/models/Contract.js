@@ -210,7 +210,14 @@ const contractSchema = new Schema({
   
   // business fields
 
-  totalValue: { type: Number, required: true }, // immutable base annual value
+  totalValue: { type: Number, required: true }, // annual base, never incremented by applying amendments
+  // A single audited correction can identify the amendment already in this base.
+  openingAmendmentId: Schema.Types.ObjectId,
+  openingApproval: { type: new Schema({
+    actor: Schema.Types.ObjectId, at: Date, evidence: String, rationale: String,
+    previousBaseCents: Number, openingCents: Number, ledgerCents: Number,
+    number: String, token: String,
+  }, { _id: false }), select: false },
   coveredAssets: [{ type: Schema.Types.ObjectId }],
   amendments: { type: [amendmentSchema], default: [] },
   amendmentSeq: { type: Number, default: 0 }, // for generating amendment IDs

@@ -3,6 +3,7 @@ import { test, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 vi.mock('@/context/UserContext', () => ({ useUser: () => ({ user: { role: 'admin' } }) }));
 vi.mock('@/context/FacilityContext', () => ({ useFacility: () => ({ selectedFacilityId: 'F' }) }));
+vi.mock('../components/OpeningInventory', () => ({ default: () => <div>Opening review panel</div> }));
 vi.mock('../components/EquipmentBilling', () => ({ default: () => null }));
 const state = vi.hoisted(() => ({
   overview: null as any,
@@ -144,6 +145,7 @@ test('customer workspace opens on Overview and all nine sections are reachable',
     'Customer invoices','Reconciliation','Financials','History','Overview']) {
     const tab = screen.getByRole('button', { name });
     fireEvent.click(tab);
+    if (name === 'Amendments') expect(screen.getByText('Opening review panel')).toBeVisible();
     expect(tab).toHaveAttribute('aria-current','page');
   }
 });

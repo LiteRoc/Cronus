@@ -1,10 +1,19 @@
 # Current Context
 
+## December 20, 2026 - Phase 5B.2b.2 reviewed
+
+Phase 5B.2b.1 deployed at `0be4839`. The November pilot shows all 33
+decisions recorded. Monthly confirmation and customer credits remain separate.
+Phase 5B.2b.2 adds a facility-scoped admin review on Amendments for a
+duplicated opening balance. The offline walkthrough passed review and 119
+targeted tests passed. Deployment and live review are pending. No correction
+has been authorized. See the [release record](../engineering-journal/2026-12-20-Opening-Inventory.md).
+
 ## December 18, 2026 - Phase 5B.2b.1 reviewed
 
 Contract Detail now uses tabs and a contract-owned equipment billing schedule.
 The shared header applies across the signed-in workspace. Offline review and
-targeted tests passed. Ubuntu deployment and live validation remain pending.
+targeted tests passed. Ubuntu deployment subsequently completed at `0be4839`.
 See the [equipment billing release record](../engineering-journal/2026-12-18-Equipment-Billing.md).
 
 ## December 18, 2026 - Phase 5B.2a closed

@@ -33,6 +33,7 @@ import { getContractValue } from "../controllers/contractValueController.js";
 import { getSigmaContractReport } from '../controllers/sigmaReportController.js';
 import { customerBilling } from '../controllers/customerBillingController.js';
 import { equipmentBilling } from '../controllers/equipmentBillingController.js';
+import { openingInventory } from '../controllers/openingInventoryController.js';
 import { amendmentReviewScope } from '../controllers/amendmentReviewController.js';
 import { getContractLifecycleIntelligence } from "../controllers/contractLifecycleController.js";
 
@@ -69,6 +70,8 @@ router.get('/:id/sigma-report', authenticateToken, authorizeRoles('admin'), getS
 router.get('/:id/customer-billing', ...adminMutation, customerBilling);
 router.get('/:id/equipment-billing', ...adminMutation, equipmentBilling);
 router.post('/:id/equipment-billing', ...adminMutation, equipmentBilling);
+router.get('/:id/opening-inventory', ...adminMutation, openingInventory);
+router.post('/:id/opening-inventory', ...adminMutation, openingInventory);
 router.post('/:id/customer-billing', ...adminMutation, customerBilling);
 router.post('/:id/customer-billing/:groupId', ...adminMutation, customerBilling);
 router.get('/:id/amendment-review-scope', authenticateToken, authorizeRoles('admin'), amendmentReviewScope);

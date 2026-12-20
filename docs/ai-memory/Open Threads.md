@@ -1,8 +1,19 @@
 # Open Threads
 
+## December 20, 2026 - Phase 5B.2b.2 release checks
+
+- Verify Gitea and Ubuntu against GitHub main. Preserve the server's local
+  core-service edits. Only frontend and contract-service need a restart.
+- Review the pilot in Amendments without submitting. Check the 16 opening
+  items against signed prices and resolve the penny difference before any
+  separate approval. Stop on an unexpected amount, status or missing reference.
+- Check the November subtotal and 33 decisions again. Review the ultrasound
+  catch-up, portable identity and rate, printer and missing customer authorization
+  separately. A match to the spreadsheet alone does not establish entitlement.
+
 ## December 18, 2026 - Phase 5B.2b expected billing
 
-- Phase 5B.2b.1 awaits Gitea sync, Ubuntu deployment and read-only verification of navigation, month selection, invoice links and reconciliation. Keep local core-service changes intact. Do not copy demo decisions into live schedules.
+- Phase 5B.2b.1 Gitea sync and Ubuntu deployment completed. Keep local core-service changes intact. Do not copy demo decisions into live schedules.
 - Reconstruct opening inventory once and trace each approved price change to an item and effective period. Resolve duplicate identities and missing customer cutoffs before publishing variance.
 - Reconcile vendor removals and renewals separately against dated agreements and invoices. Estimated expenses remain provisional.
 

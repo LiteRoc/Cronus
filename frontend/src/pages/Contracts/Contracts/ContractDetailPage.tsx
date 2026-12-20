@@ -3,6 +3,7 @@
 import { useUser } from '@/context/UserContext';
 import { useFacility } from '@/context/FacilityContext';
 import EquipmentBilling from '../components/EquipmentBilling';
+import OpeningInventory from '../components/OpeningInventory';
 import React from "react";
 import CustomerBilling, { type BillingHistoryHandle } from '../components/CustomerBilling';
 import SigmaContractReport from '../components/SigmaContractReport';
@@ -50,6 +51,7 @@ function ContractWorkspace() {
   const { selectedFacilityId } = useFacility();
   const { user } = useUser();
   const [tab,setTab] = React.useState('Overview');
+  const [valuationRevision, setValuationRevision] = React.useState(0);
   const more = React.useRef<HTMLDetailsElement>(null);
   const [expanded,setExpanded] = React.useState(false);
   const [requestedMonth,setMonth] = React.useState('');
@@ -602,7 +604,7 @@ function ContractWorkspace() {
           contractId={contractId} status={contract.status} />}
       </div>
       <div hidden={section !== 'Reconciliation'}>
-        {reportAllowed && <SigmaContractReport onOpenBilling={openInvoice}
+        {reportAllowed && <SigmaContractReport key={valuationRevision} onOpenBilling={openInvoice}
           contractId={contractId} contractType={contract.type}
           active={contract.status === 'active'} onLinked={() => {
             void mutate();
@@ -729,6 +731,15 @@ function ContractWorkspace() {
 
       </div>
       <div hidden={section !== "Amendments"} className="space-y-5">
+        {section === 'Amendments' && billingAllowed && selectedFacilityId && (
+          <OpeningInventory key={contract.amendments?.map(a => a.status).join('/')} contractId={contractId}
+            facilityId={selectedFacilityId} onApproved={() => {
+              setValuationRevision(n => n + 1);
+              void mutate();
+              void refreshCache(key => Array.isArray(key) && key[1] === contractId &&
+                ['contract-profitability','contract-lifecycle-intelligence'].includes(key[0]));
+            }}/>
+        )}
       <div className="flex justify-end">
         <button
           onClick={() => setAmendmentOpen(true)}

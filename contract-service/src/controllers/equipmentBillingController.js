@@ -28,6 +28,7 @@ export async function equipmentBilling(req, res) {
       'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
       'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd').sort({ _id: 1 }).lean();
     const inventoryKey = digest([assets, contract.startDate, contract.endDate, contract.totalValue,
+      ...(contract.openingAmendmentId ? [contract.openingAmendmentId] : []),
       contract.amendments?.map(a => [a.status, a.date, a.totalDelta, a.excludeFromFinancials])]);
     const fingerprint = digest(groups);
     const token = digest([scope, month, stored?.__v, inventoryKey, fingerprint]);

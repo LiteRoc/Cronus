@@ -98,3 +98,48 @@ test('verified invoices support comparison until the evidence changes', async ()
   await Billing.updateOne({ contractId: contract }, { $set: { 'documents.0.status': 'voided' } });
   expect((await read()).body.comparison.varianceCents).toBeNull();
 });
+
+test('opening approval is scoped, atomic and preserves every schedule revision and price source', async () => {
+  const endpoint = '/contracts/' + contract + '/opening-inventory';
+  const preview = (headers = auth()) => request(app).get(endpoint).set(headers);
+  const submit = data => request(app).post(endpoint).set(auth()).send(data);
+  const change = (date, amount) => ({ _id: id(), status: 'applied', changeType: 'add',
+    date: new Date(date), amendmentNumber: date, totalDelta: amount, items: [{assetId: asset, deltaValue: amount}] });
+  const amendments = [change('2024-05-01', 25), change('2024-01-01', 100)];
+  const original = await Contract.findById(contract).lean();
+  try {
+    await Contract.collection.updateOne({_id:contract}, {$set:{amendments,totalValue:124.99}});
+    await preview(auth(other)).expect(404);
+    await preview(auth(facility,'technician')).expect(403);
+    await request(app).post(endpoint).set(auth(other)).send({}).expect(404);
+    await request(app).post(endpoint).set(auth(facility,'technician')).send({}).expect(403);
+    await save((await read()).body, decision).expect(201);
+    const before = (await read('2024-06')).body;
+    expect(before.rate.possibleDuplicate).toBe(true);
+    const history = await Schedule.findOne({contractId:contract}).lean();
+    const {review} = (await preview().expect(200)).body;
+    expect(review).toMatchObject({currentCents:24999, ledgerCents:12500, difference:-1, blocked:''});
+    const proof = {token:review.token, confirmed:true, rationale:'Documented import discrepancy', evidence:'Signed inventory'};
+    await submit({...proof, evidence:' '}).expect(400);
+    await submit({...proof, totalValue:90}).expect(400);
+    await submit({...proof, confirmed:false}).expect(400);
+    await submit({...proof, token:'old'}).expect(409);
+    expect((await Contract.findById(contract).lean()).totalValue).toBe(124.99);
+    const results = await Promise.all([submit(proof),submit(proof)]);
+    expect(results.map(r=>r.status).sort()).toEqual([201,409]);
+    const after = (await read('2024-06')).body;
+    expect(after.rate).toMatchObject({base:100, applied:25, annual:125, possibleDuplicate:false});
+    expect((await read()).body.rate.annual).toBe(100);
+    expect(after.assets).toEqual(before.assets);
+    expect(after.items).toEqual(before.items);
+    expect(await Schedule.findOne({contractId:contract}).lean()).toEqual(history);
+    expect(after.confirmed).toBe(false);
+    await save(before, decision).expect(409);
+    expect((await preview()).body.approval).toMatchObject({actor:String(actor),evidence:proof.evidence,previousBaseCents:12499});
+    const saved = await Contract.findById(contract).lean();
+    expect(saved.openingApproval).toBeUndefined();
+    expect(saved.amendments).toEqual(amendments);
+  } finally {
+    await Contract.collection.replaceOne({_id:contract},original);
+  }
+});

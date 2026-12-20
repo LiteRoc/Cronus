@@ -29,7 +29,8 @@ function amendmentIdentity(amendment, index) {
 
 /**
  * Contract value model:
- * - contract.totalValue is the immutable annual baseline established at creation.
+ * - contract.totalValue is the annual baseline. Only an explicit opening
+ *   inventory approval can correct a duplicated legacy baseline.
  * - only applied, financially included amendments change realized annual value.
  * - totalDelta/deltaValue are signed amounts and are added exactly once; changeType
  *   controls coverage behavior and never changes the financial sign.
@@ -39,6 +40,10 @@ export function buildAppliedTimeline(contract) {
   const applied = (contract.amendments ?? [])
     .map((amendment, index) => ({ amendment, index }))
     .filter(({ amendment }) => amendment?.status === "applied" && !amendment.excludeFromFinancials)
+    // Retain the applied inventory and its equipment references. Only the
+    // approved opening event is already represented by the annual base.
+    .filter(({ amendment }) => !contract.openingAmendmentId ||
+      String(amendment._id) !== String(contract.openingAmendmentId))
     .sort((left, right) => {
       const dateOrder = validDate(left.amendment.date, "amendment date") -
         validDate(right.amendment.date, "amendment date");

@@ -310,9 +310,12 @@ copy customer prices into asset records.
    evidence. Require explicit schedule completeness for each month. Distinguish
    an approved zero or exclusion from missing information. Never import a
    default zero delta as a price. Do not alter the contract value engine.
-2. 5B.2b.2 adds management and read-only views with facility and role checks.
-   Proposed display states include pending, billable, excluded, under warranty,
-   ended and needs review. A display state alone cannot establish a price.
+2. 5B.2b.2 resolves duplicated opening inventory through a separate administrator
+   review. Equipment management shipped in 5B.2b.1. The approved exception to
+   the original valuation design applies only after a documented correction.
+   The signed opening addition becomes the base and is omitted from subsequent
+   financial additions. Its equipment and amendment history remain available.
+   See [approval conditions and consequences](../engineering-journal/2026-12-20-Opening-Inventory.md).
 3. 5B.2b.3 reconstructs a pilot schedule under separate approval. Reconcile
    equipment identities and opening prices before confirming completeness.
 4. 5B.2c presents comparisons in the report and CSV. An aggregate recurring
