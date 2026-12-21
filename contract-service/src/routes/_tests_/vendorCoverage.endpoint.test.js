@@ -696,3 +696,131 @@ test('only an admin can correct the vendor end date and retain assigned assets',
   expect(updated.endDate.toISOString()).toBe('2027-03-20T00:00:00.000Z');
   expect(updated.coveredAssetIds.map(String)).toEqual([String(a)]);
 });
+
+describe('read-only vendor change preview', () => {
+  const draft = { effectiveDate: '2026-07-01', annualCost: 3650, reason: 'Scope change', evidence: 'Sample amendment' };
+  const preview = (body = {}, auth = headers()) => request(app)
+    .post(`/contracts/${c.id}/vendor-links/${c.vendorLinks[0]._id}/changes/preview`)
+    .set(auth).send({ ...draft, ...body });
+  const term = () => ({ vendorId: v, coveredAssetIds: [a, b], startDate: '2026-01-01',
+    endDate: '2026-12-31', annualCost: 7300, coverageType: 'full' });
+  beforeEach(async () => { c = await seed({ coveredAssets: [a,b], vendorLinks: [term()] }); });
+
+  const url = () => `/contracts/${c.id}/vendor-links/${c.vendorLinks[0]._id}`;
+  const commit = (input,previewId,auth=headers()) => request(app).post(url()+'/changes')
+    .set(auth).send({...draft,...input,previewId});
+  async function record(input) {
+    const {body:{data}} = await preview(input).expect(200);
+    await commit(input,data.previewId).expect(201);
+    return data;
+  }
+
+  test('persists audited revisions atomically and rejects stale, tampered and unauthorized writes', async () => {
+    const input = { remove:[String(b)] };
+    const {body:{data}} = await preview(input).expect(200);
+    await commit(input,data.previewId,headers('technician')).expect(403);
+    await commit(input,data.previewId,headers('admin',foreign)).expect(404);
+    await commit({...input,annualCost:25},data.previewId).expect(409);
+    await commit(input,data.previewId).expect(201);
+    await commit(input,data.previewId).expect(409);
+    const doc = await saved();
+    expect(doc.vendorLinks[0].termChanges).toHaveLength(1);
+    expect(doc.vendorLinks[0].annualCost).toBe(7300);
+    expect(doc.vendorChangeLog).toBeUndefined();
+    const history = await request(app).get(url()+'/history').set(headers()).expect(200);
+    expect(history.body.data.revisions[0]).toMatchObject({reason:draft.reason,evidence:draft.evidence,recordedBy:String(actor)});
+    await request(app).get(url()+'/history').set(headers('admin',foreign)).expect(404);
+    await request(app).get(url()+'/history').set(headers('technician')).expect(403);
+    await request(app).patch(url()).set(headers()).send({annualCost:1}).expect(409);
+    await update(c.vendorLinks[0]._id,{remove:[String(a)]}).expect(409);
+    await request(app).patch(url()).set(headers()).send({notes:'Reviewed'}).expect(200);
+  });
+
+  test('backdating and same-day corrections retain later decisions and all audit entries', async () => {
+    await record({ remove:[String(b)] });
+    const data = await record({effectiveDate:'2026-03-01',annualCost:6000});
+    expect(data.endDate).toBe('2026-06-30');
+    const correction = await record({effectiveDate:'2026-03-01',annualCost:5500});
+    expect(correction.supersedes).toBe(true);
+    const {body:{data:history}} = await request(app).get(url()+'/history').set(headers()).expect(200);
+    expect(history.periods.map(p=>p.annualCost)).toEqual([7300,5500,3650]);
+    expect(history.revisions).toHaveLength(3);
+    expect(history.periods[2].coveredAssetIds).toEqual([String(a)]);
+  });
+
+  test('a scheduled decision must be resolved before cancelling an earlier period', async () => {
+    await record({annualCost:5000});
+    await preview({effectiveDate:'2026-03-01',cancel:true,annualCost:0}).expect(400);
+    expect((await saved()).vendorLinks[0].termChanges).toHaveLength(1);
+  });
+
+  test('competing saves cannot append the same decision twice', async () => {
+    const {body:{data}} = await preview().expect(200);
+    const results = await Promise.all([commit({},data.previewId),commit({},data.previewId)]);
+    expect(results.map(r=>r.status).sort()).toEqual([201,409]);
+    const history = await request(app).get(url()+'/history').set(headers()).expect(200);
+    expect(history.body.data.revisions).toHaveLength(1);
+  });
+
+  test('cancellation ends coverage and dashboard does not expose other facilities', async () => {
+    await seed({facilityId:foreign,vendorLinks:[term()]});
+    await record({cancel:true,annualCost:0});
+    const {body:{data}} = await request(app).get('/contracts/vendor-renewals').set(headers()).expect(200);
+    expect(data).toHaveLength(1);
+    const status = new Date().toISOString().slice(0,10) >= '2026-07-01' ? 'Cancelled' : 'Cancellation scheduled';
+    expect(data[0]).toMatchObject({status,endDate:'2026-06-30',facilityId:String(facility)});
+    await request(app).get('/contracts/vendor-renewals').set(headers('customer')).expect(403);
+  });
+
+  test('splits an inclusive term and leaves all stored fields intact', async () => {
+    const before = await saved();
+    const { body: {data} } = await preview({ remove: [String(b)] }).expect(200);
+    expect(data).toMatchObject({ unchangedThrough: '2026-06-30', annualChange: -3650, monthlyChange: -304.17,
+      before: { remainingEstimate: 3680, coveredAssetIds: [String(a),String(b)] },
+      after: { remainingEstimate: 1840, coveredAssetIds: [String(a)] } });
+    expect(await saved()).toEqual(before);
+  });
+  test('allows bundled price retention and checks added equipment with core', async () => {
+    c = await seed({ coveredAssets:[a,b],vendorLinks:[{...term(),coveredAssetIds:[a]}] });
+    const {body:{data}} = await preview({add:[String(b)], annualCost:7300}).expect(200);
+    expect(data.annualChange).toBe(0);
+    expect(forwarded.some(call => call.path === '/assets/' + b)).toBe(true);
+  });
+  test('checks the final day and permits explicit zero', async () => {
+    const {body:{data}} = await preview({effectiveDate:'2026-12-31', annualCost:0}).expect(200);
+    expect(data.before.remainingEstimate).toBe(20);
+    expect(data.after.remainingEstimate).toBe(0);
+  });
+  test.each([{effectiveDate:'2026-01-01'}, {effectiveDate:'2027-01-01'}, {effectiveDate:'2026-02-30'},
+    {evidence:' '},{reason:''},{annualCost:-1},{annualCost:7300},{annualCost:null},{annualCost:'1.234'},
+    {save:true}])('rejects invalid preview %j', async fields => { await preview(fields).expect(400); });
+  test('rejects out-of-scope assets, empty assignments and incompatible overlapping changes', async () => {
+    await preview({add:[String(x)]}).expect(409);
+    await preview({remove:[String(a),String(b)]}).expect(400);
+    c = await seed({coveredAssets:[a,b],vendorLinks:[{...term(),coveredAssetIds:[a]},
+      {...term(),coveredAssetIds:[b],endDate:'2026-06-30'}]});
+    await preview({add:[String(b)]}).expect(200);
+    await preview({add:[String(b)],effectiveDate:'2026-06-30'}).expect(409);
+  });
+  test('clips a vendor term at the customer boundary and preserves a separate renewal', async () => {
+    const parent = { ...term(), _id:id(), endDate:'2027-02-28' };
+    c = await seed({ coveredAssets:[a,b],vendorLinks:[parent,
+      {...term(),renewedFrom:parent._id,startDate:'2027-03-01',endDate:'2028-02-29'}] });
+    const {body:{data}} = await preview({effectiveDate:'2026-12-31'}).expect(200);
+    expect(data.before.remainingEstimate).toBe(20);
+    expect(data.after.remainingEstimate).toBe(10);
+    expect(data.recordedStart).toBe('2026-01-01');
+    expect(data.endDate).toBe('2027-02-28');
+  });
+  test('rejects an unverified term and an asset from another facility even if listed', async () => {
+    c = await seed({ coveredAssets:[a,b],vendorLinks:[{...term(),endDate:undefined}] });
+    await preview().expect(400);
+    c = await seed({ coveredAssets:[a,b,x],vendorLinks:[term()] });
+    await preview({add:[String(x)]}).expect(400);
+  });
+  test('denies non-admin access and isolates facilities', async () => {
+    await preview({},headers('technician')).expect(403);
+    await preview({},headers('admin',foreign)).expect(404);
+    await preview({},{}).expect(401);
+  });
+});

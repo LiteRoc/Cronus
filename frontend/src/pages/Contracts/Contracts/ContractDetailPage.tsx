@@ -7,8 +7,9 @@ import OpeningInventory from '../components/OpeningInventory';
 import React from "react";
 import CustomerBilling, { type BillingHistoryHandle } from '../components/CustomerBilling';
 import SigmaContractReport from '../components/SigmaContractReport';
+import VendorChangePreview from '../components/VendorChangePreview';
 import VendorResponsibilityPicker from '../components/VendorResponsibilityPicker';
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { createDraftAmendment, getContractLifecycleIntelligence } from "@/services/contractAPI";
 import { previewApplyAmendment, applyApprovedAmendment } from "@/services/contractAPI";
 import { submitAmendment, approveAmendment, declineAmendment, voidAmendment } from "@/services/contractAPI";
@@ -50,7 +51,9 @@ export default function ContractDetailPage() {
 function ContractWorkspace() {
   const { selectedFacilityId } = useFacility();
   const { user } = useUser();
-  const [tab,setTab] = React.useState('Overview');
+  const location = useLocation();
+  const target = new URLSearchParams(location.search).get('vendorLink');
+  const [tab,setTab] = React.useState(target ? 'Vendor agreements' : 'Overview');
   const [valuationRevision, setValuationRevision] = React.useState(0);
   const more = React.useRef<HTMLDetailsElement>(null);
   const [expanded,setExpanded] = React.useState(false);
@@ -99,7 +102,7 @@ function ContractWorkspace() {
   const [vendorModalOpen, setVendorModalOpen] = React.useState(false);
   const [vendorModalMode, setVendorModalMode] = React.useState<"add" | "edit">("add");
   const [vendorForm, setVendorForm] = React.useState({
-    agreementNumber: "", description: "", renewedFrom: "",
+    datesUnverified:false, agreementNumber: "", description: "", renewedFrom: "",
     linkId: "",
     vendorId: "",
     coverageType: "full" as "full" | "pm-only" | "parts-only" | "labor-only" | "t&m",
@@ -162,7 +165,7 @@ function ContractWorkspace() {
     setVendorError(null);
     setVendorModalMode("add");
     setVendorForm({
-      agreementNumber: "", description: "", renewedFrom: "",
+      datesUnverified:false, agreementNumber: "", description: "", renewedFrom: "",
       linkId: "",
       vendorId: "",
       coverageType: "full",
@@ -181,7 +184,7 @@ function ContractWorkspace() {
     setVendorError(null);
     setVendorModalMode("edit");
     setVendorForm({
-      agreementNumber: link.agreementNumber ?? "", description: link.description ?? "", renewedFrom: "",
+      datesUnverified:!!link.datesUnverified, agreementNumber: link.agreementNumber ?? "", description: link.description ?? "", renewedFrom: "",
       linkId: link._id ?? "",
       vendorId: link.vendorId ?? "",
       coverageType: link.coverageType ?? "full",
@@ -204,7 +207,7 @@ function ContractWorkspace() {
     setVendorForm(prev => ({
       ...prev, linkId: "", renewedFrom: link._id, agreementNumber: "",
       startDate: next.toISOString().slice(0, 10), endDate: "",
-      notes: "", originalAssetIds: [], annualCost: "",
+      notes: "", originalAssetIds: [], annualCost: "", datesUnverified:false, coveredAssetIds:link.lastAssetIds ?? link.coveredAssetIds ?? [],
     }));
   };
 
@@ -225,6 +228,9 @@ function ContractWorkspace() {
     }
   };
 
+  const administrativeEdit = vendorModalMode === 'edit' && !!overview?.contract.vendorLinks?.some(v =>
+    v._id === vendorForm.linkId && (v.hasHistory || (v.startDate && v.endDate && v.annualCost != null &&
+      v.coveredAssetIds?.length && !v.responsibility?.outOfCoverageAssetIds?.length && !v.responsibility?.invalidReferenceCount)));
   const handleVendorSubmit = async () => {
     if (!contractId) return;
     if (!vendorForm.vendorId) return setVendorError("Select a vendor.");
@@ -241,6 +247,7 @@ function ContractWorkspace() {
     try {
       const selectedVendor = vendors?.find((v: any) => v._id === vendorForm.vendorId);
       const basePayload = {
+        datesUnverified: vendorForm.datesUnverified,
         agreementNumber: vendorForm.agreementNumber.trim(),
         description: vendorForm.description.trim(),
         vendorId: vendorForm.vendorId,
@@ -253,7 +260,13 @@ function ContractWorkspace() {
         notes: vendorForm.notes,
       };
 
-      if (vendorModalMode === "add") {
+      if (administrativeEdit) {
+        await updateVendorLink(contractId,vendorForm.linkId,{
+          notes: vendorForm.notes, description: vendorForm.description, agreementNumber: vendorForm.agreementNumber,
+          datesUnverified: vendorForm.datesUnverified
+        });
+        showSuccess('Vendor details updated');
+      } else if (vendorModalMode === "add") {
         await addVendorLink(contractId, {
           ...basePayload,
           renewedFrom: renewedFrom || undefined,
@@ -919,7 +932,11 @@ function ContractWorkspace() {
               </thead>
               <tbody>
                 {(vendorLinks ?? []).map((link: any) => (
-                  <tr key={link._id ?? link.vendorId} className="border-t">
+                  <tr key={link._id ?? link.vendorId} className={target === link._id ? "border-t bg-blue-50" : "border-t"}
+                    ref={row => { if (row && target === link._id && section === 'Vendor agreements' && !row.dataset.focused) {
+                      row.dataset.focused = 'true';
+                      row.scrollIntoView?.({block:'center'});
+                    } }}>
                     <td className="px-3 py-2">
                       <div className="font-medium">{link.nameSnapshot ??
                         vendors?.find((v: any) => v._id === link.vendorId)?.name ??
@@ -933,7 +950,7 @@ function ContractWorkspace() {
                       {coverageTypeLabel[link.coverageType] ?? link.coverageType ?? "—"}
                     </td>
                     <td className="px-3 py-2">
-                      <span className={agreementStatus(link) === "Active" ? "font-medium text-emerald-700" : "text-gray-600"}>{agreementStatus(link)}</span>
+                      <span className={agreementStatus(link) === "Active" ? "font-medium text-emerald-700" : "text-gray-600"}>{link.datesUnverified ? 'Verify dates' : link.cancelled ? 'Cancellation recorded' : agreementStatus(link)}</span>
                       <div className="whitespace-nowrap">{calendarDay(link.startDate) || "—"} – {calendarDay(link.endDate) || "—"}</div>
                     </td>
                     <td className="px-3 py-2">{link.annualCost == null ? "Unknown" : fmtMoney(link.annualCost)}</td>
@@ -941,7 +958,7 @@ function ContractWorkspace() {
                       {link.coveredAssetsCount ?? link.coveredAssetIds?.length ?? 0}
                       {(!!link.responsibility?.outOfCoverageAssetIds?.length || !!link.responsibility?.invalidReferenceCount)&&<p role="alert" className="text-amber-800">Out-of-coverage assignments retained; review required.</p>}
                     </td>
-                    <td className="px-3 py-2 flex gap-2">
+                    <td className="px-3 py-2 flex flex-wrap gap-2">
                       <button
                         className="px-3 py-1 rounded border hover:bg-gray-50"
                         onClick={() => openVendorKpis(link)}
@@ -954,6 +971,13 @@ function ContractWorkspace() {
                       >
                         Edit
                       </button>
+                      {reportAllowed && selectedFacilityId && link.startDate && link.endDate &&
+                        (link.hasHistory || calendarDay(link.startDate) < calendarDay(link.endDate)) &&
+                        link.annualCost != null && link.coveredAssetIds?.length > 0 &&
+                        <VendorChangePreview key={JSON.stringify([link.revisionCount,link.startDate,link.endDate,link.annualCost,link.coveredAssetIds])}
+                          refresh={() => mutate()}
+                          facilityId={selectedFacilityId} contractId={contractId} link={link}
+                          coverage={contract.coveredAssets ?? []} assets={[...(facilityAssets ?? []), ...(assets ?? [])]} />}
                       {link.endDate && <button className="px-3 py-1 rounded border text-emerald-800 hover:bg-emerald-50"
                         onClick={() => renewAgreement(link)}>Renew</button>}
                     </td>
@@ -1056,7 +1080,7 @@ function ContractWorkspace() {
         error={previewError}
       />
 
-      <VendorLinkModal
+      <VendorLinkModal locked={administrativeEdit}
         vendorError={vendorError} coverage={overview?.contract.coveredAssets ?? []}
         open={vendorModalOpen}
         onClose={() => setVendorModalOpen(false)}
@@ -1082,7 +1106,7 @@ function ContractWorkspace() {
 }
 
   function VendorLinkModal({
-    open,
+    locked, open,
     onClose,
     mode,
     form,
@@ -1091,13 +1115,14 @@ function ContractWorkspace() {
     assets,
     onSubmit, vendorError, coverage,
   }: {
+    locked: boolean;
     vendorError: string | null;
     coverage: string[];
     open: boolean;
     onClose: () => void;
     mode: "add" | "edit";
     form: {
-      agreementNumber: string; description: string; renewedFrom: string;
+      datesUnverified:boolean; agreementNumber: string; description: string; renewedFrom: string;
       linkId: string;
       vendorId: string;
       coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
@@ -1111,7 +1136,7 @@ function ContractWorkspace() {
     };
     setForm: React.Dispatch<
       React.SetStateAction<{
-        agreementNumber: string; description: string; renewedFrom: string;
+        datesUnverified:boolean; agreementNumber: string; description: string; renewedFrom: string;
         linkId: string;
         vendorId: string;
         coverageType: "full" | "pm-only" | "parts-only" | "labor-only" | "t&m";
@@ -1172,7 +1197,7 @@ function ContractWorkspace() {
                   <label className="text-sm font-medium">Coverage Type</label>
                   <select
                     className="mt-1 w-full border rounded px-3 py-2"
-                    value={form.coverageType}
+                    disabled={locked} value={form.coverageType}
                     onChange={(e) =>
                       setForm((f) => ({
                         ...f,
@@ -1205,7 +1230,7 @@ function ContractWorkspace() {
                   <input
                     type="date"
                     className="mt-1 w-full border rounded px-3 py-2"
-                    aria-label="Start date" value={form.startDate}
+                    disabled={locked} aria-label="Start date" value={form.startDate}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, startDate: e.target.value }))
                     }
@@ -1217,7 +1242,7 @@ function ContractWorkspace() {
                   <input
                     type="date"
                     className="mt-1 w-full border rounded px-3 py-2"
-                    aria-label="End date" value={form.endDate}
+                    disabled={locked} aria-label="End date" value={form.endDate}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, endDate: e.target.value }))
                     }
@@ -1230,7 +1255,7 @@ function ContractWorkspace() {
                     type="number"
                     step="0.01"
                     className="mt-1 w-full border rounded px-3 py-2"
-                    aria-label="Annual cost" value={form.annualCost}
+                    disabled={locked} aria-label="Annual cost" value={form.annualCost}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, annualCost: e.target.value }))
                     }
@@ -1265,7 +1290,10 @@ function ContractWorkspace() {
 
               <div>
                 <label className="text-sm font-medium">Covered Assets</label>
-                <VendorResponsibilityPicker assets={assets} coverage={coverage} selected={form.coveredAssetIds} onChange={ids=>setForm(f=>({...f,coveredAssetIds:ids}))}/>
+                {locked ? <p>Use History to record a dated change to pricing or equipment.</p> :
+                  <VendorResponsibilityPicker assets={assets} coverage={coverage} selected={form.coveredAssetIds} onChange={ids=>setForm(f=>({...f,coveredAssetIds:ids}))}/>}
+                <label className="block my-3"><input type="checkbox" checked={form.datesUnverified}
+                  onChange={e=>setForm(f=>({...f,datesUnverified:e.target.checked}))}/> Flag dates for verification on the renewal dashboard</label>
                 {vendorError&&<p role="alert" className="text-red-700">{vendorError}</p>}
               </div>
             </div>

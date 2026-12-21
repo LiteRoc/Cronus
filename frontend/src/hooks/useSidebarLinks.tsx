@@ -42,6 +42,10 @@ export const useSidebarLinks = (
     { to: "/contracts", label: "Contracts", icon: <FaAtlas /> },
   ];
 
+  if (role === 'admin') {
+    commonLinks.push({to:'/contracts/renewals', label:'Renewal dashboard', icon:<FaBell />});
+  }
+
   if (canAccessFollowUps) {
     commonLinks.push({ to: "/followups", label: "Follow Ups", icon: <FaBell /> });
   }

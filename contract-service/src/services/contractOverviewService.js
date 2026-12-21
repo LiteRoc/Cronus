@@ -1,3 +1,4 @@
+import { vendorSnapshot, vendorPeriods } from './vendorPeriods.js';
 import { termWindow } from './vendorAgreements.js';
 import { isPreventiveMaintenance } from './workOrderClassification.js';
 import {resolveCurrentContractCoverage,resolveVendorResponsibility,inspectVendorCoverage} from './currentContractCoverage.js';
@@ -63,6 +64,16 @@ async function fetchAssetsBatch(coreClient, assetIds) {
   return data?.assets ?? [];
 }
 
+// Query each historical set only within its own inclusive request-date range.
+export function vendorWindows(contract, link, from, until) {
+  return vendorPeriods(link).flatMap(period => {
+    const {start, end} = termWindow(period, from, until);
+    if (end <= start) return [];
+    return [{ assetIds: resolveVendorResponsibility(contract, period).assetIds,
+      rangeStart: new Date(start), rangeEnd: new Date(end - 1) }];
+  });
+}
+
 // Core analytics engine used by both contract overview + vendorLink overview
 export async function buildAssetAnalyticsOverview({
   coreClient,
@@ -71,13 +82,17 @@ export async function buildAssetAnalyticsOverview({
   rangeEnd,
   laborRate,
   travelRate,
+  vendorWindows,
 }) {
-  const workOrders = await fetchWorkOrdersAnalytics(
+  const workOrders = [];
+  for (const window of vendorWindows ?? [{assetIds,rangeStart,rangeEnd}]) {
+    workOrders.push(...await fetchWorkOrdersAnalytics(
     coreClient,
-    assetIds,
-    rangeStart.toISOString(),
-    rangeEnd.toISOString()
-  );
+      window.assetIds,
+      window.rangeStart.toISOString(),
+      window.rangeEnd.toISOString()
+    ));
+  }
 
   const economic=canonicalCosts(workOrders);
   const partsUsed=workOrders.reduce((n,w)=>n+(w.partsUsed||[]).length,0);
@@ -262,7 +277,7 @@ export const getContractOverviewService = async ({
   }));
   
   // 5.5) Vendor Links enrichment (UI-ready)
-  let vendorLinks = Array.isArray(contract.vendorLinks) ? contract.vendorLinks : [];
+  const vendorLinks = (contract.vendorLinks ?? []).map(link => vendorSnapshot(link));
 
   // Fetch vendor name snapshots if missing (optional)
   const vendorIds = [...new Set(vendorLinks.map(vl => String(vl.vendorId)).filter(Boolean))];
@@ -317,6 +332,9 @@ export const getContractOverviewService = async ({
 
     return {
       _id: vl._id,
+      hasHistory: vl.hasHistory, revisionCount: vl.revisionCount,
+      cancelled: vl.cancelled, recordedEnd: vl.recordedEnd,
+      datesUnverified: vl.datesUnverified, lastAssetIds: vl.lastAssetIds,
       vendorId: vl.vendorId,
       nameSnapshot: vl.nameSnapshot || vendorNameById.get(String(vl.vendorId)) || "",
       coverageType: vl.coverageType,
@@ -430,7 +448,8 @@ export const getVendorLinkOverviewService = async ({
     return { error: "vendorLinks are only supported on customer contracts" };
   }
 
-  const link = (contract.vendorLinks || []).find((vl) => String(vl._id) === String(linkId));
+  const original = (contract.vendorLinks || []).find((vl) => String(vl._id) === String(linkId));
+  const link = original && vendorSnapshot(original);
   if (!link) return { error: "Vendor link not found" };
 
   const laborRate = null;
@@ -456,6 +475,7 @@ export const getVendorLinkOverviewService = async ({
   const window = termWindow(link, ytdStart, now);
   const analytics = await buildAssetAnalyticsOverview({
     coreClient,
+    vendorWindows: vendorWindows(contract,original,ytdStart,now),
     assetIds: window.end > window.start ? assetIds : [],
     rangeStart: new Date(window.start),
     rangeEnd: new Date(window.end - 1),

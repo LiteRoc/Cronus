@@ -1,5 +1,6 @@
 import { calculateAnnualValueAsOf } from './contractValueService.js';
 import { resolveCurrentContractCoverage } from './currentContractCoverage.js';
+import { vendorPeriods } from './vendorPeriods.js';
 import { termWindow } from './vendorAgreements.js';
 
 const cents = value => Math.round(value * 100);
@@ -85,7 +86,7 @@ export async function reconcileContract({ contract, coreClient, start, end }) {
   else if (assets.missing) issues.push('Unverified current assets: ' + assets.missing);
   const members = new Set(coverage.assetIds);
   const terms = [];
-  for (const link of contract.vendorLinks ?? []) {
+  for (const link of (contract.vendorLinks ?? []).flatMap(vendorPeriods)) {
     if (!rate) break;
     const window = termWindow(link, start, end);
     const invalid = !Number.isFinite(window.start) || !Number.isFinite(window.end) ||
@@ -96,6 +97,7 @@ export async function reconcileContract({ contract, coreClient, start, end }) {
     const reasons = [];
     if (invalid) reasons.push('Invalid dates');
     else if (!link.startDate || !link.endDate) reasons.push('Incomplete dates');
+    if (link.datesUnverified) reasons.push('Verify agreement dates');
     if (!references.length) reasons.push('No equipment listed');
     if (outside) reasons.push('Outside current membership: ' + outside);
     if (reasons.length) terms.push({ vendor: link.nameSnapshot || 'Vendor', number: link.agreementNumber || '', reasons });

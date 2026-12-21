@@ -265,3 +265,28 @@ test('unverified, duplicated or unavailable candidates cannot leak or change the
     assert.equal(result.operatingEstimate.contribution, 180);
   }
 });
+
+test('dated fees honor rate changes and the first uncovered day without changing the opening rate', async () => {
+  const link = {startDate:'2026-01-01', endDate:'2026-12-31', annualCost:365,
+    termChanges:[
+      {effectiveDate:'2026-02-11',annualCost:730},
+      {effectiveDate:'2026-02-21',annualCost:0,cancelled:true}
+    ]};
+  const sample = {...contract,vendorLinks:[link]};
+  const report = await build([], {contract:sample});
+  assert.deepEqual(report.vendorFees.lines.map(l=>[l.days,l.annualCost]), [[10,365],[10,730]]);
+  assert.equal(report.vendorFees.total,30);
+  const jan = await build([], {contract:sample,period:reportPeriod('2026-01-01','2026-01-31')});
+  assert.equal(jan.vendorFees.total,31);
+  const mar = await build([], {contract:sample,period:reportPeriod('2026-03-01','2026-03-31')});
+  assert.equal(mar.vendorFees.total,0);
+});
+
+test('unchanged bundle prices are rounded once across equipment changes', async () => {
+  const link = {startDate:'2026-02-01',endDate:'2026-02-28',annualCost:100};
+  const sample = {...contract,vendorLinks:[link]};
+  const before = await build([],{contract:sample});
+  link.termChanges = [{effectiveDate:'2026-02-02',annualCost:100,coveredAssetIds:[firstAsset]}];
+  const after = await build([],{contract:sample});
+  assert.deepEqual(after.vendorFees,before.vendorFees);
+});

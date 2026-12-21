@@ -1,3 +1,4 @@
+import { vendorPeriods, dayString } from './vendorPeriods.js';
 // Current snapshot only. Amendment dates and financial timelines are not membership sources.
 const idOf = value => String(value?._id ?? value ?? '').trim().toLowerCase();
 const validId = value => /^[a-f\d]{24}$/.test(value);
@@ -39,7 +40,9 @@ export function termsOverlap(a, b) {
   return !before(a.endDate, b.startDate) && !before(b.endDate, a.startDate);
 }
 export function inspectVendorCoverage(contract) {
-  const links = contract.vendorLinks ?? [];
+  const today = dayString(Date.now());
+  const links = (contract.vendorLinks ?? []).flatMap(link => link.termChanges?.length
+    ? vendorPeriods(link).filter(period => dayString(period.endDate) >= today) : [link]);
   const anomalies = links.flatMap(link => {
     const result = resolveVendorResponsibility(contract, link);
     return result.outOfCoverageAssetIds.length || result.invalidReferenceCount ? [{

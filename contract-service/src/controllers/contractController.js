@@ -1,3 +1,4 @@
+import { vendorSnapshot } from '../services/vendorPeriods.js';
 import { commercialFields, validateAgreement, agreementEstimate, termWindow } from '../services/vendorAgreements.js';
 //src/controllers/contractController.js
 
@@ -5,7 +6,7 @@ import mongoose from "mongoose";
 import { 
   getContractOverviewService, 
   getVendorLinkOverviewService,
-  buildAssetAnalyticsOverview,
+  buildAssetAnalyticsOverview, vendorWindows,
  } from "../services/contractOverviewService.js";
 import Contract from '../models/Contract.js';
 import { sendError, sendSuccess } from "../utils/apiResponse.js";
@@ -73,7 +74,7 @@ export const getAllContracts = async (req, res) => {
       const contracts = await Contract.find(tenantFilter).lean();
     
     console.log(`Found ${contracts.length} contracts`);
-    res.status(200).json(contracts);
+    res.status(200).json(contracts.map(currentAgreementView));
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch contracts' });
   }
@@ -245,6 +246,11 @@ export const getAssetCoverage = async (req, res) => {
 };
 
 // GET - Get a single Contract
+function currentAgreementView(contract) {
+  if (!contract.vendorLinks?.some(link => link.termChanges?.length)) return contract;
+  return { ...contract, vendorLinks: contract.vendorLinks.map(link => vendorSnapshot(link)) };
+}
+
 export const getOneContract =  async (req, res) => {
     try {
       //console.log("Incoming request for contract:", req.params.id);
@@ -257,7 +263,7 @@ export const getOneContract =  async (req, res) => {
       }).lean();
       if (!contract) return res.status(404).json({ error: 'Contract not found' });
 
-      res.status(200).json(contract);
+      res.status(200).json(currentAgreementView(contract));
     } catch (err) {
       res.status(500).json({ error: 'Failed to fetch contract' });
   }
@@ -785,6 +791,7 @@ export const addVendorLink = async (req, res) => {
     }
     contract.vendorLinks = contract.vendorLinks ?? [];
     contract.vendorLinks.push({
+      datesUnverified: req.body.datesUnverified === true,
       vendorId: vendorSnap.vendorId,
       nameSnapshot: vendorSnap.nameSnapshot,
       coverageType,
@@ -807,6 +814,13 @@ export const addVendorLink = async (req, res) => {
 };
 
 // PATCH - Update Vendor Link
+function datedTerms(contract, link) {
+  if (link.termChanges?.length) return true;
+  const scope = resolveVendorResponsibility(contract,link);
+  return !!(link.startDate && link.endDate && !link.$isDefault('annualCost') &&
+    link.annualCost != null && scope.assetIds.length && !scope.invalidReferenceCount && !scope.outOfCoverageAssetIds.length);
+}
+
 export const updateVendorLink = async (req, res) => {
   try {
     const tenantFilter = buildTenantFilter(req);
@@ -831,11 +845,25 @@ export const updateVendorLink = async (req, res) => {
     } = req.body ?? {};
 
     await validateVendorAssetAdditions({contract,assetIds:[],coreClient:req.core,facilityId:resolveAuthorizedFacilityId(req)});
-    assertResponsibilityContained(contract, normalizeAssetIds(link.coveredAssetIds ?? []));
+    if (!link.termChanges?.length) assertResponsibilityContained(contract, normalizeAssetIds(link.coveredAssetIds ?? []));
     if (coverageType !== undefined && !['full','pm-only','parts-only','labor-only','t&m','other'].includes(coverageType)) return res.status(400).json({error:'Invalid coverageType'});
+    const fields = commercialFields(req.body ?? {});
+    if (datedTerms(contract,link) && (
+      (fields.annualCost !== undefined && fields.annualCost !== link.annualCost) ||
+      (fields.startDate && +fields.startDate !== +link.startDate) ||
+      (fields.endDate && +fields.endDate !== +link.endDate) ||
+      (coverageType !== undefined && coverageType !== link.coverageType))) {
+      if (fields.endDate && +fields.endDate !== +link.endDate && !link.termChanges?.length)
+        validateAgreement(contract, {...link.toObject(), ...fields});
+      return res.status(409).json({ error: 'Use Record change for dated terms' });
+    }
+    if (req.body?.datesUnverified !== undefined) {
+      if (typeof req.body.datesUnverified !== 'boolean') return res.status(400).json({ error: 'Invalid date review flag' });
+      link.datesUnverified = req.body.datesUnverified;
+    }
     if (coverageType !== undefined) link.coverageType = coverageType;
-    link.set(commercialFields(req.body ?? {}));
-    validateAgreement(contract, link);
+    link.set(fields);
+    if (!link.termChanges?.length) validateAgreement(contract, link);
     if (notes !== undefined) link.notes = notes ?? "";
 
     await contract.save();
@@ -867,6 +895,7 @@ export const updateVendorLinkAssets = async (req, res) => {
     const link = contract.vendorLinks?.id(linkId);
     if (!link) return res.status(404).json({ error: "Vendor link not found" });
 
+    if (datedTerms(contract,link)) return res.status(409).json({ error: 'Use Record change for dated equipment changes' });
     const addIds = await validateVendorAssetAdditions({contract,assetIds:req.body?.add === undefined ? [] : req.body.add,coreClient:req.core,facilityId:resolveAuthorizedFacilityId(req)});
     const removeIds = normalizeAssetIds(req.body?.remove === undefined ? [] : req.body.remove, 'remove');
     if (addIds.some(id=>removeIds.includes(id))) return res.status(400).json({error:'An Asset cannot be added and removed in the same request',code:'ambiguous_asset_mutation'});
@@ -976,19 +1005,22 @@ export const getContractProfitability = async (req, res) => {
     let vendorCoveredAssetIds = new Set();
     const byVendor = [];
 
-    for (const vl of vendorLinks) {
-      const payout = agreementEstimate({startDate:contractStart,endDate:contractEnd,vendorLinks:[vl]}, ytdStart, now).total;
+    for (const original of vendorLinks) {
+      const vl = vendorSnapshot(original);
+      const payout = agreementEstimate({startDate:contractStart,endDate:contractEnd,vendorLinks:[original]}, ytdStart, now).total;
       vendorPayoutYTD = payout === null || vendorPayoutYTD === null ? null : vendorPayoutYTD + payout;
 
       const ids = resolveVendorResponsibility(contract,vl).assetIds;
 
       const window = termWindow(vl, ytdStart, now);
       const inPeriod = window.end > window.start;
-      if (inPeriod) ids.forEach((id) => vendorCoveredAssetIds.add(id));
+      const windows = vendorWindows(contract, original, ytdStart, now);
+      windows.forEach(w => w.assetIds.forEach(id => vendorCoveredAssetIds.add(id)));
 
       // leakage = internal cost we still incurred on vendor-covered assets
       const vendorAnalytics = await buildAssetAnalyticsOverview({
         coreClient: req.core,
+        vendorWindows: windows,
         assetIds: inPeriod ? ids : [],
         rangeStart: new Date(window.start),
         rangeEnd: new Date(window.end - 1),

@@ -23,6 +23,7 @@ import SidebarLayout from "./components/SidebarLayout";
 import ContractsLayout from "@/pages/Contracts/ContractsLayout";
 import Dashboard from "@/pages/Contracts/Dashboard";
 import Assets from "@/pages/Contracts/Assets";
+import RenewalDashboard from "@/pages/Contracts/RenewalDashboard";
 import ContractsPage from "@/pages/Contracts/Contracts/ContractsPage";
 import ContractDetailsPage from "@/pages/Contracts/Contracts/ContractDetailPage";
 import ContactRoute from "@/pages/Contacts/ContactRoute";
@@ -166,6 +167,7 @@ export default function App() {
             }
           >
             <Route index element={<ContractsPage />} />
+            <Route path="renewals" element={<RenewalDashboard />} />
             <Route path=":id" element={<ContractDetailsPage />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="assets" element={<Assets />} />

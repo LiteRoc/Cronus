@@ -1,3 +1,4 @@
+import { vendorPeriods, vendorSnapshot } from './vendorPeriods.js';
 import { CoverageError, termsOverlap } from './currentContractCoverage.js';
 
 const DAY = 86400000;
@@ -39,12 +40,13 @@ export function validateAgreement(contract, link) {
   const assets = new Set(link.coveredAssetIds.map(String));
   if (link.isNew && renewedFrom && !assets.size) invalid('Select assets for the renewal');
   if (renewedFrom) {
-    const parent = others.find(x => String(x._id) === String(renewedFrom));
+    const original = others.find(x => String(x._id) === String(renewedFrom));
+    const parent = original && vendorSnapshot(original);
     if (!parent?.endDate || !startDate || !endDate || day(parent.endDate) >= day(startDate)) {
       invalid('Renewal must start after the previous agreement ends for this vendor');
     }
   }
-  for (const other of others) {
+  for (const other of others.flatMap(vendorPeriods)) {
     if (String(other.renewedFrom) === String(link._id) && (!endDate || day(endDate) >= day(other.startDate))) {
       invalid('This change would overlap its renewal');
     }
@@ -64,8 +66,19 @@ export function termWindow(link, from, until) {
   return { start, end };
 }
 
+// Equipment-only revisions must not introduce a cent of rounding drift.
+function ratePeriods(link) {
+  const rates = [];
+  for (const period of vendorPeriods(link)) {
+    const previous = rates.at(-1);
+    if (previous && previous.annualCost === period.annualCost) previous.endDate = period.endDate;
+    else rates.push(period.toObject ? period.toObject() : { ...period });
+  }
+  return rates;
+}
+
 export function agreementEstimate(contract, from, until) {
-  const lines = (contract.vendorLinks ?? []).map(link => {
+  const lines = (contract.vendorLinks ?? []).flatMap(ratePeriods).map(link => {
     const {start, end} = termWindow(link, Math.max(+from, +new Date(contract.startDate)),
       Math.min(+until, +new Date(contract.endDate)));
     const days = Math.max(0, (end - start) / DAY);
@@ -73,6 +86,7 @@ export function agreementEstimate(contract, from, until) {
       !(link.startDate && link.endDate && day(link.endDate) < day(link.startDate));
     return {
       vendor: link.nameSnapshot || 'Vendor', number: link.agreementNumber || '',
+      ...(link.revisionId ? { effectiveDate: link.startDate } : {}),
       coverage: link.coverageType, days, annualCost: link.annualCost,
       amount: valid ? Math.round(link.annualCost * days * 100 / 365) / 100 : null,
     };

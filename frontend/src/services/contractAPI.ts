@@ -121,6 +121,7 @@ export const updateVendorLink = async (
   linkId: string,
   payload: {
     vendorId?: string;
+    datesUnverified?: boolean;
     agreementNumber?: string;
     description?: string;
     nameSnapshot?: string;
@@ -188,3 +189,70 @@ export const getContractLifecycleIntelligence = async (
 
   return data;
 };
+
+export type VendorChangeDraft = {
+  cancel?: boolean;
+  effectiveDate: string;
+  annualCost: string;
+  add: string[];
+  remove: string[];
+  reason: string;
+  evidence: string;
+};
+type VendorChangeTerms = {
+  annualCost: number;
+  coveredAssetIds: string[];
+  remainingEstimate: number | null;
+};
+export type VendorChangeResult = Omit<VendorChangeDraft, 'annualCost'> & {
+  before: VendorChangeTerms;
+  after: VendorChangeTerms;
+  previewId: string;
+  revisionCount: number;
+  recordedEnd: string;
+  supersedes: boolean;
+  recordedStart: string;
+  unchangedThrough: string;
+  endDate: string;
+  annualChange: number;
+  monthlyChange: number;
+};
+
+export async function previewVendorChange(contractId: string, linkId: string, facilityId: string, draft: VendorChangeDraft) {
+  const { data } = await contractClient.post(
+    `/contracts/${contractId}/vendor-links/${linkId}/changes/preview`, draft,
+    { headers: { 'x-facility-id': facilityId } }
+  );
+  return unwrap<VendorChangeResult>(data);
+}
+
+export type VendorPeriod = {
+  startDate: string; endDate: string; annualCost: number; coveredAssetIds: string[]; revisionId?: string;
+};
+export type VendorHistory = {
+  periods: VendorPeriod[];
+  revisions: Array<{
+    _id: string; effectiveDate: string; annualCost: number; coveredAssetIds: string[]; cancelled: boolean;
+    reason: string; evidence: string; recordedAt: string; recordedBy: string;
+  }>;
+};
+export async function getVendorHistory(contractId: string, linkId: string, facilityId: string) {
+  const { data } = await contractClient.get(`/contracts/${contractId}/vendor-links/${linkId}/history`,
+    { headers: { 'x-facility-id': facilityId } });
+  return unwrap<VendorHistory>(data);
+}
+export async function recordVendorChange(contractId: string, linkId: string, facilityId: string,
+  draft: VendorChangeDraft, previewId: string) {
+  await contractClient.post(`/contracts/${contractId}/vendor-links/${linkId}/changes`,
+    { ...draft, previewId }, { headers: { 'x-facility-id': facilityId } });
+}
+
+export type RenewalRow = {
+  contractId: string; contractNumber: string; facilityId: string; linkId: string; vendor: string;
+  agreementNumber?: string; endDate?: string; days: number | null; assets: number; threshold: number | null;
+  status: 'Active' | 'Renewed' | 'Cancelled' | 'Verify dates' | 'Past end date' | 'Due soon' | 'Cancellation scheduled';
+};
+export async function getVendorRenewals(facilityId: string) {
+  const { data } = await contractClient.get('/contracts/vendor-renewals', { headers: { 'x-facility-id': facilityId } });
+  return unwrap<RenewalRow[]>(data);
+}

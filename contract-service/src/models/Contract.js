@@ -150,6 +150,14 @@ const vendorLinkSchema = new Schema(
 
     // the *subset* of assets the vendor is responsible for
     coveredAssetIds: [{ type: Schema.Types.ObjectId, default: [] }],
+    // The original link remains the opening snapshot. Revisions are appended in recording order.
+    termChanges: { type: [new Schema({
+      effectiveDate: { type: String, required: true },
+      coveredAssetIds: [Schema.Types.ObjectId],
+      annualCost: { type: Number, required: true, min: 0 },
+      cancelled: Boolean,
+    })], default: undefined },
+    datesUnverified: Boolean,
     // Prospective explicit responsibility edits; never reconstruct legacy history.
     responsibilityHistory: {type:[new Schema({
       beforeAssetIds:[Schema.Types.ObjectId],afterAssetIds:[Schema.Types.ObjectId],
@@ -183,6 +191,15 @@ const contractSchema = new Schema({
   name: { type: String, required: true },
   linkedVendor: { type: Schema.Types.ObjectId },
   vendorLinks: { type: [vendorLinkSchema], default: [] },
+  // Kept off generic contract reads. Written together with the corresponding revision.
+  vendorChangeLog: { select: false, default: undefined, type: [new Schema({
+    linkId: { type: Schema.Types.ObjectId, required: true },
+    revisionId: { type: Schema.Types.ObjectId, required: true },
+    reason: { type: String, required: true, maxlength: 500 },
+    evidence: { type: String, required: true, maxlength: 500 },
+    recordedBy: { type: Schema.Types.ObjectId, required: true },
+    recordedAt: { type: Date, required: true },
+  }, { _id: false })] },
   linkedCustomer: { type: Schema.Types.ObjectId },
   facilityId: { type: Schema.Types.ObjectId },
 
@@ -285,7 +302,7 @@ contractSchema.pre('save', function(next) {
       // Allow changes to these fields even when locked:
       const allowedWhenLocked = new Set([
         'status',
-        'vendorLinks',
+        'vendorLinks', 'vendorChangeLog',
         'activatedAt','activatedBy',
         'submittedAt','submittedBy',
         'approvedAt','approvedBy',

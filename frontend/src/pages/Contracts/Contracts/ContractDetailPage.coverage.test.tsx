@@ -6,6 +6,7 @@ vi.mock('@/context/FacilityContext', () => ({ useFacility: () => ({ selectedFaci
 vi.mock('../components/OpeningInventory', () => ({ default: () => <div>Opening review panel</div> }));
 vi.mock('../components/EquipmentBilling', () => ({ default: () => null }));
 const state = vi.hoisted(() => ({
+  preview: vi.fn(), record: vi.fn(), history: vi.fn(),
   overview: null as any,
   mutate: vi.fn(),
   add: vi.fn(),
@@ -69,6 +70,7 @@ vi.mock('@/services/contractAPI', () => ({
   approveAmendment: vi.fn(),
   declineAmendment: vi.fn(),
   voidAmendment: vi.fn(),
+  previewVendorChange: state.preview, recordVendorChange: state.record, getVendorHistory: state.history,
   addVendorLink: state.add,
   updateVendorLink: state.patch,
   updateVendorLinkAssets: state.assets,
@@ -273,4 +275,79 @@ test('renew starts the next UTC day and creates a separate term with the selecte
   })));
   expect(state.patch).not.toHaveBeenCalled();
   expect(state.assets).not.toHaveBeenCalled();
+});
+
+function openChangePreview() {
+  // jsdom does not implement the native dialog lifecycle.
+  if (!HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
+  }
+  state.overview.contract.coveredAssets.push('D');
+  state.overview.assets.push({ _id:'D', ctrlNumber:'Demo D' });
+  state.overview.contract.vendorLinks = [{
+    _id:'L', vendorId:'V', nameSnapshot:'Synthetic Vendor', coverageType:'full',
+    startDate:'2026-01-01', endDate:'2026-12-31', annualCost:7300, coveredAssetIds:['A','D']
+  }];
+  renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor agreements' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Record change' }));
+  fireEvent.click(screen.getByLabelText('Demo D'));
+  fireEvent.change(screen.getByLabelText('First day of new terms'), { target:{value:'2026-07-01'} });
+  fireEvent.change(screen.getByLabelText('New annual total ($)'), { target:{value:'3650'} });
+  fireEvent.change(screen.getByLabelText('Reason'), { target:{value:'Scope change'} });
+  fireEvent.change(screen.getByLabelText('Evidence reference'), { target:{value:'Sample amendment'} });
+  fireEvent.click(screen.getByRole('button',{name:'Review impact'}));
+}
+
+test('preview presents the dated impact without editing the vendor agreement', async () => {
+  state.preview.mockResolvedValueOnce({
+    previewId:'checked', recordedStart:'2026-01-01', effectiveDate:'2026-07-01', unchangedThrough:'2026-06-30', endDate:'2026-12-31',
+    before:{annualCost:7300,coveredAssetIds:['A','D'],remainingEstimate:3680},
+    after:{annualCost:3650,coveredAssetIds:['A'],remainingEstimate:1840},
+    annualChange:-3650, monthlyChange:-304.17, add:[], remove:['D'],
+    reason:'Scope change', evidence:'Sample amendment'
+  });
+  openChangePreview();
+  expect(await screen.findByText('$1,840.00')).toBeVisible();
+  expect(state.preview).toHaveBeenCalledWith('C','L','F',{
+    effectiveDate:'2026-07-01', annualCost:'3650', add:[], remove:['D'],
+    reason:'Scope change', evidence:'Sample amendment'
+  });
+  expect(screen.getByText(/Terms through 2026-06-30/)).toBeVisible();
+  expect(state.record).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Back to draft'}));
+  expect(screen.getByLabelText('Demo D')).not.toBeChecked();
+  expect(screen.getByLabelText('Reason')).toHaveValue('Scope change');
+  fireEvent.click(screen.getByRole('button',{name:'Close'}));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  for (const write of [state.patch,state.assets,state.add]) expect(write).not.toHaveBeenCalled();
+});
+
+test('a stale agreement requires a refresh before showing results', async () => {
+  state.preview.mockResolvedValueOnce({recordedStart:'2026-01-01',before:{annualCost:8000}});
+  openChangePreview();
+  expect(await screen.findByText(/The agreement changed/)).toBeVisible();
+  expect(screen.queryByText('Period estimate')).not.toBeInTheDocument();
+});
+
+test('saves the reviewed draft once and shows dated equipment and evidence', async () => {
+  const before = {annualCost:7300,coveredAssetIds:['A','D'],startDate:'2026-01-01',endDate:'2026-06-30'};
+  const after = {annualCost:3650,coveredAssetIds:['A'],startDate:'2026-07-01',endDate:'2026-12-31',revisionId:'rev'};
+  state.preview.mockResolvedValueOnce({previewId:'checked', recordedStart:before.startDate, effectiveDate:after.startDate,
+    endDate:after.endDate, before,after,add:[],remove:['D']});
+  openChangePreview();
+  fireEvent.click(await screen.findByRole('button',{name:'Save change'}));
+  await screen.findByText('Change recorded.');
+  expect(state.record).toHaveBeenCalledTimes(1);
+  expect(state.record).toHaveBeenCalledWith('C','L','F',state.preview.mock.calls.slice(-1)[0][3],'checked');
+  state.history.mockResolvedValueOnce({periods:[before,after],revisions:[
+    {...after,_id:'rev',effectiveDate:after.startDate,reason:'Scope change',evidence:'Example file',recordedBy:'Test admin',recordedAt:after.startDate}
+  ]});
+  fireEvent.click(screen.getByRole('button',{name:'Agreement history'}));
+  expect(await screen.findByText(/Test admin/)).toBeVisible();
+  expect(screen.queryByText('Demo D')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:/2026-01-01 to/}));
+  expect(screen.getByText('Demo D')).toBeVisible();
+  expect(screen.getByText(/Opening terms as recorded/)).toBeVisible();
 });

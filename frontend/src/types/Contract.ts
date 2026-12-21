@@ -68,6 +68,11 @@ export interface Contract {
 
 export type VendorResponsibility = {assetIds:string[];outOfCoverageAssetIds:string[];invalidReferenceCount:number};
 export type VendorLink = {
+  hasHistory?: boolean;
+  revisionCount?: number;
+  datesUnverified?: boolean;
+  lastAssetIds?: string[];
+  cancelled?: boolean;
   _id?: string;
   vendorId: string;
   nameSnapshot?: string;

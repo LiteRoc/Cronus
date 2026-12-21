@@ -37,6 +37,8 @@ import { openingInventory } from '../controllers/openingInventoryController.js';
 import { amendmentReviewScope } from '../controllers/amendmentReviewController.js';
 import { getContractLifecycleIntelligence } from "../controllers/contractLifecycleController.js";
 
+import { previewVendorLinkChange, recordVendorChange, getVendorHistory, getRenewals } from '../controllers/vendorHistoryController.js';
+
 const router = express.Router();
 const adminMutation = [authenticateToken, authorizeRoles("admin")];
 
@@ -47,6 +49,7 @@ router.get('/:id/overview', authenticateToken, getContractOverview);
 router.get('/active-for-asset/:assetId', authenticateToken, getAssetContract);
 router.get("/asset/:assetId/coverage", authenticateToken, getAssetCoverage);
 router.get('/', authenticateToken, getAllContracts);
+router.get('/vendor-renewals', authenticateToken, authorizeRoles('admin'), getRenewals);
 router.get('/:id', authenticateToken, getOneContract);
 router.post('/', ...adminMutation, createContract);
 router.post('/:id/submit', ...adminMutation, submitContract);
@@ -79,6 +82,9 @@ router.get('/:id/amendment-review-scope', authenticateToken, authorizeRoles('adm
 // VENDOR ROUTES
 router.post('/:id/vendor-links', ...adminMutation, addVendorLink);
 router.patch('/:id/vendor-links/:linkId', ...adminMutation, updateVendorLink);
+router.get('/:id/vendor-links/:linkId/history', authenticateToken, authorizeRoles('admin'), getVendorHistory);
+router.post('/:id/vendor-links/:linkId/changes', ...adminMutation, recordVendorChange);
+router.post('/:id/vendor-links/:linkId/changes/preview', ...adminMutation, previewVendorLinkChange);
 router.post('/:id/vendor-links/:linkId/assets', ...adminMutation, updateVendorLinkAssets);
 router.get("/:id/vendor-links/:linkId/overview", authenticateToken, getVendorLinkOverview);
 router.get("/:id/profitability", authenticateToken, authorizeRoles("admin"), getContractProfitability);
