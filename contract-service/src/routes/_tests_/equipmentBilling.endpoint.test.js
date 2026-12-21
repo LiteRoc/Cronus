@@ -143,3 +143,31 @@ test('opening approval is scoped, atomic and preserves every schedule revision a
     await Contract.collection.replaceOne({_id:contract},original);
   }
 });
+
+test('first applied add skips earlier months only and never creates a synthetic decision', async () => {
+  const original = await Contract.collection.findOne({_id:contract});
+  const later = id();
+  const addition = { _id:id(), status:'applied', changeType:'add', date:new Date('2024-03-15'),
+    items:[{assetId:later,deltaValue:12}], totalDelta:12 };
+  try {
+    await Contract.collection.updateOne({_id:contract},{$set:{coveredAssets:[asset,later],amendments:[addition]}});
+    lookup.mockResolvedValue({data:{assets:[asset,later].map(_id=>({_id,facilityId:facility,serialNumber:'SAME'}))}});
+    const feb = (await read('2024-02').expect(200)).body;
+    expect(feb.assets.find(a=>a.id===String(later)).coverageStart).toBe('2024-03-15');
+    await save(feb,{...decision,assetId:String(later)}).expect(409);
+    await save(feb,decision).expect(201);
+    const proof = {action:'confirm',invoiceStatus:'pending'};
+    await save((await read('2024-02')).body,proof).expect(201);
+    const mar = (await read('2024-03')).body;
+    expect(mar.assets.every(a=>!a.coverageStart)).toBe(true);
+    await save(mar,proof).expect(409);
+    await save(mar,{...decision,assetId:String(later)}).expect(201);
+    const historical = (await read('2024-02')).body;
+    expect(historical.confirmed).toBe(true);
+    expect(historical.items).toHaveLength(2);
+    expect(historical.comparison.supportedAnnualCents).toBe(120000);
+    expect(historical.assets.every(a=>a.flags.includes('Shared serial'))).toBe(true);
+  } finally {
+    await Contract.collection.replaceOne({_id:contract},original);
+  }
+});

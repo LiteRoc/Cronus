@@ -5,7 +5,7 @@ import { BillingError, validId } from '../services/customerBilling.js';
 import { billingVariance } from '../services/billingVariance.js';
 import { reconcileBilling } from '../services/billingReconciliation.js';
 import { checkRate } from '../services/contractReconciliation.js';
-import { billingInventory, digest, nextRevision, servicePeriod } from '../services/equipmentBilling.js';
+import { billingInventory, monthlyInventory, digest, nextRevision, servicePeriod } from '../services/equipmentBilling.js';
 
 let indexes;
 export async function equipmentBilling(req, res) {
@@ -22,16 +22,18 @@ export async function equipmentBilling(req, res) {
     if (!contract) return res.status(404).json({ error: 'Customer contract unavailable.' });
     const stored = await Schedule.findOne(scope);
     const prior = stored?.revisions.at(-1)?.toObject();
-    const assets = await billingInventory(contract, prior?.items ?? [], req.core);
+    const inventory = await billingInventory(contract, prior?.items ?? [], req.core);
     const groups = await Billing.find(scope).select('facilityId contractId __v documents.kind documents.status documents.history.action documents.history.at ' +
       'documents.data.documentNumber documents.data.documentDate documents.data.periodStart documents.data.periodEnd ' +
       'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
       'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd').sort({ _id: 1 }).lean();
-    const inventoryKey = digest([assets, contract.startDate, contract.endDate, contract.totalValue,
+    const inventoryKey = digest([inventory, contract.startDate, contract.endDate, contract.totalValue,
       ...(contract.openingAmendmentId ? [contract.openingAmendmentId] : []),
       contract.amendments?.map(a => [a.status, a.date, a.totalDelta, a.excludeFromFinancials])]);
+    // The stored inventory key spans months. Only the request token is month-specific.
+    const assets = monthlyInventory(contract, inventory, prior?.items ?? [], month);
     const fingerprint = digest(groups);
-    const token = digest([scope, month, stored?.__v, inventoryKey, fingerprint]);
+    const token = digest([scope, month, stored?.__v, inventoryKey, fingerprint, assets.map(a => a.coverageStart)]);
     const generatedAt = new Date();
     const rate = checkRate(contract, period.start, period.endExclusive);
     const latest = prior && prior.inventoryKey === inventoryKey ? prior :

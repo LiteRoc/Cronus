@@ -316,8 +316,11 @@ copy customer prices into asset records.
    The signed opening addition becomes the base and is omitted from subsequent
    financial additions. Its equipment and amendment history remain available.
    See [approval conditions and consequences](../engineering-journal/2026-12-20-Opening-Inventory.md).
-3. 5B.2b.3 reconstructs a pilot schedule under separate approval. Reconcile
-   equipment identities and opening prices before confirming completeness.
+3. 5B.2b.3 identifies equipment added after the service month. Keep it
+   searchable as "Not yet covered" and omit it from required decisions.
+   Preserve earlier decisions and require review for ambiguous cases.
+   See the [eligibility rules](../engineering-journal/2026-12-21-Historical-Eligibility.md).
+   Live reconstruction and confirmation remain separate operator actions.
 4. 5B.2c presents comparisons in the report and CSV. An aggregate recurring
    invoice supports a monthly comparison. Identifying a specific omitted
    asset requires itemized evidence. Warranty alerts follow separately.

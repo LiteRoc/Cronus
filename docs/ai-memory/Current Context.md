@@ -1,13 +1,14 @@
 # Current Context
 
-## December 20, 2026 - Phase 5B.2b.2 reviewed
+## December 21, 2026 - Phase 5B.2b.2 deployed
 
-Phase 5B.2b.1 deployed at `0be4839`. The November pilot shows all 33
-decisions recorded. Monthly confirmation and customer credits remain separate.
-Phase 5B.2b.2 adds a facility-scoped admin review on Amendments for a
-duplicated opening balance. The offline walkthrough passed review and 119
-targeted tests passed. Deployment and live review are pending. No correction
-has been authorized. See the [release record](../engineering-journal/2026-12-20-Opening-Inventory.md).
+GitHub main, Gitea main and the Ubuntu checkout reached `629a2d7`.
+The operator restarted the contract service and frontend, preserved local
+core-service edits and separately approved the opening inventory correction.
+The review distinguished coverage dates from customer billing dates.
+Management review remains open. Keep financial workpapers outside Git.
+
+Phase 5B.2b.3 passed the offline walkthrough and received interface approval. Release is pending. See the [eligibility rules](../engineering-journal/2026-12-21-Historical-Eligibility.md).
 
 ## December 18, 2026 - Phase 5B.2b.1 reviewed
 

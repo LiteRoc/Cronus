@@ -130,3 +130,30 @@ test('cutoff resolves only for excluded months and keeps independent review flag
   expect(screen.getAllByText('$100.01')).toHaveLength(2);
   expect(screen.getByText('Record 0')).toBeInTheDocument();
 });
+
+test('later equipment stays searchable without blocking the historical month', async () => {
+  const data = view();
+  const later = { ...data.assets[0], id:'B', tag:'EQ2', model:'Future scanner', coverageStart:'2024-11-15' };
+  api.get.mockResolvedValueOnce({data:{...data, assets:[...data.assets,later],
+    items:[{assetId:'A',from:'2024-01',until:null,state:'excluded'}]}});
+  render(<EquipmentBilling {...props}/>);
+  expect(await screen.findByText('Added 2024-11-15')).toBeInTheDocument();
+  expect(screen.getByText('1 Not yet covered')).toBeInTheDocument();
+  expect(screen.getByText('0 Awaiting review')).toBeInTheDocument();
+  expect(screen.getByRole('progressbar')).toHaveAttribute('max','1');
+  expect(screen.getByText('Confirm month')).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Filter decisions'),{target:{value:'future'}});
+  expect(screen.queryByText('Synthetic scanner')).toBeNull();
+  expect(screen.getByText('Future scanner')).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/^Review /})).toBeNull();
+});
+
+test('a month with only future assets cannot be confirmed', async () => {
+  const data = view();
+  api.get.mockResolvedValueOnce({data:{...data,assets:[{...data.assets[0],coverageStart:'2025-01-01'}]}});
+  render(<EquipmentBilling {...props}/>);
+  expect(await screen.findByText('Confirm month')).toBeDisabled();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Filter decisions'),{target:{value:'pending'}});
+  expect(screen.queryByText('Synthetic scanner')).toBeNull();
+});

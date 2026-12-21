@@ -5,7 +5,7 @@ import { money } from '@/types/CustomerBilling';
 type State = 'billable' | 'excluded' | 'warranty' | 'review';
 type Item = { assetId: string; from: string; until: string | null; state: State; annualCents?: number; reason: string; evidence: string };
 type Asset = { id: string; tag?: string; manufacturer?: string; model?: string; serial?: string;
-  status?: string; flags: string[]; sources: { number?: string; delta?: number }[] };
+  status?: string; coverageStart?: string; flags: string[]; sources: { number?: string; delta?: number }[] };
 type Event = { assetId?: string; month: string; evidence: string; actor: string; date: string; decision?: Item };
 type Snapshot = {
   trend: { month: string; documents: string[]; totals: { net: number; netRecurring: number; additional: number } | null }[];
@@ -138,12 +138,16 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
     return { a, item, cutoff };
   })
     .sort((a,b) => b.a.flags.length - a.a.flags.length);
-  const flags = rows.filter(r => r.a.flags.length);
-  const pending = rows.filter(r => !r.item || r.item.state === 'review');
-  const resolved = rows.length - pending.length;
-  const percent = rows.length ? Math.min(pending.length ? 99 : 100, Math.round(100 * resolved / rows.length)) : null;
+  const eligible = rows.filter(r => !r.a.coverageStart);
+  const future = rows.length - eligible.length;
+  const flags = eligible.filter(r => r.a.flags.length);
+  const pending = eligible.filter(r => !r.item || r.item.state === 'review');
+  const resolved = eligible.length - pending.length;
+  const percent = eligible.length ? Math.min(pending.length ? 99 : 100, Math.round(100 * resolved / eligible.length)) : null;
   const filtered = rows.filter(({ a, item }) => [name(a), a.tag, a.serial].join(' ').toLowerCase().includes(query.trim().toLowerCase()) &&
-    (filter === 'all' || (filter === 'flags' && a.flags.length) || (filter === 'pending' && (!item || item.state === 'review')) || item?.state === filter));
+    (filter === 'all' || (filter === 'future' && a.coverageStart) ||
+      (filter === 'flags' && !a.coverageStart && a.flags.length) ||
+      (filter === 'pending' && !a.coverageStart && (!item || item.state === 'review')) || item?.state === filter));
   async function save(payload: object, selected: Snapshot) {
     if (busy) return;
     setError(''); setBusy(true);
@@ -175,7 +179,7 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
         {new Date(entry.date).toLocaleString()} · {entry.kind} #{entry.number} · {entry.action}</div>)}
     </details></section>;
   const documents = c.documents.map(no => <button key={no} className={link} onClick={() => invoice(no)}>#{no}</button>);
-  const canConfirm = view.fullMonth && assets.length > 0 && !pending.length &&
+  const canConfirm = view.fullMonth && eligible.length > 0 && !pending.length &&
     !c.blockers.includes('Opening baseline unresolved');
   return <div className="space-y-4">
     {controls}
@@ -188,7 +192,7 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
         metric('Variance', price(c.varianceCents), 'Net recurring less expected')}
       {overview ? metric('Net billed', price(c.totals?.net), 'Allocated service charges', true, 'Reconciliation') :
         metric('Schedule subtotal', rows.some(r => r.item && r.item.state !== 'review') ? money(Math.round(c.supportedAnnualCents / 12)) : '—',
-          (rows.length - pending.length) + ' of ' + rows.length + ' decisions · monthly', true)}
+          resolved + ' of ' + eligible.length + ' decisions · monthly', true)}
     </div>
     {view.rate?.possibleDuplicate && <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
       <b>Opening inventory needs review.</b> The annual base and changes match within one cent. Verify the original prices once.{' '}
@@ -225,22 +229,23 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
       <section aria-label="Monthly decision progress" className="rounded-xl border bg-white p-4 space-y-2">
         <div className="flex flex-wrap justify-between gap-2 text-sm">
           <strong>Billing schedule completion</strong>
-          <span>{resolved} of {rows.length} decided{percent !== null && ' · ' + percent + '%'}</span>
+          <span>{resolved} of {eligible.length} decided{percent !== null && ' · ' + percent + '%'}</span>
         </div>
-        {rows.length > 0 && <progress className="block h-2 w-full accent-emerald-700" aria-label="Equipment decisions"
-          value={resolved} max={rows.length}/>}
+        {eligible.length > 0 && <progress className="block h-2 w-full accent-emerald-700" aria-label="Equipment decisions"
+          value={resolved} max={eligible.length}/>}
         <div className="flex flex-wrap gap-2">
           {(['billable','excluded','warranty'] as const).map(state => <Badge key={state} tone={state}>
             {rows.filter(row => row.item?.state === state).length} {labels[state]}</Badge>)}
+          {future > 0 && <Badge tone="neutral">{future} Not yet covered</Badge>}
           <Badge tone="review">{pending.length} Awaiting review</Badge>
         </div>
-        <p className="text-xs text-slate-600">Counts cover the entire service month. Confirm the schedule separately after reviewing the evidence.</p>
+        <p className="text-xs text-slate-600">Counts cover the entire service month. {future > 0 && 'Equipment added in a later month needs no decision here.'} Confirm the schedule separately after reviewing the evidence.</p>
       </section>
       <section className="rounded-xl border bg-white overflow-hidden">
         <div className="flex items-center gap-3 flex-wrap p-4"><h3 className="font-semibold mr-auto">Equipment schedule · {filtered.length} of {rows.length}</h3>
           <input aria-label="Search equipment" className={input} type="search" placeholder="Model, tag or serial" value={query} onChange={e => setQuery(e.target.value)}/>
           <select aria-label="Filter decisions" className={input} value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="all">All equipment</option><option value="flags">Equipment flags</option><option value="pending">Awaiting decision</option>
+            <option value="all">All equipment</option><option value="future">Not yet covered</option><option value="flags">Equipment flags</option><option value="pending">Awaiting decision</option>
             {Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
         </div>
         <div className="overflow-auto"><table className="w-full text-sm text-left"><thead className="bg-slate-100"><tr>
@@ -249,9 +254,11 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
             <td className="p-3"><b>{name(a)}</b><div>{a.tag} · {a.serial}</div></td><td className="p-3"><AssetStatus status={a.status}/></td>
             <td className="p-3 tabular-nums">{price(item?.annualCents)}</td>
             <td className="p-3 tabular-nums">{monthlyEstimate(item)}</td>
-            <td className="p-3"><Badge tone={item?.state ?? 'review'}>{item ? labels[item.state] : 'Unconfirmed'}</Badge>
+            <td className="p-3">{a.coverageStart ?
+              <><Badge tone="neutral">Not yet covered</Badge><small className="block">Added {a.coverageStart}</small></> :
+              <Badge tone={item?.state ?? 'review'}>{item ? labels[item.state] : 'Unconfirmed'}</Badge>}
             {item && <small className="block mt-1">Effective {formatMonth(item.from)}</small>}</td>
-            <td className="p-3">{cutoff && <Badge tone="billable">Cutoff recorded</Badge>}<ReviewFlags flags={a.flags}/></td><td className="p-3"><button className={link} onClick={() => setEditing(a)}>Review →</button></td>
+            <td className="p-3">{!a.coverageStart && <>{cutoff && <Badge tone="billable">Cutoff recorded</Badge>}<ReviewFlags flags={a.flags}/></>}</td><td className="p-3">{!a.coverageStart && <button className={link} onClick={() => setEditing(a)}>Review →</button>}</td>
           </tr>)}</tbody></table></div>
         {!filtered.length && <button className={'m-4 '+link} onClick={() => {setFilter('all');setQuery('');}}>No matches · Clear filters</button>}
       </section>
@@ -301,6 +308,7 @@ function DecisionDrawer({ target, view, save, close, busy, error }: {
   }, [effective,view,asset]);
   const [evidence,setEvidence] = React.useState('');
   const next = selected?.items.filter(x => x.assetId === asset?.id && x.from > effective).map(x => x.from).sort()[0];
+  const futureStart = selected?.assets.find(a => a.id === asset?.id)?.coverageStart;
   const existing = selected && asset && active(selected.items, asset.id, effective);
   const explanation = detail.trim() ? reason + ' — ' + detail.trim() : reason;
   const cents = Math.round(Number(annual) * 100);
@@ -312,7 +320,7 @@ function DecisionDrawer({ target, view, save, close, busy, error }: {
     className="m-0 ml-auto h-full max-h-none w-full max-w-lg p-6 text-slate-900 backdrop:bg-slate-950/40">
     <form className="space-y-4 text-sm" onSubmit={e => {
       e.preventDefault();
-      if (!selected?.fullMonth) return;
+      if (futureStart || !selected?.fullMonth) return;
       void save(asset ? { action:'decision', assetId:asset.id, state, reason:explanation, evidence,
         ...(state === 'billable' ? { annualCents:cents } : {}) } :
         { action:'confirm', evidence, invoiceStatus:!confirmInvoices ? 'pending' : noBilling ? 'no-recurring' : 'complete' }, selected);
@@ -329,7 +337,7 @@ function DecisionDrawer({ target, view, save, close, busy, error }: {
         <label className="block">{state === 'excluded' ? 'First excluded month' : state === 'billable' ? 'First billable month' : 'Effective month'}
           <input type="month" required className={input+' w-full'} value={effective} disabled={busy}
             onChange={e => { setEffective(e.target.value); setLoaded(undefined); setLoadError(false); }}/></label>
-        {!selected ? <p role="status">{loadError ? 'Cannot verify this month. Select another month or reopen the panel.' : 'Checking effective month…'}</p> :
+        {futureStart ? <p role="alert">Not yet covered. Equipment added {futureStart}.</p> : !selected ? <p role="status">{loadError ? 'Cannot verify this month. Select another month or reopen the panel.' : 'Checking effective month…'}</p> :
           <div aria-live="polite" className="space-y-1 rounded bg-blue-50 p-3">
             <b>Monthly CAM preview · {formatMonth(effective)}</b>
             <p>Existing decision: {existing ? labels[existing.state] + ' · ' + monthlyEstimate(existing) : 'Unconfirmed'}</p>
@@ -350,7 +358,7 @@ function DecisionDrawer({ target, view, save, close, busy, error }: {
       <label className="block">Evidence reference<input required maxLength={300} className={input+' w-full'} value={evidence} onChange={e => setEvidence(e.target.value)}/></label>
       {selected && !selected.fullMonth && <p>Only full contract months can be scheduled.</p>}
       {error && <p role="alert" className="text-red-800">{error}</p>}
-      <button className="rounded bg-emerald-700 px-4 py-2 text-white disabled:opacity-50" disabled={busy || !selected?.fullMonth || !evidence.trim() || (!!asset && (!reason || (reason === 'Other' && !detail.trim())))}>
+      <button className="rounded bg-emerald-700 px-4 py-2 text-white disabled:opacity-50" disabled={busy || !!futureStart || !selected?.fullMonth || !evidence.trim() || (!!asset && (!reason || (reason === 'Other' && !detail.trim())))}>
         {busy ? 'Saving…' : asset ? 'Save decision' : confirmInvoices ? 'Confirm month' : 'Confirm schedule only'}</button>
     </form>
     {asset && <div className="mt-6"><b>Decision history</b><History single items={view.items} assets={view.assets} events={view.history.filter(e => e.assetId === asset.id)}/></div>}

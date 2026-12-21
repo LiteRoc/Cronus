@@ -61,6 +61,40 @@ export async function billingInventory(contract, items, core) {
   });
 }
 
+// A first addition supplies a lower bound only. It cannot establish a price,
+// a removal cutoff, or the start of billing within the effective month.
+export function monthlyInventory(contract, assets, items, month) {
+  const first = new Map();
+  const uncertain = new Set();
+  for (const change of contract.amendments ?? []) {
+    if (change.status !== 'applied') continue;
+    for (const line of change.items ?? []) {
+      const id = String(line.assetId);
+      const date = change.date;
+      if (change.excludeFromFinancials || !(date instanceof Date) || !Number.isFinite(+date) ||
+          date < contract.startDate || date > contract.endDate) {
+        uncertain.add(id);
+        continue;
+      }
+      const previous = first.get(id);
+      if (!previous || date < previous.date) first.set(id, change);
+      else if (+date === +previous.date) uncertain.add(id);
+    }
+  }
+  // Preserve earlier billing evidence even when that decision has since ended.
+  for (const item of items) {
+    const id = String(item.assetId);
+    const event = first.get(id);
+    if (event && item.from < event.date.toISOString().slice(0, 7)) uncertain.add(id);
+  }
+  return assets.map(asset => {
+    const event = first.get(asset.id);
+    if (uncertain.has(asset.id) || event?.changeType !== 'add') return asset;
+    const coverageStart = event.date.toISOString().slice(0, 10);
+    return coverageStart.slice(0, 7) > month ? { ...asset, coverageStart } : asset;
+  });
+}
+
 export function nextRevision({ prior, body, month, assets, inventoryKey, fingerprint, actor, now, comparison }) {
   const { action, evidence, assetId, reason, state, annualCents, invoiceStatus } = body;
   const allowed = ['action','evidence','token', ...(action === 'confirm'
@@ -75,9 +109,10 @@ export function nextRevision({ prior, body, month, assets, inventoryKey, fingerp
   const revision = { approvedBy: actor, approvedAt: now, evidence: evidence.trim(), inventoryKey,
     effectiveMonth: month, action, items, confirmedMonths: confirmed, invoiceChecks: checks };
   if (action === 'confirm') {
+    const eligible = assets.filter(a => !a.coverageStart);
     const live = items.filter(x => applies(x, month));
-    if (!assets.length || live.length !== assets.length || live.some(x => x.state === 'review' || !validDecision(x)) ||
-      assets.some(a => live.filter(x => String(x.assetId) === a.id).length !== 1)) {
+    if (!eligible.length || live.length !== eligible.length || live.some(x => x.state === 'review' || !validDecision(x)) ||
+      eligible.some(a => live.filter(x => String(x.assetId) === a.id).length !== 1)) {
       throw new BillingError('Review every equipment decision before confirming this month.', 409);
     }
     if (comparison.blockers.includes('Opening baseline unresolved')) {
@@ -96,6 +131,9 @@ export function nextRevision({ prior, body, month, assets, inventoryKey, fingerp
   }
   if (action !== 'decision' || !assets.some(a => a.id === assetId) || !validText(reason)) {
     throw new BillingError('Choose contract equipment and enter a decision reason.');
+  }
+  if (assets.some(a => a.id === assetId && a.coverageStart)) {
+    throw new BillingError('This equipment is not yet covered in the selected month.', 409);
   }
   const same = x => String(x.assetId) === assetId;
   const until = items.filter(x => same(x) && x.from > month).map(x => x.from).sort()[0] ?? null;

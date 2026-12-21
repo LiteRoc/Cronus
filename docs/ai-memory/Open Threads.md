@@ -1,15 +1,15 @@
 # Open Threads
 
-## December 20, 2026 - Phase 5B.2b.2 release checks
+## December 21, 2026 - Historical billing eligibility
 
-- Verify Gitea and Ubuntu against GitHub main. Preserve the server's local
-  core-service edits. Only frontend and contract-service need a restart.
-- Review the pilot in Amendments without submitting. Check the 16 opening
-  items against signed prices and resolve the penny difference before any
-  separate approval. Stop on an unexpected amount, status or missing reference.
-- Check the November subtotal and 33 decisions again. Review the ultrasound
-  catch-up, portable identity and rate, printer and missing customer authorization
-  separately. A match to the spreadsheet alone does not establish entitlement.
+- Phase 5B.2b.2 deployment and opening approval are complete. Preserve the
+  recorded historical rounding discrepancy in the audit trail.
+- The Phase 5B.2b.3 interface is approved. After release, verify pilot
+  counts separately afterward and investigate ambiguous additions individually.
+- Compare original records and replacement documentation for the two portable
+  tags sharing a serial. Keep their identities separate pending verification.
+- Review ultrasound authorization, startup proration, billing adjustments
+  and current payment status with management before customer contact or credits.
 
 ## December 18, 2026 - Phase 5B.2b expected billing
 
