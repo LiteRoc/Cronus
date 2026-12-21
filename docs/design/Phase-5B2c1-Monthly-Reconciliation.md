@@ -1,6 +1,6 @@
 # Monthly CAM reconciliation
 
-Phase 5B.2c.1 design and interface approved December 21, 2026. Implemented locally. Release pending.
+Phase 5B.2c.1 design and interface approved December 21, 2026. [Deployed and reviewed](../engineering-journal/2026-12-21-Monthly-CAM-Reconciliation.md) at `f981257`.
 
 ## Approved scope
 
@@ -107,7 +107,7 @@ Proposed follow-ons are discrepancy review and resolution history in
 Export parity remains required when comparison fields reach the CSV.
 Historical imports and live approvals need separate scope.
 
-## Implementation verification
+## Pre-release implementation verification
 
 The contract report shares the Equipment billing document projection,
 inventory digest and invoice fingerprint. Monthly cutoffs and eligible

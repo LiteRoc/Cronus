@@ -1,15 +1,19 @@
 # Current Context
 
+## December 21, 2026 - Phase 5B.2c.1 deployed and reviewed
+
+GitHub main, Gitea main and Ubuntu reached `f981257`. The read-only
+monthly CAM dashboard passed the live preliminary comparison check.
+[Deployment record](../engineering-journal/2026-12-21-Monthly-CAM-Reconciliation.md).
+Financial review remains open. The [5B.2c.2a design](../design/Phase-5B2c2a-Vendor-Agreement-History.md)
+was approved December 21, including a permanent Renewal dashboard entry
+in main navigation. Implementation has not started.
+
 ## December 21, 2026 - Phase 5B.2b.3 deployed and validated
 
 Both main branches and Ubuntu reached `c0fdbe6`. Nine live checkpoints
 matched the prior subtotals and expected decision counts. The schedules
-remain unconfirmed. See the [validation record](../engineering-journal/2026-12-21-Historical-Eligibility.md)
-and [5B.2c.1 dashboard design](../design/Phase-5B2c1-Monthly-Reconciliation.md).
-The approved design allows preliminary differences under evidence checks,
-separates confirmed above and below totals, and keeps the dashboard read-only.
-Implemented on `feat/monthly-financial-reconciliation` with synthetic checks.
-Jason approved the dashboard layout and terminology on December 21. Release is pending.
+remain unconfirmed. See the [validation record](../engineering-journal/2026-12-21-Historical-Eligibility.md).
 
 ## December 21, 2026 - Phase 5B.2b.2 deployed
 

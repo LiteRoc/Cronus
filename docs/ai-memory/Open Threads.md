@@ -4,11 +4,12 @@
 
 - Phase 5B.2b.2 deployment and opening approval are complete. Preserve the
   recorded historical rounding discrepancy in the audit trail.
-- All nine planned eligibility checks passed. The
-  [5B.2c.1 design](../design/Phase-5B2c1-Monthly-Reconciliation.md)
-  is implemented locally. The offline walkthrough received interface approval.
-  After deployment, compare the dashboard with Equipment billing in read-only mode.
+- Historical eligibility and the 5B.2c.1 deployment review are complete.
   Keep monthly confirmations and financial actions on hold.
+- Phase 5B.2c.2a design approved. Before implementation, specify how
+  existing vendor links and backdated corrections preserve report history.
+  Verify vendor dates, price changes and credits independently of customer
+  billing decisions before relying on estimated expenses.
 - Compare original records and replacement documentation for the two portable
   tags sharing a serial. Keep their identities separate pending verification.
 - Review ultrasound authorization, startup proration, billing adjustments
