@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { jest } from '@jest/globals';
+import Schedule from '../../models/EquipmentBillingSchedule.js';
 import Billing from '../../models/CustomerBillingDocument.js';
 import Contract from '../../models/Contract.js';
 import { createIsolatedMongoHarness } from '../../security/_tests_/securityTestHarness.js';
@@ -90,7 +91,7 @@ beforeEach(async () => {
 afterEach(async () => {
   // Cleanup is confined to collections connected by the isolated harness.
   try {
-    if (harness) await Promise.all([Billing.deleteMany({}), Contract.deleteMany({}), WorkOrder?.deleteMany({}), coreMongoose.model('Asset').deleteMany({})]);
+    if (harness) await Promise.all([Schedule.deleteMany({}), Billing.deleteMany({}), Contract.deleteMany({}), WorkOrder?.deleteMany({}), coreMongoose.model('Asset').deleteMany({})]);
   } finally { jest.restoreAllMocks(); }
 });
 afterAll(async () => { if (harness) await harness.stop(); });
@@ -448,4 +449,33 @@ test('billing failure leaves the rest of the report available and does not revea
   expect(body.data.billingReconciliation).toEqual({ available: false });
   expect(body.data.reconciliation).toBeDefined();
   expect(JSON.stringify(body)).not.toContain('private-database-error');
+});
+
+test('monthly dashboard matches equipment billing, detects stale evidence and preserves invoice detail', async () => {
+  const scope = {facilityId:facility,contractId:contract._id};
+  await Contract.collection.updateOne({_id:contract._id},{$set:{coveredAssets:[asset]}});
+  inventoryLookup.mockResolvedValue({data:{assets:[{_id:asset,facilityId:facility,status:'Active'}]}});
+  await Billing.collection.insertOne({...scope,__v:0,documents:[{kind:'invoice',status:'verified',
+    data:{documentNumber:'D-1',documentDate:period.endDate,periodStart:period.startDate,periodEnd:period.endDate,
+      lines:[{_id:id(),category:'recurring',amountCents:11500}]}}]});
+  const path = '/contracts/'+contract._id+'/equipment-billing';
+  const read = async () => (await request(app).get(path).set(headers()).query({month:'2026-02'}).expect(200)).body;
+  const save = async body => request(app).post(path).set(headers()).query({month:'2026-02'})
+    .send({token:(await read()).token,evidence:'private-test',...body}).expect(201);
+  const dashboard = async () => (await report().expect(200)).body.data.billingReconciliation;
+  await save({action:'decision',assetId:String(asset),reason:'private-test',state:'billable',annualCents:120000});
+  const preview = await dashboard();
+  expect(preview.months[0]).toMatchObject({subtotalCents:10000,preliminaryCents:1500,varianceCents:null});
+  await save({action:'confirm',invoiceStatus:'complete'});
+  const before = await Schedule.collection.findOne(scope);
+  const result = await dashboard();
+  expect(result.months[0]).toMatchObject((await read()).comparison);
+  expect(result.summary).toEqual({aboveCents:1500,belowCents:0,netCents:1500});
+  expect(JSON.stringify(result)).not.toMatch(/private-test|inventoryKey|fingerprint|approvedBy/);
+  expect(await Schedule.collection.findOne(scope)).toEqual(before);
+  await Billing.collection.updateOne(scope,{$inc:{__v:1}});
+  expect((await dashboard()).months[0]).toMatchObject({preliminaryCents:null,varianceCents:null,
+    blockers:expect.arrayContaining(['Invoice evidence needs review'])});
+  jest.spyOn(Schedule,'findOne').mockImplementation(()=>{throw new Error('private-test');});
+  expect(await dashboard()).toMatchObject({comparisonUnavailable:true,issued:{net:11500}});
 });

@@ -20,7 +20,7 @@ export function validDecision(item) {
 
 // Round only the aggregate. Integer arithmetic avoids losing a cent near
 // the safe-integer limit. A positive half cent rounds up.
-const monthly = annual => Number((BigInt(annual) + 6n) / 12n);
+export const monthly = annual => Number((BigInt(annual) + 6n) / 12n);
 
 function calculateMonth(month, revision, items, flags) {
   const active = new Map();
@@ -50,6 +50,13 @@ function calculateMonth(month, revision, items, flags) {
     expectedCents: flags.size ? null : monthly(annual), flags: [...flags] };
 }
 
+export function approvedRevision(schedule) {
+  const latest = Array.isArray(schedule?.revisions) ? schedule.revisions.at(-1) : null;
+  return latest && id(latest.approvedBy) && date(latest.approvedAt) &&
+    text(latest.evidence) && Array.isArray(latest.confirmedMonths) &&
+    Array.isArray(latest.items) ? latest : null;
+}
+
 // A revision replaces the whole previous schedule, including the set of
 // months confirmed complete. A new revision must retain historical periods.
 export function expectedBilling({ contract, schedule, period }) {
@@ -63,10 +70,7 @@ export function expectedBilling({ contract, schedule, period }) {
   if (![start, end, period.start, period.endExclusive].every(date) ||
       start >= end || period.start >= period.endExclusive) throw new Error('Invalid billing period');
 
-  const latest = Array.isArray(schedule?.revisions) ? schedule.revisions.at(-1) : null;
-  const revision = latest && id(latest.approvedBy) && date(latest.approvedAt) &&
-    text(latest.evidence) && Array.isArray(latest.confirmedMonths) &&
-    Array.isArray(latest.items) ? latest : null;
+  const revision = approvedRevision(schedule);
   const months = [];
   const cursor = new Date(period.start);
   cursor.setUTCDate(1);

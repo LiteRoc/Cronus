@@ -1,5 +1,16 @@
 # Current Context
 
+## December 21, 2026 - Phase 5B.2b.3 deployed and validated
+
+Both main branches and Ubuntu reached `c0fdbe6`. Nine live checkpoints
+matched the prior subtotals and expected decision counts. The schedules
+remain unconfirmed. See the [validation record](../engineering-journal/2026-12-21-Historical-Eligibility.md)
+and [5B.2c.1 dashboard design](../design/Phase-5B2c1-Monthly-Reconciliation.md).
+The approved design allows preliminary differences under evidence checks,
+separates confirmed above and below totals, and keeps the dashboard read-only.
+Implemented on `feat/monthly-financial-reconciliation` with synthetic checks.
+Jason approved the dashboard layout and terminology on December 21. Release is pending.
+
 ## December 21, 2026 - Phase 5B.2b.2 deployed
 
 GitHub main, Gitea main and the Ubuntu checkout reached `629a2d7`.
@@ -8,7 +19,7 @@ core-service edits and separately approved the opening inventory correction.
 The review distinguished coverage dates from customer billing dates.
 Management review remains open. Keep financial workpapers outside Git.
 
-Phase 5B.2b.3 passed the offline walkthrough and received interface approval. Release is pending. See the [eligibility rules](../engineering-journal/2026-12-21-Historical-Eligibility.md).
+Phase 5B.2b.3 passed the offline walkthrough and received interface approval before rollout.
 
 ## December 18, 2026 - Phase 5B.2b.1 reviewed
 

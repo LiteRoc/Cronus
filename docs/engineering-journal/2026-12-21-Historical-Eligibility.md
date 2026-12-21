@@ -45,4 +45,19 @@ data and mocked requests. February allowed the confirmation dialog with
 one eligible asset. March required the new asset and blocked backdating
 into February. Both filters worked. The phone table scrolls horizontally.
 The walkthrough did not submit a confirmation or connect to live services.
-Jason approved the interface on December 21, 2026. Release is pending.
+Jason approved the interface on December 21, 2026.
+
+## Deployment and live validation
+
+Operator output showed GitHub main, Gitea main and detached Ubuntu HEAD at
+`c0fdbe6`. The three existing local core-service changes remained in place.
+The frontend and contract service restarted successfully. Core and MongoDB
+stayed up and the contract lifecycle scheduler remained disabled.
+
+Nine operator screenshots across three calendar years matched all expected
+decision counts and pre-release schedule subtotals. Each month showed 100%
+of eligible decisions recorded and zero awaiting review. The sample covered
+deferred billing, new additions, exclusions and a month with a verified invoice.
+No monthly confirmation was submitted during validation. These checks do not
+establish invoice completeness, equipment identity or customer authorization.
+The private reconciliation and any adjustments remain under management review.

@@ -1,4 +1,6 @@
-import Billing from '../models/CustomerBillingDocument.js';
+import Schedule from '../models/EquipmentBillingSchedule.js';
+import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
+import { monthlyReconciliation } from '../services/monthlyReconciliation.js';
 import { reconcileBilling } from '../services/billingReconciliation.js';
 import Contract from '../models/Contract.js';
 import { buildSigmaReport, reportPeriod } from '../services/sigmaReportService.js';
@@ -22,15 +24,18 @@ export async function getSigmaContractReport(req, res) {
     }
     const data = await buildSigmaReport({ contract, coreClient: req.core, period });
     try {
-      // Include earlier invoices and later credits. Exclude notes, evidence,
-      // identifiers used for deduplication, payment details and audit data.
-      const groups = await Billing.find({ facilityId, contractId: contract._id })
-        .select('-_id documents.kind documents.status documents.data.documentNumber ' +
-          'documents.data.documentDate documents.data.periodStart documents.data.periodEnd ' +
-          'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
-          'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd')
-        .sort({ _id: 1 }).lean();
-      data.billingReconciliation = reconcileBilling({ groups, contract, period, generatedAt: new Date(data.generatedAt) });
+      const scope = { facilityId, contractId: contract._id };
+      const groups = await billingGroups(scope);
+      const input = { groups, contract, period, generatedAt: new Date(data.generatedAt) };
+      try {
+        const stored = await Schedule.findOne(scope).select({ revisions: { $slice: -1 } }).lean();
+        const snapshot = await billingSnapshot({ contract, scope, prior: stored?.revisions?.at(-1),
+          groups, core: req.core });
+        data.billingReconciliation = monthlyReconciliation({ ...input, snapshot });
+      } catch {
+        // Schedule and inventory errors must not obscure verified invoices.
+        data.billingReconciliation = { ...reconcileBilling(input), comparisonUnavailable: true };
+      }
     } catch {
       data.billingReconciliation = { available: false };
     }

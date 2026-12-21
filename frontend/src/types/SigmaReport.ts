@@ -33,14 +33,25 @@ export type BillingTotals = {
   recurring: number; additional: number; credits: number; recurringCredits: number;
   netRecurring: number; net: number; lines: number;
 };
+export type ServiceMonth = { month: string; totals: BillingTotals | null; documents: string[]; flags: string[] };
+export type ComparedMonth = ServiceMonth & {
+  status: 'above' | 'below' | 'pending' | 'matched';
+  subtotalCents: number | null; expectedCents: number | null; actualCents: number | null;
+  preliminaryCents: number | null; varianceCents: number | null; blockers: string[];
+  adjustmentCents: number; recurringChargeCents: number | null;
+};
+export type MonthlyComparison = {
+  summary: { aboveCents: number; belowCents: number; netCents: number } | null;
+  comparableCount: number; months: ComparedMonth[];
+};
 export type BillingReconciliation = { available: false } | {
   available: true;
   issued: BillingTotals | null;
   allocated: BillingTotals | null;
-  months: { month: string; totals: BillingTotals | null; documents: string[]; flags: string[] }[];
+  comparisonUnavailable?: boolean;
   unallocated: { number: string; issued: string; start?: string; end?: string;
     category: string; amount: number; reason: string }[];
-};
+} & (MonthlyComparison | { summary?: undefined; months: ServiceMonth[] });
 
 export interface SigmaReport {
   billingReconciliation?: BillingReconciliation;

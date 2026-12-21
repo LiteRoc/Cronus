@@ -4,8 +4,11 @@
 
 - Phase 5B.2b.2 deployment and opening approval are complete. Preserve the
   recorded historical rounding discrepancy in the audit trail.
-- The Phase 5B.2b.3 interface is approved. After release, verify pilot
-  counts separately afterward and investigate ambiguous additions individually.
+- All nine planned eligibility checks passed. The
+  [5B.2c.1 design](../design/Phase-5B2c1-Monthly-Reconciliation.md)
+  is implemented locally. The offline walkthrough received interface approval.
+  After deployment, compare the dashboard with Equipment billing in read-only mode.
+  Keep monthly confirmations and financial actions on hold.
 - Compare original records and replacement documentation for the two portable
   tags sharing a serial. Keep their identities separate pending verification.
 - Review ultrasound authorization, startup proration, billing adjustments

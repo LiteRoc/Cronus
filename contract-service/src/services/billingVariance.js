@@ -1,5 +1,5 @@
 import { reconcileBilling } from './billingReconciliation.js';
-import { expectedBilling } from './expectedBilling.js';
+import { expectedBilling, monthly } from './expectedBilling.js';
 
 function safe(value) {
   if (!Number.isSafeInteger(value)) throw new RangeError('Unsafe billing comparison');
@@ -48,7 +48,7 @@ function compare(row, basis, confirmations, rate) {
 // Pure backend calculation. The caller must supply the same scoped report
 // inputs for both views. Null groups represent a failed read, [] a successful one.
 export function billingVariance({ contract, schedule, period, groups, generatedAt,
-  confirmations = [], rate }) {
+  confirmations = [], rate, monthContext }) {
   if (groups == null) return { available: false };
   if (!(generatedAt instanceof Date) || !Number.isFinite(+generatedAt)) {
     throw new Error('Invalid generation time');
@@ -62,7 +62,20 @@ export function billingVariance({ contract, schedule, period, groups, generatedA
   const months = observed.months.map((row, index) => {
     const basis = expected.months[index];
     if (basis?.month !== row.month) throw new Error('Inconsistent service months');
-    const result = compare(row, basis, confirmations.filter(p => p.month === row.month), rate);
+    const context = monthContext?.(row.month);
+    if (context?.blockers.length) {
+      basis.flags.push(...context.blockers);
+      basis.expectedCents = null;
+    }
+    const proofs = context?.staleInvoice ? [] : confirmations.filter(p => p.month === row.month);
+    const result = compare(row, basis, proofs,
+      context ? context.rate : rate);
+    if (context) {
+      if (context.staleInvoice) result.blockers.push('Invoice evidence needs review');
+      result.adjustmentCents = row.comparisonFacts.adjustments;
+      result.subtotalCents = basis.flags.every(flag => flag === 'Schedule incomplete')
+        ? monthly(basis.supportedAnnualCents) : null;
+    }
     if (result.varianceCents === null) excludedMonths.push(row.month);
     else for (const key of Object.keys(totals)) totals[key] = safe(totals[key] + result[key]);
     return result;

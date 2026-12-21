@@ -5,6 +5,7 @@ import { useFacility } from '../../../context/FacilityContext';
 import { getSigmaContractReport } from '../../../services/contractAPI';
 import type { PendingExposure, SigmaReport } from '../../../types/SigmaReport';
 import { sigmaReportCsv } from '../../../utils/sigmaReportCsv';
+import MonthlyComparisonPanel, { type MonthFilter } from './MonthlyComparisonPanel';
 import AmendmentReview from './AmendmentReview';
 import BillingReconciliationPanel from './BillingReconciliationPanel';
 import ContractReconciliationPanel from './ContractReconciliationPanel';
@@ -40,7 +41,9 @@ function ExposureReview({ review }: { review: PendingExposure }) {
   </section>;
 }
 
-export default function SigmaContractReport({ contractId, contractType, active, onLinked, onOpenBilling }: {
+export default function SigmaContractReport({ contractId, contractType, active, onLinked, onOpenBilling, onOpenMonth, showing = true }: {
+  showing?: boolean;
+  onOpenMonth?: (month: string) => void;
   onOpenBilling?: (number: string) => void;
   contractId: string; contractType: string; active?: boolean; onLinked?: () => void;
 }) {
@@ -52,18 +55,26 @@ export default function SigmaContractReport({ contractId, contractType, active, 
   const [report, setReport] = React.useState<SigmaReport | null>(null);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const [filter, setFilter] = React.useState<MonthFilter>('all');
   const request = React.useRef(0);
   const context = `${contractId}|${selectedFacilityId}|${user?.role}`;
+  const range = context + '|' + startDate + '|' + endDate;
   const currentContext = React.useRef(context);
-  currentContext.current = context;
-  React.useEffect(() => { request.current++; setReport(null); setError(''); setLoading(false); }, [context]);
+  currentContext.current = range;
+  React.useEffect(() => { request.current++; setReport(null); setError(''); setLoading(false); setFilter('all'); }, [range]);
   const visible = report && report.contract.id === contractId && report.contract.facilityId === selectedFacilityId &&
     report.period.startDate === startDate && report.period.endDate === endDate ? report : null;
+  const previouslyShown = React.useRef(showing);
+  React.useEffect(() => {
+    const returning = showing && !previouslyShown.current;
+    previouslyShown.current = showing;
+    if (returning && visible && user?.role === 'admin' && contractType === 'customer') void generate();
+  }, [showing]);
   if (user?.role !== 'admin' || contractType !== 'customer') return null;
   async function generate(event?: React.FormEvent) {
     event?.preventDefault();
     if (!selectedFacilityId) { setError('Select a hospital before generating a report.'); return; }
-    const sequence = ++request.current, requestedContext = context;
+    const sequence = ++request.current, requestedContext = range;
     setLoading(true); setReport(null); setError('');
     try {
       const data = await getSigmaContractReport(contractId, startDate, endDate, selectedFacilityId);
@@ -102,6 +113,11 @@ export default function SigmaContractReport({ contractId, contractType, active, 
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {visible && <>
       <div className="text-sm"><strong>{visible.contract.number} — {visible.contract.name}</strong><p>{facility?.name ?? visible.contract.facilityId} · {visible.period.startDate} through {visible.period.endDate} · Generated {visible.generatedAt}</p></div>
+      {visible.billingReconciliation?.available && visible.billingReconciliation.summary !== undefined &&
+        <MonthlyComparisonPanel review={visible.billingReconciliation} filter={filter} setFilter={setFilter}
+          openMonth={onOpenMonth} openInvoice={onOpenBilling}/>}
+      {visible.billingReconciliation?.available && visible.billingReconciliation.comparisonUnavailable &&
+        <p role="alert">Schedule comparison unavailable. Verified billing details are shown below.</p>}
       {visible.reconciliation && <ContractReconciliationPanel review={visible.reconciliation} />}
       <BillingReconciliationPanel onOpenBilling={onOpenBilling} review={visible.billingReconciliation} />
       {estimate && <section aria-label="Operating estimate" className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">

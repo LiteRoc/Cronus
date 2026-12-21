@@ -1,11 +1,11 @@
 import Contract from '../models/Contract.js';
-import Billing from '../models/CustomerBillingDocument.js';
+import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import Schedule from '../models/EquipmentBillingSchedule.js';
 import { BillingError, validId } from '../services/customerBilling.js';
 import { billingVariance } from '../services/billingVariance.js';
 import { reconcileBilling } from '../services/billingReconciliation.js';
 import { checkRate } from '../services/contractReconciliation.js';
-import { billingInventory, monthlyInventory, digest, nextRevision, servicePeriod } from '../services/equipmentBilling.js';
+import { monthlyInventory, digest, nextRevision, servicePeriod } from '../services/equipmentBilling.js';
 
 let indexes;
 export async function equipmentBilling(req, res) {
@@ -22,25 +22,14 @@ export async function equipmentBilling(req, res) {
     if (!contract) return res.status(404).json({ error: 'Customer contract unavailable.' });
     const stored = await Schedule.findOne(scope);
     const prior = stored?.revisions.at(-1)?.toObject();
-    const inventory = await billingInventory(contract, prior?.items ?? [], req.core);
-    const groups = await Billing.find(scope).select('facilityId contractId __v documents.kind documents.status documents.history.action documents.history.at ' +
-      'documents.data.documentNumber documents.data.documentDate documents.data.periodStart documents.data.periodEnd ' +
-      'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
-      'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd').sort({ _id: 1 }).lean();
-    const inventoryKey = digest([inventory, contract.startDate, contract.endDate, contract.totalValue,
-      ...(contract.openingAmendmentId ? [contract.openingAmendmentId] : []),
-      contract.amendments?.map(a => [a.status, a.date, a.totalDelta, a.excludeFromFinancials])]);
+    const groups = await billingGroups(scope);
+    const { inventory, inventoryKey, fingerprint, latest, schedule, confirmations } =
+      await billingSnapshot({ contract, scope, prior, core: req.core, groups });
     // The stored inventory key spans months. Only the request token is month-specific.
     const assets = monthlyInventory(contract, inventory, prior?.items ?? [], month);
-    const fingerprint = digest(groups);
     const token = digest([scope, month, stored?.__v, inventoryKey, fingerprint, assets.map(a => a.coverageStart)]);
     const generatedAt = new Date();
     const rate = checkRate(contract, period.start, period.endExclusive);
-    const latest = prior && prior.inventoryKey === inventoryKey ? prior :
-      { ...prior, confirmedMonths: [], invoiceChecks: [] };
-    const schedule = prior ? { ...scope, revisions: [latest] } : null;
-    const confirmations = (latest.invoiceChecks ?? []).filter(x => x.fingerprint === fingerprint)
-      .map(x => ({ ...scope, month: x.month, evidence: x.evidence, status: x.status }));
     const result = billingVariance({ contract, period, generatedAt, groups, rate, schedule, confirmations });
     const comparison = result.months[0];
     const previous = new Date(period.start);

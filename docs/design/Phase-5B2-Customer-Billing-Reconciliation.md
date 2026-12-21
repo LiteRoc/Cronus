@@ -321,6 +321,7 @@ copy customer prices into asset records.
    Preserve earlier decisions and require review for ambiguous cases.
    See the [eligibility rules](../engineering-journal/2026-12-21-Historical-Eligibility.md).
    Live reconstruction and confirmation remain separate operator actions.
-4. 5B.2c presents comparisons in the report and CSV. An aggregate recurring
+4. 5B.2c starts with the [approved read-only dashboard design](Phase-5B2c1-Monthly-Reconciliation.md).
+   The proposed sequence moves new export fields to 5B.2c.3. An aggregate recurring
    invoice supports a monthly comparison. Identifying a specific omitted
    asset requires itemized evidence. Warranty alerts follow separately.

@@ -604,7 +604,8 @@ function ContractWorkspace() {
           contractId={contractId} status={contract.status} />}
       </div>
       <div hidden={section !== 'Reconciliation'}>
-        {reportAllowed && <SigmaContractReport key={valuationRevision} onOpenBilling={openInvoice}
+        {reportAllowed && <SigmaContractReport key={valuationRevision} onOpenBilling={openInvoice} showing={section === 'Reconciliation'}
+          onOpenMonth={billingAllowed ? value => { setMonth(value); navigateSection('Equipment billing'); } : undefined}
           contractId={contractId} contractType={contract.type}
           active={contract.status === 'active'} onLinked={() => {
             void mutate();

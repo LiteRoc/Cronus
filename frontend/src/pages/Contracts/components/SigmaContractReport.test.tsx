@@ -230,3 +230,56 @@ test.each([undefined, { available: false }])('absent or unavailable billing neve
   expect(await screen.findByText(/Billing history unavailable/)).toBeVisible();
   expect(screen.queryByText('Allocated service total')).toBeNull();
 });
+
+test('preliminary zero remains pending and drill-down refreshes the same range and filter', async () => {
+  const openMonth = vi.fn(), openInvoice = vi.fn();
+  const comparison = { ...report(), billingReconciliation: {
+    available:true, issued:null, allocated:null, unallocated:[], comparableCount:0, summary:null,
+    months:[{month:'2026-10',status:'pending',blockers:['Schedule incomplete'],flags:[],documents:['DEMO'],
+      actualCents:10000,expectedCents:null,subtotalCents:10000,preliminaryCents:0,varianceCents:null,
+      adjustmentCents:0,recurringChargeCents:10000,totals:null}] } };
+  state.get.mockResolvedValue(comparison);
+  const dashboard = (showing:boolean) => <MemoryRouter><SigmaContractReport contractId="contract-a"
+    contractType="customer" showing={showing} onOpenMonth={openMonth} onOpenBilling={openInvoice}/></MemoryRouter>;
+  const view=render(dashboard(true)); dates();
+  fireEvent.click(screen.getByText('Generate report'));
+  const filter=await screen.findByLabelText('Filter service months');
+  expect(screen.getByText('0 of 1')).toBeVisible();
+  expect(screen.getByText('Above schedule').nextElementSibling).toHaveTextContent('—');
+  fireEvent.change(filter,{target:{value:'matched'}});
+  expect(screen.getByText('No months match this filter.')).toBeVisible();
+  fireEvent.change(filter,{target:{value:'pending'}});
+  const row=screen.getByText('Oct 2026').closest('summary')!;
+  expect(row).toHaveTextContent('$0.00');
+  fireEvent.click(row);
+  expect(screen.getByText(/Schedule unconfirmed/)).toBeVisible();
+  fireEvent.click(screen.getByText('#DEMO'));
+  expect(openInvoice).toHaveBeenCalledWith('DEMO');
+  fireEvent.click(screen.getByText('Equipment billing · Oct 2026'));
+  expect(openMonth).toHaveBeenCalledWith('2026-10');
+  view.rerender(dashboard(false)); view.rerender(dashboard(true));
+  expect(await screen.findByLabelText('Filter service months')).toHaveValue('pending');
+  expect(state.get).toHaveBeenCalledTimes(2);
+  expect(state.get.mock.calls[1]).toEqual(state.get.mock.calls[0]);
+  expect(reviewApi.post).not.toHaveBeenCalled();
+});
+
+test('comparison failure still shows verified document links',async()=>{
+  state.get.mockResolvedValue({...report(),billingReconciliation:{available:true,comparisonUnavailable:true,
+    issued:null,allocated:null,unallocated:[],months:[{month:'2026-10',documents:['SAMPLE'],flags:[],totals:null}]}});
+  render(panel()); dates(); fireEvent.click(screen.getByText('Generate report'));
+  expect(await screen.findByText(/Schedule comparison unavailable/)).toBeVisible();
+  expect(screen.getByText('SAMPLE')).toBeVisible();
+  expect(screen.queryByText('Net variance')).toBeNull();
+});
+
+test('a late response cannot reappear after leaving and restoring a range',async()=>{
+  let finish!: (data:SigmaReport)=>void;
+  state.get.mockReturnValueOnce(new Promise<SigmaReport>(resolve=>{finish=resolve;}));
+  render(panel()); dates();
+  fireEvent.click(screen.getByText('Generate report'));
+  fireEvent.change(screen.getByLabelText('Start date'),{target:{value:'2026-10-02'}});
+  dates();
+  await act(async()=>finish(report()));
+  expect(screen.queryByText('Download CSV for Excel')).toBeNull();
+});

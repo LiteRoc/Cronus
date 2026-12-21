@@ -103,6 +103,10 @@ export function reconcileBilling({ groups, period, contract, generatedAt, includ
           }
           continue;
         }
+        if (includeComparisonFacts && !credit && category === 'adjustment') {
+          month.adjustments = (month.adjustments ?? 0) + amount;
+          if (!Number.isSafeInteger(month.adjustments)) throw new Error('Unsafe adjustment total');
+        }
         add(month.totals, amount, category, credit);
         if (recurring(category)) month.hasRecurring = true;
         else if (relevant) month.unresolvedRecurring = true;
@@ -126,7 +130,7 @@ export function reconcileBilling({ groups, period, contract, generatedAt, includ
       row.flags.add('No verified recurring charge');
     }
     const facts = includeComparisonFacts ? { comparisonFacts: {
-      hasRecurring: !!row.hasRecurring, charges: row.charges, closed: row.closed, fullMonth: !row.boundary,
+      adjustments: row.adjustments ?? 0, hasRecurring: !!row.hasRecurring, charges: row.charges, closed: row.closed, fullMonth: !row.boundary,
       pending: !!row.pendingRecurring, unresolved: !!row.unresolvedRecurring,
     } } : {};
     rows.push({ ...facts, month: row.month, totals: row.totals.lines ? row.totals : null,

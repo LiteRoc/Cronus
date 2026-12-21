@@ -95,6 +95,17 @@ export function monthlyInventory(contract, assets, items, month) {
   });
 }
 
+// Use the same completeness test for read-only previews and confirmation.
+export function decisionsComplete(assets, items, month) {
+  const required = new Set(assets.filter(a => !a.coverageStart).map(a => a.id));
+  if (!required.size) return false;
+  for (const item of items) {
+    if (!applies(item, month)) continue;
+    if (item.state === 'review' || !validDecision(item) || !required.delete(String(item.assetId))) return false;
+  }
+  return !required.size;
+}
+
 export function nextRevision({ prior, body, month, assets, inventoryKey, fingerprint, actor, now, comparison }) {
   const { action, evidence, assetId, reason, state, annualCents, invoiceStatus } = body;
   const allowed = ['action','evidence','token', ...(action === 'confirm'
@@ -109,10 +120,7 @@ export function nextRevision({ prior, body, month, assets, inventoryKey, fingerp
   const revision = { approvedBy: actor, approvedAt: now, evidence: evidence.trim(), inventoryKey,
     effectiveMonth: month, action, items, confirmedMonths: confirmed, invoiceChecks: checks };
   if (action === 'confirm') {
-    const eligible = assets.filter(a => !a.coverageStart);
-    const live = items.filter(x => applies(x, month));
-    if (!eligible.length || live.length !== eligible.length || live.some(x => x.state === 'review' || !validDecision(x)) ||
-      eligible.some(a => live.filter(x => String(x.assetId) === a.id).length !== 1)) {
+    if (!decisionsComplete(assets, items, month)) {
       throw new BillingError('Review every equipment decision before confirming this month.', 409);
     }
     if (comparison.blockers.includes('Opening baseline unresolved')) {
