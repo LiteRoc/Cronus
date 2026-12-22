@@ -1,14 +1,22 @@
 # Current Context
 
-## December 22, 2026 - Phase 5B.2c.2a deployed, date review open
+## December 22, 2026 - Phase 5B.2c.3a interface approved
 
-GitHub main, Gitea main and Ubuntu reached `7c9d9cc`. The
-[deployment review](../engineering-journal/2026-12-22-Vendor-Agreement-History.md)
-closed after read-only checks of renewals, history and two previews.
-Customer coverage includes the entire stated end date. The
-[5B.2c.2b review](../design/Phase-5B2c2b-Contract-Date-Consistency.md)
-reproduced a missing day and a partial final month. Calculations remain
-unchanged. Resolve these before reconstructing vendor costs.
+[Financial performance](../design/Phase-5B2c3a-Financial-Performance.md)
+adds a read-only comparison to Financials using the existing scoped Sigma
+report. Recurring billing is the default. The as-of view remains available.
+Local application type checking and 85 frontend contract tests passed.
+The owner approved the offline interface using synthetic inputs. Publication,
+deployment and live verification remain pending.
+
+## December 22, 2026 - Phase 5B.2c.2b deployed and reviewed
+
+GitHub main, Gitea main and Ubuntu reached `eb20896`. The
+[deployment checks](../engineering-journal/2026-12-22-Contract-Date-Consistency.md)
+verified the final covered day in vendor estimates and the full final billing
+month. The [vendor history release](../engineering-journal/2026-12-22-Vendor-Agreement-History.md)
+supports dated changes. Reconstruct vendor terms from source records before
+using them to assess margin. Keep financial workpapers outside Git.
 
 ## December 21, 2026 - Phase 5B.2c.1 deployed and reviewed
 

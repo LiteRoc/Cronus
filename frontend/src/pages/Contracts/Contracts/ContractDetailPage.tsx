@@ -6,6 +6,7 @@ import EquipmentBilling from '../components/EquipmentBilling';
 import OpeningInventory from '../components/OpeningInventory';
 import React from "react";
 import CustomerBilling, { type BillingHistoryHandle } from '../components/CustomerBilling';
+import FinancialPerformance from '../components/FinancialPerformance';
 import SigmaContractReport from '../components/SigmaContractReport';
 import VendorChangePreview from '../components/VendorChangePreview';
 import VendorResponsibilityPicker from '../components/VendorResponsibilityPicker';
@@ -991,6 +992,11 @@ function ContractWorkspace() {
       {contract.coverage?.vendorResponsibility.overlaps.some(item=>item.status==='requires_review')&&<p role="alert" className="text-amber-800">Overlapping vendor responsibilities require review; exclusivity is not configured.</p>}
       </div>
       <div hidden={section !== "Financials"} className="space-y-5">
+      {billingAllowed && selectedFacilityId && <FinancialPerformance
+        contractId={contractId} facilityId={selectedFacilityId} initialMonth={month} vendorLinks={vendorLinks}
+        showing={section === 'Financials'} navigate={navigateSection} openInvoice={openInvoice}
+        openMonth={value => { setMonth(value); navigateSection('Equipment billing'); }} />}
+      <h2 className="font-semibold text-lg">Contract value and year-to-date results</h2>
       {valueError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           Unable to calculate contract value for the selected date.

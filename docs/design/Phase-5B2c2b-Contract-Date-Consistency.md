@@ -1,7 +1,7 @@
 # Phase 5B.2c.2b - Customer contract date consistency
 
 December 22, 2026. Business rule confirmed. Initial review of release
-`7c9d9cc` complete. Local correction tested. Release and deployment remain open.
+`7c9d9cc` complete. Released and verified on Ubuntu at `eb20896`.
 
 ## Confirmed business rule
 
@@ -102,10 +102,16 @@ Local checks passed 304 Jest tests in contract services, routes and jobs,
 44 native tests and 77 frontend contract tests. TypeScript and whitespace
 checks passed. These checks did not inspect production records.
 
-Before rollout, compare any imported midnight end dates with their source
+Compare ambiguous imported midnight end dates with their source
 agreements. An old first-uncovered date is indistinguishable from a last
 covered date by timestamp alone. No migration is included. The billing
 snapshot hashes stored dates and inventory, so this calculation change
 alone does not invalidate confirmations. Review any affected previously
-confirmed periods separately. Repeat read-only final-month and preview
-checks on the deployed build before relying on totals.
+confirmed periods separately.
+
+## Deployment acceptance
+
+The [December 22 deployment](../engineering-journal/2026-12-22-Contract-Date-Consistency.md)
+passed both read-only checks. The vendor estimate included the last covered
+day and equipment billing recognized a complete final calendar month.
+No live schedule confirmation or vendor change was needed.

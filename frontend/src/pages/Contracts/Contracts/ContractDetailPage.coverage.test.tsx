@@ -64,6 +64,7 @@ vi.mock('@/utils/toastUtils', () => ({
   showError: state.error
 }));
 vi.mock('@/services/contractAPI', () => ({
+  getSigmaContractReport: vi.fn(() => new Promise(() => {})),
   createDraftAmendment: vi.fn(),
   getContractLifecycleIntelligence: vi.fn(),
   previewApplyAmendment: vi.fn(),
@@ -149,6 +150,7 @@ test('customer workspace opens on Overview and all nine sections are reachable',
     'Customer invoices','Reconciliation','Financials','History','Overview']) {
     const tab = screen.getByRole('button', { name });
     fireEvent.click(tab);
+    if (name === 'Financials') expect(screen.getByRole('region', {name:'Financial performance'})).toBeVisible();
     if (name === 'Amendments') expect(screen.getByText('Opening review panel')).toBeVisible();
     expect(tab).toHaveAttribute('aria-current','page');
   }

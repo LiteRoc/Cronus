@@ -1,15 +1,22 @@
 # Open Threads
 
-## December 22, 2026 - Phase 5B.2c.2b date consistency
+## December 22, 2026 - Financial performance review
 
-- [Review findings and acceptance cases](../design/Phase-5B2c2b-Contract-Date-Consistency.md).
-  Include the final customer day in reports, estimates, service eligibility
-  and scheduling. Preserve the 365-day divisor and explicit range boundaries.
-- Check legacy timestamp conventions before changing calculations. Review
-  lifecycle and work order behavior separately. No data migration approved.
-- Keep vendor reconstruction open until date handling is verified. Use dated
-  vendor evidence for price, equipment and credit changes. Review partial
-  replacements separately from full renewals.
+- Offline interface review is complete. Validate the scoped response and links on deployment.
+- Follow up on coordinated billing and vendor review, vendor credit tracking,
+  unit-level pricing and cost attribution. Preserve separate decisions and
+  dates. Avoid automatically allocating bundled fees to individual units.
+
+## December 22, 2026 - Vendor cost history and legacy dates
+
+- The [inclusive date release](../engineering-journal/2026-12-22-Contract-Date-Consistency.md)
+  passed read-only deployment checks. Verify ambiguous imported end dates
+  against source agreements and review affected confirmations separately.
+  No migration or scheduler activation was authorized.
+- Establish the opening vendor scope and rate, then reconcile dated changes
+  against invoices and credits. Track equipment, price and credit dates
+  independently. Customer billing cutoffs alone cannot establish vendor
+  removals. Review partial replacements separately from full renewals.
 
 ## December 21, 2026 - Historical billing eligibility
 
