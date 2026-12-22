@@ -1,13 +1,12 @@
 # Current Context
 
-## December 22, 2026 - Phase 5B.2c.3a interface approved
+## December 22, 2026 - Phases 5B.2c.3a and 5B.2c.3a.1 deployed
 
-[Financial performance](../design/Phase-5B2c3a-Financial-Performance.md)
-adds a read-only comparison to Financials using the existing scoped Sigma
-report. Recurring billing is the default. The as-of view remains available.
-Local application type checking and 85 frontend contract tests passed.
-The owner approved the offline interface using synthetic inputs. Publication,
-deployment and live verification remain pending.
+GitHub main, Gitea main and Ubuntu reached `ce8e8f1`. The
+[deployment review](../engineering-journal/2026-12-22-Financial-Performance.md) confirmed the
+read-only Financials comparison and corrected text. All three estimates
+were unchanged. Recurring billing is the default. Actual net margin
+remains unknown. The existing as-of view and reconciliation report remain available.
 
 ## December 22, 2026 - Phase 5B.2c.2b deployed and reviewed
 

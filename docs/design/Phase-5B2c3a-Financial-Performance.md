@@ -3,6 +3,9 @@
 Approved December 22, 2026. Read-only addition above the existing as-of
 view on Financials. Reconciliation retains the internal report and CSV.
 
+[Deployment closed December 22, 2026](../engineering-journal/2026-12-22-Financial-Performance.md).
+The display correction in 5B.2c.3a.1 preserved the calculations.
+
 ## Operating questions
 
 What did we bill for recurring service? How does that compare with the

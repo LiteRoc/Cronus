@@ -1,11 +1,14 @@
 # Open Threads
 
-## December 22, 2026 - Financial performance review
+## December 22, 2026 - Financial performance follow-up
 
-- Offline interface review is complete. Validate the scoped response and links on deployment.
-- Follow up on coordinated billing and vendor review, vendor credit tracking,
-  unit-level pricing and cost attribution. Preserve separate decisions and
-  dates. Avoid automatically allocating bundled fees to individual units.
+- [Deployment review](../engineering-journal/2026-12-22-Financial-Performance.md) closed.
+  Check live month, invoice and agreement navigation during the next
+  routine review. Automated tests covered month and invoice callbacks.
+- Proposed 5B.2c.3b work covers customer billing and vendor coverage
+  exceptions. Preserve independent decisions and dates. Track vendor
+  credits, unit pricing and direct costs separately. Avoid automatically
+  allocating bundled fees to individual units.
 
 ## December 22, 2026 - Vendor cost history and legacy dates
 
