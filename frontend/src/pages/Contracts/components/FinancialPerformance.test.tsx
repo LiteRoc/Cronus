@@ -92,3 +92,18 @@ test('filters period end dates and keeps credit evidence separate', async () => 
   expect(screen.getByText(/Recorded end 2024-02-11/)).toBeVisible();
   expect(screen.queryByText(/Schedule incomplete/)).toBeNull();
 });
+
+test('renders readable separators, navigation, missing values and chart labels', async () => {
+  const {container} = render(<FinancialPerformance {...props}/>);
+  expect(screen.getByRole('status')).toHaveTextContent('Loading financial performance\u2026');
+  await screen.findByText('#42');
+  expect(screen.getByText('Service months \u00b7 UTC \u00b7 Before direct costs and overhead')).toBeVisible();
+  expect(screen.getByText('Items to review \u00b7 1')).toBeVisible();
+  expect(screen.getByText('Vendor fee estimate \u00b7 $30.00')).toBeVisible();
+  expect(screen.getByRole('cell', {name:'\u2014'})).toBeVisible();
+  expect(screen.getByRole('button', {name:'Open reconciliation \u2192'})).toBeVisible();
+  expect(screen.getByRole('button', {name:'Review agreements and history \u2192'})).toBeVisible();
+  const legend = screen.getByRole('list', {name:'Chart legend'});
+  expect(Array.from(legend.children, item => item.textContent)).toEqual(['Vendor fees','Contribution','Shortfall']);
+  expect(container.textContent).not.toMatch(/[\u00c2\u00e2\u00e3\ufffd]/);
+});

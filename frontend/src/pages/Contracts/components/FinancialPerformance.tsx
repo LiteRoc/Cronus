@@ -11,7 +11,7 @@ type Props = {
   openMonth: (month: string) => void; openInvoice: (number: string) => void;
   navigate: (tab: string) => void;
 };
-const usd = (n?: number | null) => n == null ? 'â€”' : money(n);
+const usd = (n?: number | null) => n == null ? '\u2014' : money(n);
 const card = 'rounded-xl border bg-white p-4 space-y-3 min-w-0';
 const link = 'text-blue-800 font-semibold hover:underline bg-transparent px-0 py-1';
 const table = 'w-full text-right whitespace-nowrap [&_th]:p-2 [&_td]:p-2 [&_tr]:border-b [&_th:first-child]:text-left [&_td:first-child]:text-left';
@@ -32,7 +32,7 @@ export default function FinancialPerformance(props: Props) {
   return <section aria-label="Financial performance" className="space-y-4 text-sm tabular-nums text-slate-900">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><h2 className="font-semibold text-xl">Financial performance</h2>
-        <p className="text-slate-600">Service months Â· UTC Â· Before direct costs and overhead</p></div>
+        <p className="text-slate-600">Service months &middot; UTC &middot; Before direct costs and overhead</p></div>
       <div className="flex flex-wrap items-end gap-2">
         <label>From<input type="month" className={'block ' + field} value={start} onChange={e => setStart(e.target.value)}/></label>
         <label>Through<input type="month" className={'block ' + field} value={end} onChange={e => setEnd(e.target.value)}/></label>
@@ -64,7 +64,7 @@ function Period(props: Props & { from: string; through: string; basis: number })
     return () => { current = false; };
   }, [contractId, facilityId, from, through]);
   if (failed) return <p role="alert">Unable to verify this report. Check the selected facility and refresh.</p>;
-  if (!report) return <p role="status">Loading financial performanceâ€¦</p>;
+  if (!report) return <p role="status">Loading financial performance&hellip;</p>;
   return <Dashboard {...props} report={report}/>;
 }
 
@@ -76,7 +76,7 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
   const labels = [bases[basis], 'Estimated vendor fees', 'Est. contribution', 'Est. margin'];
   const hints = [
     ['Net recurring charges', confirmed ? 'Confirmed schedule' : 'Unconfirmed schedule', 'Prorated value'][basis],
-    'Annual fees prorated over 365 days', 'Revenue basis less vendor fees', 'Preliminary · before overhead'
+    'Annual fees prorated over 365 days', 'Revenue basis less vendor fees', 'Preliminary \u00b7 before overhead'
   ];
   const values = [usd(amount), usd(fees), usd(contribution), margin];
   const { components, scopes } = report.costs;
@@ -93,9 +93,9 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
       if (m.varianceCents) reasons.add('Confirmed variance ' + money(m.varianceCents));
       if (m.preliminaryCents != null) reasons.add('Preliminary difference ' + money(m.preliminaryCents));
     }
-    if (reasons.size) issues.push(['Billing', m.month, [...reasons].join(' Â· ')]);
+    if (reasons.size) issues.push(['Billing', m.month, [...reasons].join(' \u00b7 ')]);
   }
-  for (const t of report.reconciliation?.terms ?? []) issues.push(['Vendors', t.vendor, t.reasons.join(' Â· ')]);
+  for (const t of report.reconciliation?.terms ?? []) issues.push(['Vendors', t.vendor, t.reasons.join(' \u00b7 ')]);
   for (const term of vendorLinks) {
     const end = term.endDate?.slice(0, 10);
     if (term.datesUnverified || !end || term.cancelled || end < report.period.startDate ||
@@ -122,7 +122,11 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
       <div className="space-y-4 min-w-0">
         <article className={card}>
           <h3 className="font-semibold text-base">Compare revenue bases</h3>
-          <p className="text-xs"><span className="text-blue-700">â–  Vendor fees</span>ã€€<span className="text-emerald-700">â–  Contribution</span>ã€€<span className="text-rose-700">â–  Shortfall</span></p>
+          <ul aria-label="Chart legend" className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-blue-600"/>Vendor fees</li>
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-emerald-600"/>Contribution</li>
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-rose-600"/>Shortfall</li>
+          </ul>
           {views.map((v,i) => <div key={i} className="flex gap-3 items-center" aria-hidden="true">
             <span className="w-28 sm:w-40">{bases[i]}</span>
             <div className="flex bg-slate-100 h-5 rounded overflow-hidden flex-1">
@@ -156,11 +160,11 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
           {!complete && <p>Monthly comparison unavailable for this range.</p>}
           {complete && compared.some(m => m.varianceCents == null) &&
             <p className="text-amber-900">Only confirmed comparisons show a variance. Expand the monthly review items for details.</p>}
-          <button className={link} onClick={() => navigate('Reconciliation')}>Open reconciliation â†’</button>
+          <button className={link} onClick={() => navigate('Reconciliation')}>Open reconciliation &rarr;</button>
         </article>
         <article className={card}>
           <h3 className="font-semibold text-base">One-time and other charges</h3>
-          <p>Allocated additional charges <b>{usd(allocated?.additional)}</b> Â· Other credits <b>{usd(allocated ? allocated.credits - allocated.recurringCredits : null)}</b></p>
+          <p>Allocated additional charges <b>{usd(allocated?.additional)}</b> &middot; Other credits <b>{usd(allocated ? allocated.credits - allocated.recurringCredits : null)}</b></p>
           <p>Net billed including additional charges <b>{usd(allocated?.net)}</b></p>
           <p className="text-slate-600">Includes any unclassified charges. Related expenses are unverified.</p>
         </article>
@@ -168,7 +172,7 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
       <div className="space-y-4 min-w-0">
         <article className={card}>
           <div className="flex justify-between items-center flex-wrap gap-2">
-            <h3 className="font-semibold text-base">Items to review Â· {shown.length}</h3>
+            <h3 className="font-semibold text-base">Items to review &middot; {shown.length}</h3>
             <select className={field} aria-label="Filter review topics" value={filter} onChange={e => setFilter(e.target.value)}>
               {['All topics','Billing','Vendors','Costs'].map(t => <option key={t}>{t}</option>)}
             </select>
@@ -181,15 +185,15 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
             </details>)}</div>
         </article>
         <article className={card}>
-          <h3 className="font-semibold text-base">Vendor fee estimate Â· {usd(fees)}</h3>
+          <h3 className="font-semibold text-base">Vendor fee estimate &middot; {usd(fees)}</h3>
           {report.vendorFees?.lines.map((line,i) => <details key={i} className="border-t pt-2">
-            <summary className="cursor-pointer"><b className="float-right">{usd(cents(line.amount))}</b>{line.vendor} Â· {line.coverage}</summary>
-            <p>{line.number} {line.days} days Â· {usd(cents(line.annualCost))} annually</p>
+            <summary className="cursor-pointer"><b className="float-right">{usd(cents(line.amount))}</b>{line.vendor} &middot; {line.coverage}</summary>
+            <p>{line.number} {line.days} days &middot; {usd(cents(line.annualCost))} annually</p>
           </details>)}
-          <button className={link} onClick={() => navigate('Vendor agreements')}>Review agreements and history â†’</button>
+          <button className={link} onClick={() => navigate('Vendor agreements')}>Review agreements and history &rarr;</button>
         </article>
         <article className={card}>
-          <h3 className="font-semibold text-base">Recorded costs Â· {report.activity.total} linked work orders</h3>
+          <h3 className="font-semibold text-base">Recorded costs &middot; {report.activity.total} linked work orders</h3>
           {Object.entries(costs).map(([label,cost]) => <div className="flex justify-between" key={label}>{label}
             <b>{report.activity.total && cost?.isComplete ? usd(cents(cost.total)) : 'Unknown'}</b></div>)}
           <p className="text-slate-600">Work orders are grouped by request date. Unlinked costs are excluded. Check for overlap with vendor agreements.</p>
