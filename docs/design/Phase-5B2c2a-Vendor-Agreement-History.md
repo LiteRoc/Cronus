@@ -1,6 +1,7 @@
 # Phase 5B.2c.2a — Vendor agreement history
 
-Design approved December 21, 2026. Implementation and deployment are pending.
+Design approved December 21, 2026. Deployed December 22, 2026.
+[Deployment and verification](../engineering-journal/2026-12-22-Vendor-Agreement-History.md).
 
 ## Approved interface
 
@@ -27,10 +28,20 @@ interval and the existing 365-day convention. Track the 120, 90, 60 and
 30-day renewal thresholds. Separate uncertain dates from past end dates.
 A past end date calls for review of possible replacement coverage.
 
-## Before implementation
+## Implemented behavior
 
-Define how to preserve existing agreements without inventing historical
-rates. Specify backdated correction, overlap and audit rules. Test facility
-access and historical report calculations with synthetic records. The
-preview simulates interactions only. Automated outreach and vendor invoice
-or credit processing remain outside this design.
+The stored agreement supplies the opening terms. No earlier rate is
+inferred. Each dated change records a full equipment and price snapshot.
+Backdating affects only the interval before the next decision. A correction
+on an existing revision date supersedes the earlier entry and retains its
+audit trail. The original opening day stays protected. A cancellation
+specifies the first uncovered day in the final period.
+
+Same-vendor overlapping terms require distinct equipment or complementary
+parts and labor coverage. A full renewal requires a linked, contiguous
+successor covering the previous equipment with matching coverage and
+verified successor dates. A past end date alone cannot establish a gap.
+
+Review impact is read-only. Saving requires a matching preview and writes
+the revision and audit entry together. Automated outreach and vendor
+invoice or credit processing remain outside this design.

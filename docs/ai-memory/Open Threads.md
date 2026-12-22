@@ -1,15 +1,22 @@
 # Open Threads
 
+## December 22, 2026 - Phase 5B.2c.2b date consistency
+
+- [Review findings and acceptance cases](../design/Phase-5B2c2b-Contract-Date-Consistency.md).
+  Include the final customer day in reports, estimates, service eligibility
+  and scheduling. Preserve the 365-day divisor and explicit range boundaries.
+- Check legacy timestamp conventions before changing calculations. Review
+  lifecycle and work order behavior separately. No data migration approved.
+- Keep vendor reconstruction open until date handling is verified. Use dated
+  vendor evidence for price, equipment and credit changes. Review partial
+  replacements separately from full renewals.
+
 ## December 21, 2026 - Historical billing eligibility
 
 - Phase 5B.2b.2 deployment and opening approval are complete. Preserve the
   recorded historical rounding discrepancy in the audit trail.
 - Historical eligibility and the 5B.2c.1 deployment review are complete.
   Keep monthly confirmations and financial actions on hold.
-- Phase 5B.2c.2a design approved. Before implementation, specify how
-  existing vendor links and backdated corrections preserve report history.
-  Verify vendor dates, price changes and credits independently of customer
-  billing decisions before relying on estimated expenses.
 - Compare original records and replacement documentation for the two portable
   tags sharing a serial. Keep their identities separate pending verification.
 - Review ultrasound authorization, startup proration, billing adjustments

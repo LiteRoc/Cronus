@@ -1,5 +1,15 @@
 # Current Context
 
+## December 22, 2026 - Phase 5B.2c.2a deployed, date review open
+
+GitHub main, Gitea main and Ubuntu reached `7c9d9cc`. The
+[deployment review](../engineering-journal/2026-12-22-Vendor-Agreement-History.md)
+closed after read-only checks of renewals, history and two previews.
+Customer coverage includes the entire stated end date. The
+[5B.2c.2b review](../design/Phase-5B2c2b-Contract-Date-Consistency.md)
+reproduced a missing day and a partial final month. Calculations remain
+unchanged. Resolve these before reconstructing vendor costs.
+
 ## December 21, 2026 - Phase 5B.2c.1 deployed and reviewed
 
 GitHub main, Gitea main and Ubuntu reached `f981257`. The read-only
@@ -7,7 +17,7 @@ monthly CAM dashboard passed the live preliminary comparison check.
 [Deployment record](../engineering-journal/2026-12-21-Monthly-CAM-Reconciliation.md).
 Financial review remains open. The [5B.2c.2a design](../design/Phase-5B2c2a-Vendor-Agreement-History.md)
 was approved December 21, including a permanent Renewal dashboard entry
-in main navigation. Implementation has not started.
+in main navigation. See the December 22 deployment update above.
 
 ## December 21, 2026 - Phase 5B.2b.3 deployed and validated
 
