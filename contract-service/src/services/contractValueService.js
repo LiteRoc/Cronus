@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const DAYS_PER_YEAR = 365;
 const toDate = (value) => (value instanceof Date ? new Date(value) : new Date(value));
@@ -100,7 +101,7 @@ export function proratedValueBetween(contract, rangeStart, rangeEnd) {
   if (end <= start) return 0;
 
   const termStart = validDate(contract.startDate, "contract startDate");
-  const termEnd = validDate(contract.endDate, "contract endDate");
+  const termEnd = validDate(contractEndExclusive(contract), "contract endDate");
   const clippedStart = start < termStart ? termStart : start;
   const clippedEnd = end > termEnd ? termEnd : end;
   if (clippedEnd <= clippedStart) return 0;

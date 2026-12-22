@@ -70,7 +70,7 @@ test.each([{ annualCents: undefined }, { annualCents: -1 }, { annualCents: 1.25 
   expect(run(items).expectedCents).toBeNull();
 });
 
-test('partial windows, leap February and exclusive contract end', () => {
+test('partial windows, leap February and inclusive contract end', () => {
   expect(amounts(run([item(3)], { contract: { ...contract, endDate: day('2024-03-01') },
     period: { ...period, start: day('2024-01-02') } }))).toEqual([null, 10000, null]);
   expect(amounts(run([item(3)], { contract: { ...contract, startDate: day('2024-01-15') },

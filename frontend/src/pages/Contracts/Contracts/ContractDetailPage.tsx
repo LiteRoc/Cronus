@@ -307,7 +307,7 @@ function ContractWorkspace() {
   const now = new Date();
   const previous = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,1)).toISOString().slice(0,7);
   const last = new Date(contract.endDate);
-  const lastMonth = Number.isFinite(+last) ? new Date(+last - 1).toISOString().slice(0,7) : previous;
+  const lastMonth = Number.isFinite(+last) ? last.toISOString().slice(0,7) : previous;
   const month = requestedMonth || [calendarDay(contract.startDate).slice(0,7), previous, lastMonth].sort()[1];
   const vendorLinks = contract.vendorLinks ?? [];
   //console.log("Current Contract Amendments:", contract.contractNumber, contract.amendments);

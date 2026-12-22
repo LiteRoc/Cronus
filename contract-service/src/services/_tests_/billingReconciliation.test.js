@@ -65,7 +65,7 @@ test('partial periods and out-of-term charges stay separate from service totals'
   expect(run([invoice()], { period: reportPeriod('2024-01-02', '2024-01-31') }).unallocated[0].reason)
     .toBe('Partial report month');
   const result = run([invoice(), invoice([extra], feb)], {
-    contract: { startDate: '2024-01-03', endDate: '2024-02-01' },
+    contract: { startDate: '2024-01-03', endDate: '2024-01-31' },
   });
   expect(result.allocated).toBeNull();
   expect(result.unallocated.map(l => l.reason)).toEqual(['Partial contract month', 'Outside contract']);

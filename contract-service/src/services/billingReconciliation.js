@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 // Current verified documents, in integer cents. Issue and service totals are
 // two views of the same charges and must never be added together.
 const day = 86400000;
@@ -26,6 +27,7 @@ function serviceDates(line, data) {
 
 function calendar(period, contract, generatedAt) {
   const months = new Map();
+  const termEnd = contractEndExclusive(contract);
   const cursor = new Date(period.start);
   cursor.setUTCDate(1);
   while (cursor < period.endExclusive) {
@@ -33,8 +35,8 @@ function calendar(period, contract, generatedAt) {
     cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     const month = dateKey(first).slice(0, 7);
     let boundary = null;
-    if (cursor <= new Date(contract.startDate) || first >= new Date(contract.endDate)) boundary = 'Outside contract';
-    else if (first < new Date(contract.startDate) || cursor > new Date(contract.endDate)) boundary = 'Partial contract month';
+    if (cursor <= new Date(contract.startDate) || first >= termEnd) boundary = 'Outside contract';
+    else if (first < new Date(contract.startDate) || cursor > termEnd) boundary = 'Partial contract month';
     else if (first < period.start || cursor > period.endExclusive) boundary = 'Partial report month';
     months.set(month, { month, start: dateKey(first), end: dateKey(new Date(+cursor - day)),
       boundary, closed: cursor <= generatedAt, totals: empty(), documents: new Set(),

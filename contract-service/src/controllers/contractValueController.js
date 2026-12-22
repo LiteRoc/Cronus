@@ -1,3 +1,4 @@
+import { contractEndExclusive } from '../services/contractDates.js';
 // src/controllers/contractValueController.js
 
 import { buildTenantFilter } from "../middleware/tenantScope.js";
@@ -40,7 +41,7 @@ export async function getContractValue(req, res) {
     }
 
     // Remaining term value as-of (optional but super useful)
-    const remainingTermValue = proratedValueBetween(contract, asOf, contract.endDate);
+    const remainingTermValue = proratedValueBetween(contract, asOf, contractEndExclusive(contract));
 
     // Build a lookup from effectiveDate+description to amendmentNumber (good enough if dates are unique)
     // Better: your builders should include amendmentId; but this is a fast bridge.

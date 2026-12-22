@@ -1,3 +1,4 @@
+import { utcDayStart } from '../services/contractDates.js';
 import Contract from "../models/Contract.js";
 import { applyApprovedAmendmentToContract } from "../services/amendmentLifecycleService.js";
 
@@ -36,15 +37,14 @@ function dueAmendmentReferences(contracts, now) {
 /**
  * Run lifecycle automation at an exact instant.
  *
- * Boundaries are inclusive for activation/effectivity and exclusive for expiry:
- * startDate <= now <= endDate activates, endDate < now expires, and amendment.date
- * <= now applies. The scheduler timezone controls when this exact-instant check runs;
- * stored dates are not rounded to UTC or local midnight.
+ * A midnight customer end covers that UTC day. Other end times, vendor
+ * contracts, activation and amendment effectivity retain instant semantics.
  */
 export async function runContractLifecycleJob({ actorId = null, dryRun = false, now = new Date() } = {}) {
   const effectiveNow = new Date(now);
   if (Number.isNaN(effectiveNow.getTime())) throw new Error("Lifecycle job requires a valid now value");
 
+  const finalDay = { type: 'customer', endDate: utcDayStart(effectiveNow) };
   const summary = {
     now: effectiveNow.toISOString(),
     dryRun,
@@ -59,7 +59,7 @@ export async function runContractLifecycleJob({ actorId = null, dryRun = false, 
     activationCandidates = await Contract.find({
       status: "approved",
       startDate: { $lte: effectiveNow },
-      endDate: { $gte: effectiveNow },
+      $or: [{ endDate: { $gte: effectiveNow } }, finalDay],
     });
   } catch (error) {
     summary.errors.push(errorEntry("find-contracts-to-activate", error));
@@ -84,6 +84,7 @@ export async function runContractLifecycleJob({ actorId = null, dryRun = false, 
     expirationCandidates = await Contract.find({
       status: "active",
       endDate: { $lt: effectiveNow },
+      $nor: [finalDay],
     });
   } catch (error) {
     summary.errors.push(errorEntry("find-contracts-to-expire", error));

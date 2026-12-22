@@ -1,3 +1,4 @@
+import { contractEndExclusive, utcDayStart } from '../services/contractDates.js';
 import Contract from '../models/Contract.js';
 import { resolveCurrentContractCoverage } from '../services/currentContractCoverage.js';
 
@@ -12,8 +13,9 @@ export async function amendmentReviewScope(req, res) {
     const contract = await Contract.findOne({ _id: req.params.id, facilityId, type: 'customer', status: 'active' })
       .select('facilityId startDate endDate amendments coveredAssets').lean();
     if (!contract) return res.status(404).json({ error: 'Active customer contract unavailable.' });
+    const end = contractEndExclusive(contract);
     const current = resolveCurrentContractCoverage(contract);
-    if (current.invalidReferenceCount || !(contract.startDate < contract.endDate)) {
+    if (current.invalidReferenceCount || !(contract.startDate < end)) {
       return res.status(409).json({ error: 'Check contract coverage and dates.' });
     }
     const covered = new Set(current.assetIds);
@@ -41,7 +43,8 @@ export async function amendmentReviewScope(req, res) {
       const competing = await Contract.find({
         _id: { $ne: contract._id }, facilityId, type: 'customer',
         status: { $in: ['active', 'expired', 'terminated', 'superseded'] },
-        startDate: { $lt: contract.endDate }, endDate: { $gt: contract.startDate },
+        startDate: { $lt: end },
+        $or: [{ endDate: { $gt: contract.startDate } }, { endDate: utcDayStart(contract.startDate) }],
         coveredAssets: { $in: targets },
       }).select('coveredAssets').lean();
       for (const other of competing) {
@@ -49,7 +52,7 @@ export async function amendmentReviewScope(req, res) {
       }
     }
     return res.json({ contractId: contract._id, facilityId: contract.facilityId, start: contract.startDate,
-      end: contract.endDate, additions, skipped, ambiguous: [...ambiguous] });
+      end, additions, skipped, ambiguous: [...ambiguous] });
   } catch {
     return res.status(503).json({ error: 'Unable to verify amendment coverage.' });
   }

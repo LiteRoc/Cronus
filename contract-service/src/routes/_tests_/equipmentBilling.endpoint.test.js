@@ -171,3 +171,13 @@ test('first applied add skips earlier months only and never creates a synthetic 
     await Contract.collection.replaceOne({_id:contract},original);
   }
 });
+
+test('a customer term ending on the last calendar day permits that full month only',async()=>{
+  await Contract.updateOne({_id:contract},{$set:{endDate:new Date('2024-06-30')}});
+  try {
+    await save((await read('2024-06').expect(200)).body,decision).expect(201);
+    await save((await read('2024-07').expect(200)).body,decision).expect(400);
+  } finally {
+    await Contract.updateOne({_id:contract},{$set:{endDate:new Date('2025-01-01')}});
+  }
+});

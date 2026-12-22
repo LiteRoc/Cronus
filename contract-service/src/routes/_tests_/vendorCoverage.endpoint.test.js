@@ -807,8 +807,9 @@ describe('read-only vendor change preview', () => {
     c = await seed({ coveredAssets:[a,b],vendorLinks:[parent,
       {...term(),renewedFrom:parent._id,startDate:'2027-03-01',endDate:'2028-02-29'}] });
     const {body:{data}} = await preview({effectiveDate:'2026-12-31'}).expect(200);
-    expect(data.before.remainingEstimate).toBe(20);
-    expect(data.after.remainingEstimate).toBe(10);
+    // Both December 31 and the customer's last day, January 1, are covered.
+    expect(data.before.remainingEstimate).toBe(40);
+    expect(data.after.remainingEstimate).toBe(20);
     expect(data.recordedStart).toBe('2026-01-01');
     expect(data.endDate).toBe('2027-02-28');
   });

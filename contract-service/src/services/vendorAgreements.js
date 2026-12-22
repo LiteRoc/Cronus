@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 import { vendorPeriods, vendorSnapshot } from './vendorPeriods.js';
 import { CoverageError, termsOverlap } from './currentContractCoverage.js';
 
@@ -80,7 +81,7 @@ function ratePeriods(link) {
 export function agreementEstimate(contract, from, until) {
   const lines = (contract.vendorLinks ?? []).flatMap(ratePeriods).map(link => {
     const {start, end} = termWindow(link, Math.max(+from, +new Date(contract.startDate)),
-      Math.min(+until, +new Date(contract.endDate)));
+      Math.min(+until, +contractEndExclusive(contract)));
     const days = Math.max(0, (end - start) / DAY);
     const valid = Number.isFinite(days) && Number.isFinite(link.annualCost) && link.annualCost >= 0 &&
       !(link.startDate && link.endDate && day(link.endDate) < day(link.startDate));

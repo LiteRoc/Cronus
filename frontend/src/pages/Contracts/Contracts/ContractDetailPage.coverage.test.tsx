@@ -4,7 +4,9 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 vi.mock('@/context/UserContext', () => ({ useUser: () => ({ user: { role: 'admin' } }) }));
 vi.mock('@/context/FacilityContext', () => ({ useFacility: () => ({ selectedFacilityId: 'F' }) }));
 vi.mock('../components/OpeningInventory', () => ({ default: () => <div>Opening review panel</div> }));
-vi.mock('../components/EquipmentBilling', () => ({ default: () => null }));
+vi.mock('../components/EquipmentBilling', () => ({
+  default: ({month}: {month:string}) => <span data-testid="billing-month">{month}</span>
+}));
 const state = vi.hoisted(() => ({
   preview: vi.fn(), record: vi.fn(), history: vi.fn(),
   overview: null as any,
@@ -350,4 +352,12 @@ test('saves the reviewed draft once and shows dated equipment and evidence', asy
   fireEvent.click(screen.getByRole('button',{name:/2026-01-01 to/}));
   expect(screen.getByText('Demo D')).toBeVisible();
   expect(screen.getByText(/Opening terms as recorded/)).toBeVisible();
+});
+
+test('a customer term ending on the first includes that month in the billing view', () => {
+  state.overview.contract.startDate = '2020-01-01';
+  state.overview.contract.endDate = '2020-03-01';
+  renderPage();
+  fireEvent.click(screen.getByRole('button', {name:'Equipment billing'}));
+  expect(screen.getByTestId('billing-month')).toHaveTextContent('2020-03');
 });

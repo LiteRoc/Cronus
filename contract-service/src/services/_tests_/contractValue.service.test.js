@@ -123,6 +123,6 @@ describe("Contract value proration and profitability revenue", () => {
     });
     expect(calculateCalendarYearRevenueAsOf(clipped, date("2026-02-01")).ytd).toBe(0);
     expect(calculateCalendarYearRevenueAsOf(clipped, date("2026-12-01")).ytd)
-      .toBeCloseTo(100000 * 31 / 365, 6);
+      .toBeCloseTo(100000 * 32 / 365, 6);
   });
 });

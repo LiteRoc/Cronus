@@ -1,3 +1,4 @@
+import { contractEndExclusive } from '../services/contractDates.js';
 import { vendorSnapshot } from '../services/vendorPeriods.js';
 import { commercialFields, validateAgreement, agreementEstimate, termWindow } from '../services/vendorAgreements.js';
 //src/controllers/contractController.js
@@ -684,7 +685,7 @@ export const previewApplyAmendment = async (req, res) => {
     const annualAfter = calculateAnnualValueAsOf(plainAfter, effectiveDate);
 
     // Remaining term exposure from effective date → contract end
-    const endDate = new Date(plainBefore.endDate);
+    const endDate = contractEndExclusive(plainBefore);
     const remainingBefore = proratedValueBetween(plainBefore, effectiveDate, endDate);
     const remainingAfter = proratedValueBetween(plainAfter, effectiveDate, endDate);
 

@@ -1,7 +1,7 @@
 # Phase 5B.2c.2b - Customer contract date consistency
 
 December 22, 2026. Business rule confirmed. Initial review of release
-`7c9d9cc` complete. Implementation and deployment remain open.
+`7c9d9cc` complete. Local correction tested. Release and deployment remain open.
 
 ## Confirmed business rule
 
@@ -80,3 +80,32 @@ Paths below are relative to `contract-service/src` unless specified.
    Repeat the read-only preview after deployment before relying on totals.
 
 [Deployment evidence](../engineering-journal/2026-12-22-Vendor-Agreement-History.md)
+
+## Local implementation and verification - December 22, 2026
+
+The working branch interprets UTC midnight customer ends as inclusive
+calendar dates. It preserves explicit non-midnight timestamps and standalone
+vendor contract semantics. Only contract ends are converted. Report ranges,
+as-of instants, vendor period ends and cancellation dates keep their own
+boundaries. Core receives the last included millisecond for by-contract
+requests and the next midnight for exclusive amendment review queries.
+
+The synthetic matrix above now produces the required results. The final
+day contributed one day of customer value and vendor cost. The isolated
+equipment billing endpoint accepted a full June decision and rejected July.
+The Sigma endpoint included the final millisecond and excluded the next
+midnight. Adjacent contracts did not trigger a shared-day warning. The
+lifecycle test activated a customer term on its last date and expired it
+at the next midnight. No scheduler was started.
+
+Local checks passed 304 Jest tests in contract services, routes and jobs,
+44 native tests and 77 frontend contract tests. TypeScript and whitespace
+checks passed. These checks did not inspect production records.
+
+Before rollout, compare any imported midnight end dates with their source
+agreements. An old first-uncovered date is indistinguishable from a last
+covered date by timestamp alone. No migration is included. The billing
+snapshot hashes stored dates and inventory, so this calculation change
+alone does not invalidate confirmations. Review any affected previously
+confirmed periods separately. Repeat read-only final-month and preview
+checks on the deployed build before relying on totals.

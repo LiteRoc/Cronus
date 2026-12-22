@@ -354,15 +354,16 @@ test('request-date boundaries exclude archived, unlinked, other-Contract and for
 });
 test('Contract term clips the Core query and prorated value consistently', async () => {
   await Contract.collection.updateOne({ _id: contract._id }, { $set: { startDate: new Date('2026-02-10'), endDate: new Date('2026-02-20') } });
-  const included = nativeWorkOrder({ requestDate: new Date('2026-02-19T23:59:59.999Z') });
-  await WorkOrder.collection.insertMany([included,
+  const included = ['2026-02-19T23:59:59.999Z','2026-02-20T00:00:00.000Z','2026-02-20T23:59:59.999Z']
+    .map(instant => nativeWorkOrder({requestDate:new Date(instant)}));
+  await WorkOrder.collection.insertMany([...included,
     nativeWorkOrder({ requestDate: new Date('2026-02-09T23:59:59.999Z') }),
-    nativeWorkOrder({ requestDate: new Date('2026-02-20T00:00:00.000Z') }),
+    nativeWorkOrder({ requestDate: new Date('2026-02-21T00:00:00.000Z') }),
   ]);
   const { body } = await report().expect(200);
-  expect(body.data.contractValue).toBe(100);
-  expect(body.data.workOrders.map(row => row.id)).toEqual([String(included._id)]);
-  expect(forwarded[0].params).toMatchObject({ start: '2026-02-10T00:00:00.000Z', end: '2026-02-19T23:59:59.999Z' });
+  expect(body.data.contractValue).toBe(110);
+  expect(body.data.workOrders.map(row => row.id).sort()).toEqual(included.map(row=>String(row._id)).sort());
+  expect(forwarded[0].params).toMatchObject({ start: '2026-02-10T00:00:00.000Z', end: '2026-02-20T23:59:59.999Z' });
 });
 test('empty population reports no work without certifying period margin', async () => {
   const { body } = await report().expect(200);
@@ -478,4 +479,24 @@ test('monthly dashboard matches equipment billing, detects stale evidence and pr
     blockers:expect.arrayContaining(['Invoice evidence needs review'])});
   jest.spyOn(Schedule,'findOne').mockImplementation(()=>{throw new Error('private-test');});
   expect(await dashboard()).toMatchObject({comparisonUnavailable:true,issued:{net:11500}});
+});
+
+test('amendment scope includes the final day and distinguishes adjoining from overlapping terms',async()=>{
+  const addition = await seedPending();
+  await Contract.collection.updateOne({_id:contract._id},{$set:{
+    startDate:new Date('2026-02-10'),endDate:new Date('2026-02-10'),coveredAssets:[asset],
+    amendments:[{...addition,status:'applied',appliedAt:new Date('2026-02-12')}]
+  }});
+  const path='/contracts/'+contract._id+'/amendment-review-scope';
+  const other = {_id:id(),type:'customer',status:'active',contractNumber:'TEST-ADJOINING',facilityId:facility,
+    startDate:new Date('2026-02-11'),endDate:new Date('2026-02-28'),coveredAssets:[asset]};
+  await Contract.collection.insertOne(other);
+  const result=await request(app).get(path).set(headers()).expect(200);
+  expect(result.body.end).toBe('2026-02-11T00:00:00.000Z');
+  expect(result.body.ambiguous).toEqual([]);
+  await Contract.collection.updateOne({_id:other._id},{$set:{
+    startDate:new Date('2026-02-01'),endDate:new Date('2026-02-10')
+  }});
+  const shared=await request(app).get(path).set(headers()).expect(200);
+  expect(shared.body.ambiguous).toEqual([String(asset)]);
 });

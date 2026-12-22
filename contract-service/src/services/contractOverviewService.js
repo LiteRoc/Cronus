@@ -1,3 +1,4 @@
+import { contractLastInstant } from './contractDates.js';
 import { vendorSnapshot, vendorPeriods } from './vendorPeriods.js';
 import { termWindow } from './vendorAgreements.js';
 import { isPreventiveMaintenance } from './workOrderClassification.js';
@@ -187,7 +188,7 @@ export const getContractOverviewService = async ({
   // 3) Fetch work orders (Option A: by contractId + contract date range)
   const now = new Date();
   const contractStart = contract.startDate ? new Date(contract.startDate) : null;
-  const contractEnd = contract.endDate ? new Date(contract.endDate) : null;
+  const contractEnd = contract.endDate ? contractLastInstant(contract) : null;
 
   const rangeStart = contractStart || new Date(Date.UTC(now.getUTCFullYear(), 0, 1, 0, 0, 0));
   const rangeEnd = contractEnd && contractEnd < now ? contractEnd : now;

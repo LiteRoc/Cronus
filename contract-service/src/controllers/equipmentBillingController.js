@@ -1,3 +1,4 @@
+import { contractEndExclusive } from '../services/contractDates.js';
 import Contract from '../models/Contract.js';
 import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import Schedule from '../models/EquipmentBillingSchedule.js';
@@ -37,7 +38,7 @@ export async function equipmentBilling(req, res) {
     const previousPeriod = servicePeriod(previous.toISOString().slice(0, 7));
     const trend = reconcileBilling({ contract, groups, generatedAt,
       period: { ...period, start: previous, startDate: previousPeriod.startDate } }).months;
-    const fullMonth = period.start >= contract.startDate && period.endExclusive <= contract.endDate;
+    const fullMonth = period.start >= contract.startDate && period.endExclusive <= contractEndExclusive(contract);
     if (req.method === 'POST') {
       if (!fullMonth) throw new BillingError('Only full contract months can be scheduled.');
       if (req.body?.token !== token) throw new BillingError('Billing changed. Refresh before saving.', 409);

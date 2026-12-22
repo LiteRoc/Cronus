@@ -199,3 +199,12 @@ describe("scheduled amendment lifecycle", () => {
     expect((await Contract.findById(active._id)).amendments[0].status).toBe("approved");
   });
 });
+
+test('midnight customer end permits activation through that day and expires next midnight', async () => {
+  const contract = await createContract({status:'approved',endDate:new Date('2026-08-23')});
+  const result = await runContractLifecycleJob({ now: NOW });
+  expect(result).toMatchObject({contractsActivated:1,contractsExpired:0,errors:[]});
+  expect((await Contract.findById(contract.id)).status).toBe('active');
+  const next = await runContractLifecycleJob({ now: new Date('2026-08-24') });
+  expect(next).toMatchObject({contractsExpired:1,errors:[]});
+});

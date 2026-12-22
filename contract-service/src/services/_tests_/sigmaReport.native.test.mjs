@@ -38,8 +38,8 @@ test('signed changes clip to the contract end, with no annual rate outside the t
     { status: 'applied', date: '2026-02-15', totalDelta: 150 },
   ] };
   const result = await build([], { contract: sample });
-  assert.equal(result.reconciliation.rate.annual, 3500);
-  assert.equal(result.reconciliation.rate.asOf, '2026-02-14T23:59:59.999Z');
+  assert.equal(result.reconciliation.rate.annual, 3650);
+  assert.equal(result.reconciliation.rate.asOf, '2026-02-15T23:59:59.999Z');
   const outside = await build([], { contract: sample, period: reportPeriod('2026-03-01','2026-03-02') });
   assert.equal(outside.reconciliation.rate, null);
 });

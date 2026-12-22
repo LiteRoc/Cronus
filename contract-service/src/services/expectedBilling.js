@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 // Inputs are approved customer schedules, never vendor prices, invoice amounts
 // or the contract's cumulative base. Month intervals are [from, until).
 export const monthPattern = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
@@ -66,7 +67,8 @@ export function expectedBilling({ contract, schedule, period }) {
         String(schedule.facilityId) !== String(contract.facilityId)))) {
     throw new Error('Invalid customer schedule scope');
   }
-  const start = contract.startDate, end = contract.endDate;
+  const start = contract.startDate, end = contractEndExclusive(contract);
+  if (!date(contract.endDate)) throw new Error('Invalid billing period');
   if (![start, end, period.start, period.endExclusive].every(date) ||
       start >= end || period.start >= period.endExclusive) throw new Error('Invalid billing period');
 

@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 // src/services/amendmentPreviewService.js
 import { applyAmendmentImpactToContract } from "./amendmentLifecycleService.js";
 import { calculateAnnualValueAsOf, proratedValueBetween } from "./contractValueService.js";
@@ -15,7 +16,7 @@ export function previewApplyApprovedAmendment(contract, idx) {
   // optional financial "before"
   const effectiveDate = new Date(amendment.date);
   const beforeAnnual = calculateAnnualValueAsOf(contract, effectiveDate);
-  const beforeRemainingTermValue = proratedValueBetween(contract, effectiveDate, new Date(contract.endDate));
+  const beforeRemainingTermValue = proratedValueBetween(contract, effectiveDate, contractEndExclusive(contract));
 
   // Clone contract in-memory (no DB writes)
   // contract is a Mongoose doc here; toObject gives a plain clone
@@ -31,7 +32,7 @@ export function previewApplyApprovedAmendment(contract, idx) {
 
   // optional financial "after"
   const afterAnnual = calculateAnnualValueAsOf(clone, effectiveDate);
-  const afterRemainingTermValue = proratedValueBetween(clone, effectiveDate, new Date(clone.endDate));
+  const afterRemainingTermValue = proratedValueBetween(clone, effectiveDate, contractEndExclusive(clone));
 
   return {
     contractId: String(contract._id),

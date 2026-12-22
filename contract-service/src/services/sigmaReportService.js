@@ -1,3 +1,4 @@
+import { contractEndExclusive } from './contractDates.js';
 import { agreementEstimate } from './vendorAgreements.js';
 import { isPreventiveMaintenance } from './workOrderClassification.js';
 import { pendingAmendmentExposure } from './pendingAmendmentExposure.js';
@@ -76,7 +77,7 @@ function estimateOperations({ contractValue, vendorFees, costs, rows, start, end
 
 // Read-only report. Explicit Contract linkage, not reconstructed historical membership.
 export async function buildSigmaReport({ contract, coreClient, period, generatedAt = new Date() }) {
-  const termStart = new Date(contract.startDate), termEnd = new Date(contract.endDate);
+  const termStart = new Date(contract.startDate), termEnd = contractEndExclusive(contract);
   if (!contract.startDate || !contract.endDate || !Number.isFinite(+termStart) || !Number.isFinite(+termEnd) || termEnd <= termStart ||
       !Number.isFinite(contract.totalValue) || contract.totalValue < 0) throw new Error('Contract financial inputs unavailable');
   const start = new Date(Math.max(+period.start, +termStart));
