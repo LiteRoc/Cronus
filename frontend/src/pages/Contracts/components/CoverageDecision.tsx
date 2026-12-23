@@ -3,6 +3,7 @@ import type { CoverageFinding, ReviewEvent, ReviewInput, ReviewStatus } from '@/
 
 export const statuses = {
   open:'Open', investigating:'Investigating', waiting:'Awaiting vendor',
+  pendingCredit:'Pending customer credit review',
   resolved:'Resolved — documented', accepted:'Responsibility accepted',
 };
 export const isClosed = (r:CoverageFinding) => r.status==='resolved'||r.status==='accepted';
@@ -40,7 +41,7 @@ export default function CoverageDecision({rows,version,events,save,label}:Props)
   const recent = events.slice().reverse().find(e=>e.items.some(i=>i.issue===first.issue));
   const ongoing = recent && !first.changed && !reopen ? recent : undefined;
   const [status,setStatus] = useState<ReviewStatus>(reopen?'open':
-    ongoing?.status==='waiting'?'waiting':'investigating');
+    ongoing?.status==='pendingCredit'?'pendingCredit':ongoing?.status==='waiting'?'waiting':'investigating');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState({body:'',id:''});
@@ -81,11 +82,14 @@ export default function CoverageDecision({rows,version,events,save,label}:Props)
             select(e.target.checked?[...selected,r.key!]:selected.filter(k=>k!==r.key));
             verify(false);
           }}/> {r.equipment} · {label(r)} · {dates(r)} · {statuses[r.status!]}
-          <span className="block text-xs text-slate-600">{r.serial && 'SN '+r.serial+' · '}{r.state} · {r.agreements.join(', ')||'No matching terms'}</span>
+          <span className="block text-xs text-slate-600">{r.serial && 'SN '+r.serial+' · '}{r.state} · {r.charge ? 'Documents '+r.charge.documents.join(', ') : r.agreements.join(', ')||'No matching terms'}</span>
           {r.source?.map((s,i)=><span className="block text-sm mt-1" key={i}>Removal {s.date} · {s.reason} {s.evidence}</span>)}
         </label>)}
+        {first.charge && <p className="font-medium">Selected for review {new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(
+          chosen.reduce((sum,r)=>sum+(r.charge?.amountCents??0),0)/100)} · No credit issued by this review</p>}
         <label className="block font-medium">Decision
           <select value={status} className={field} onChange={e=>{setStatus(e.target.value as ReviewStatus);verify(false);}}>
+            {first.charge && !reopen && <option value="pendingCredit">{statuses.pendingCredit}</option>}
             {reopen?<option value="open">Reopen for review</option>:
               (['investigating','waiting','resolved','accepted'] as const).map(s=>
                 <option key={s} value={s} disabled={s==='accepted'&&!canAccept}>{statuses[s]}</option>)}

@@ -7,6 +7,19 @@ import { reconcileBilling } from '../services/billingReconciliation.js';
 import Contract from '../models/Contract.js';
 import { buildSigmaReport, reportPeriod } from '../services/sigmaReportService.js';
 
+// Adjacent months provide evidence even for a single-month selection. Keep
+// them out of the returned report, financial totals and selectable issues.
+function chargeContext(input, snapshot, months) {
+  const {start,endExclusive} = input.period;
+  if (start.getUTCDate() !== 1 || endExclusive.getUTCDate() !== 1) return months;
+  const day = (date,offset) => new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1))
+    .toISOString().slice(0,10);
+  const neighbors = (from,to) => monthlyReconciliation({...input,snapshot,
+    period:reportPeriod(from,new Date(Date.parse(to)-86400000).toISOString().slice(0,10))}).months;
+  return [...neighbors(day(start,-2),day(start,0)), ...months,
+    ...neighbors(day(endExclusive,0),day(endExclusive,2))];
+}
+
 export async function getSigmaContractReport(req, res) {
   if (!req.user) return res.status(401).json({ error: 'Authentication required' });
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
@@ -44,6 +57,8 @@ export async function getSigmaContractReport(req, res) {
         // Optional projection. Never downgrade a verified reconciliation on review failure.
         try {
           data.coverageReview = coverageExceptions({ contract, snapshot, generatedAt: input.generatedAt,
+            chargeContext: reviewing && req.query.charges === '1'
+              ? chargeContext(input,snapshot,data.billingReconciliation.months) : undefined,
             describe: reviewing ? describeFinding(contract) : undefined,
             months: data.billingReconciliation.months, period });
         } catch {

@@ -1,4 +1,5 @@
 import { approvedRevision, validDecision } from './expectedBilling.js';
+import { customerChargeExceptions } from './customerChargeExceptions.js';
 import { applies, servicePeriod } from './equipmentBilling.js';
 import { dayString, priorDay, vendorPeriods } from './vendorPeriods.js';
 
@@ -10,7 +11,7 @@ const overlaps = (a, b) => duties.has(a) && duties.has(b) &&
 
 // Scope already checked by the report. Only use identities verified by the
 // billing snapshot. Neither today's inventory nor a shared serial proves history.
-export function coverageExceptions({ contract, snapshot, months, generatedAt, period, describe }) {
+export function coverageExceptions({ contract, snapshot, months, generatedAt, period, describe, chargeContext }) {
   const revision = approvedRevision(snapshot.schedule);
   const assets = new Map(snapshot.inventory.map(a => [a.id, a]));
   const byAsset = new Map();
@@ -150,6 +151,12 @@ export function coverageExceptions({ contract, snapshot, months, generatedAt, pe
         if (shared.length) add(id, 'overlap', from, through, state, shared);
       }
     }
+  }
+  if (describe && chargeContext && revision?.inventoryKey === snapshot.inventoryKey) {
+    customerChargeExceptions({revision, assets, months, context:chargeContext, emit(row) {
+      if (rows.length >= 1000) warnings.add('Showing the first 1,000 findings. Narrow the service period.');
+      else rows.push(row);
+    }});
   }
   return { rows, warnings: [...warnings], revisionAt: revision?.approvedAt.toISOString() };
 }

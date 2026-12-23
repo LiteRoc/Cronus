@@ -4,6 +4,8 @@ import type { ReviewInput } from '@/types/SigmaReport';
 import type { CoverageFinding, SigmaReport } from '@/types/SigmaReport';
 
 const guidance: Record<CoverageFinding['kind'], [string, string]> = {
+  earlyBilling: ['Possible early billing', 'Compare the customer start date with the equipment list and invoiced amount.'],
+  repeatCatchup: ['Possible repeated catch-up', 'Check the original catch-up period and whether the increase continued on the next invoice.'],
   expense: ['Vendor fee during nonbilling', 'Check the effective removal, vendor invoice and any credits before estimating exposure.'],
   bundle: ['Bundled agreement', 'Verify the equipment list and any price change. No portion of the fee is assigned to this unit.'],
   scope: ['Review vendor scope', 'Check removal or replacement terms even where no fee is recorded.'],
@@ -30,6 +32,7 @@ export default function CoverageReview({review, openMonth, navigate, save}: Prop
   if (!review) return <p className="rounded-lg bg-amber-50 p-3">Coverage review unavailable. Verify the equipment schedule and facility inventory.</p>;
   const {rows, warnings, revisionAt} = review;
   const resolved = rows.filter(isClosed).length;
+  const pendingCents = rows.reduce((sum,r)=>sum+(r.status==='pendingCredit' ? r.charge?.amountCents??0 : 0),0);
   const matches = rows.filter(row => (!filter || row.kind === filter) &&
     (tab==='All' || isClosed(row)===(tab==='Resolved')));
   const groups = new Map<string,CoverageFinding[]>();
@@ -51,6 +54,9 @@ export default function CoverageReview({review, openMonth, navigate, save}: Prop
         {[...new Set(rows.map(r => r.kind))].map(kind => <option key={kind} value={kind}>{guidance[kind][0]}</option>)}
       </select>
     </div>
+    {pendingCents>0 && <p className="rounded-lg bg-amber-50 p-3 font-medium">
+      Pending customer credit review · {new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(pendingCents/100)}
+      {' '}for selected months. Verify prior credits before posting. This review does not change invoice balances.</p>}
     {review.version!=null && <div className="flex flex-wrap gap-2">
       {['Needs attention','Resolved','All'].map((name,i)=><button key={name} aria-pressed={tab===name}
         className={'rounded-md py-2 px-3 '+(tab===name?'bg-blue-100 text-blue-900':'bg-slate-50')}
@@ -82,16 +88,20 @@ export default function CoverageReview({review, openMonth, navigate, save}: Prop
           <div className="grid sm:grid-cols-2 gap-2">
             <div className="rounded-lg bg-slate-50 p-3"><b>Customer schedule</b><p>{row.state}</p>
               {revisionAt && <p className="text-xs">Revision {revisionAt.slice(0,10)}</p>}</div>
-            <div className="rounded-lg bg-slate-50 p-3"><b>Vendor agreements</b>
-              {row.agreements.length ? row.agreements.map((v,i) => <p key={i}>{v}</p>) : <p>No matching terms found</p>}</div>
+            {row.charge ? <div className="rounded-lg bg-amber-50 p-3"><b>Customer billing review</b>
+              <p>Scheduled start {row.charge.start}. Invoice amounts may be bundled. Verify the allocation and any prior credits before adjusting billing.</p>
+              {selected.map(r=><p key={r.from+r.kind}>{r.from.slice(0,7)} · {r.charge?.documents.join(', ')}</p>)}</div> :
+              <div className="rounded-lg bg-slate-50 p-3"><b>Vendor agreements</b>
+                {row.agreements.length ? row.agreements.map((v,i) => <p key={i}>{v}</p>) : <p>No matching terms found</p>}</div>}
           </div>
           <p>{guidance[row.kind][1]}</p>
           <div className="flex flex-wrap gap-4">
             <button className={action} onClick={() => openMonth(row.from.slice(0,7))}>Open billing month &rarr;</button>
-            <button className={action} onClick={() => navigate('Vendor agreements')}>Open vendor agreements &rarr;</button>
+            {row.charge ? <button className={action} onClick={() => navigate('Customer invoices')}>Open customer invoices &rarr;</button> :
+              <button className={action} onClick={() => navigate('Vendor agreements')}>Open vendor agreements &rarr;</button>}
           </div>
           {review.version!=null && !review.truncated && row.key && (selected.some(r=>r.ambiguous)
-            ? <p role="alert">Verify ambiguous agreement or billing records before saving.</p>
+            ? <p role="alert">{row.charge ? 'Multiple equipment matches. Do not add these amounts. Verify the allocation before saving.' : 'Verify ambiguous agreement or billing records before saving.'}</p>
             : <CoverageDecision key={JSON.stringify([review.version,selected.map(r=>r.key)])}
                 rows={selected} version={review.version} events={review.events??[]} label={r=>guidance[r.kind][0]}
                 save={async input=>{

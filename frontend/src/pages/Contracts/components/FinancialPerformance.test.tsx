@@ -21,6 +21,23 @@ function fixture(actual: number | null = 12000, fees: number | null = 30) {
 }
 beforeEach(() => { get.mockReset().mockResolvedValue(fixture()); });
 
+test('customer charge candidates show selected amounts separately from posted credits', async () => {
+  const rows = (['earlyBilling','repeatCatchup'] as const).map((kind,index)=>({
+    assetId:'A',equipment:'Unit X',kind,from:'2024-02-01',through:'2024-02-29',
+    state:'Review',agreements:[],group:'G',key:kind,issue:kind,status:'pendingCredit' as const,
+    charge:{start:'2024-03',documents:['inv-'+index],amountCents:10000*(index+1)}
+  }));
+  get.mockResolvedValue({...fixture(),coverageReview:{version:0,events:[],warnings:[],rows}});
+  render(<FinancialPerformance {...props}/>);
+  expect(await screen.findByText(/Selected for review \$100.00/)).toBeVisible();
+  expect(screen.getByText(/Pending customer credit review .*\$300.00 for selected months/)).toBeVisible();
+  fireEvent.click(screen.getByRole('checkbox',{name:/Possible repeated catch-up/}));
+  expect(screen.getByText(/Selected for review \$300.00/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:/Open customer invoices/}));
+  expect(props.navigate).toHaveBeenCalledWith('Customer invoices');
+  expect(post).not.toHaveBeenCalled();
+});
+
 test('CT resolution keeps warnings, captures evidence and permits reopening from Resolved', async () => {
   const ct = {assetId:'A', equipment:'SOMATOM', kind:'history' as const, from:'2024-02-01',through:'2024-02-01',
     state:'excluded',agreements:['Block'],group:'G',key:'ct',issue:'ct-event',status:'open' as const,

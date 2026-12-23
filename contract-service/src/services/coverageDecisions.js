@@ -74,7 +74,7 @@ export async function appendDecision(scope, queue, body, actor, period) {
   if (!text(requestId,80) || !/^[a-zA-Z0-9-]{12,80}$/.test(requestId) ||
       !Array.isArray(keys) || !keys.length || keys.length > 50 || new Set(keys).size !== keys.length ||
       !Number.isSafeInteger(version) || !text(reason,1500) || !text(evidence,2000) ||
-      !['open','investigating','waiting','resolved','accepted'].includes(status)) {
+      !['open','investigating','waiting','pendingCredit','resolved','accepted'].includes(status)) {
     fail(400,'Select findings and provide a reason and evidence.');
   }
   const identity = digest([requestId,actor,period.startDate,period.endDate,version,keys,status,reason,evidence,owner,due,duties,verified]);
@@ -86,6 +86,8 @@ export async function appendDecision(scope, queue, body, actor, period) {
       new Set(rows.map(r=>r.issue)).size !== rows.length) {
     fail(409,'Review changed or ambiguous. Refresh or narrow the service period.');
   }
+  if (status === 'pendingCredit' && rows.some(r=>!r.charge))
+    fail(400,'Select only customer charge findings for pending credit review.');
   if (rows.some(r => closed(r.status) !== (status === 'open'))) fail(400,'Reopen closed findings separately.');
   if (closed(status)) {
     if (verified !== true) fail(400,'Verify the evidence for all selected findings.');
@@ -98,8 +100,9 @@ export async function appendDecision(scope, queue, body, actor, period) {
   const event = { requestId, identity, actor, at:new Date(), status, reason:reason.trim(), evidence:evidence.trim(),
     ...(closed(status) ? { verified:true } : { owner:owner.trim(), due }),
     ...(status === 'accepted' ? { duties:duties.trim() } : {}),
-    items:rows.map(({issue,material,assetId,serial,equipment,kind,from,through,state,agreements,source,status:prior}) =>
-      ({issue,material,assetId,serial,equipment,kind,from,through,state,agreements,source,prior})) };
+    items:rows.map(({issue,material,assetId,serial,equipment,kind,from,through,state,agreements,source,charge,status:prior}) =>
+      ({issue,material,assetId,serial,equipment,kind,from,through,state,agreements,source,prior,
+        ...(charge ? {charge} : {})})) };
   const filter = { _id:scope.contractId, facilityId:scope.facilityId, version };
   try {
     const result = await Ledger.updateOne(filter, { $push:{events:event}, $inc:{version:1} },

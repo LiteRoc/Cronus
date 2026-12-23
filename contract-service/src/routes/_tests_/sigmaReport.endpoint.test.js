@@ -517,6 +517,7 @@ test('grouped renewals append atomically and competing decisions cannot overwrit
     .set(headers()).send({version:0,keys:rows.map(r=>r.key),status:'waiting',reason:'Verify renewal',
       evidence:'Email inquiry',owner:'Reviewer',due:'2027-01-05',requestId:'renewal-test-01',...body});
   await save({owner:''}).expect(400);
+  await save({status:'pendingCredit'}).expect(400);
   await save({verified:true,status:'accepted',duties:'Team'}).expect(400);
   expect((await read()).events).toHaveLength(0);
   const results=await Promise.all([save({}),save({requestId:'renewal-test-02'})]);
@@ -525,6 +526,41 @@ test('grouped renewals append atomically and competing decisions cannot overwrit
   expect(queue.events).toHaveLength(1);
   expect(queue.events[0].items).toHaveLength(2);
   expect(queue.rows.filter(r=>r.status==='waiting')).toHaveLength(2);
+});
+
+test('customer review groups early billing and repeated catch-up without posting a credit', async () => {
+  const scope={facilityId:facility,contractId:contract._id};
+  const path='/contracts/'+contract._id;
+  await Contract.collection.updateOne({_id:contract._id},{$set:{coveredAssets:[asset]}});
+  inventoryLookup.mockResolvedValue({data:{assets:[{_id:asset,facilityId:facility,status:'Active'}]}});
+  const months=['2026-01','2026-02','2026-03','2026-04'];
+  for (const [i,month] of months.entries()) {
+    const end=month+'-'+[31,28,31,30][i];
+    await Billing.collection.insertOne({...scope,__v:0,documents:[{kind:'invoice',status:'verified',
+      data:{documentNumber:'test-'+i,documentDate:end,periodStart:month+'-01',periodEnd:end,
+        lines:[{_id:id(),category:'recurring',amountCents:i<2?10000:30000}]}}]});
+  }
+  async function save(month,body) {
+    const url=path+'/equipment-billing';
+    const {token}=(await request(app).get(url).set(headers()).query({month}).expect(200)).body;
+    await request(app).post(url).set(headers()).query({month}).send({token,evidence:'test',...body}).expect(201);
+  }
+  const decision={action:'decision',assetId:String(asset),reason:'synthetic'};
+  await save(months[0],{...decision,state:'excluded'});
+  await save(months[1],{...decision,state:'billable',annualCents:120000});
+  for (const month of months) await save(month,{action:'confirm',invoiceStatus:'complete'});
+  const range={startDate:'2026-01-01',endDate:'2026-04-30',decisions:'1',charges:'1'};
+  const read=async q=>(await report(q).expect(200)).body.data;
+  const before=await read(range);
+  const rows=before.coverageReview.rows.filter(r=>r.charge);
+  expect(rows.map(r=>r.kind)).toEqual(['earlyBilling','repeatCatchup','repeatCatchup']);
+  await request(app).post(path+'/coverage-decisions').query(range).set(headers()).send({
+    version:0,keys:rows.map(r=>r.key),status:'pendingCredit',reason:'Check credit',evidence:'test',
+    owner:'Reviewer',due:'2026-05-10',requestId:'charge-review-01'}).expect(201);
+  const after=await read({...range,startDate:'2026-04-01'});
+  expect(after.coverageReview.rows.filter(r=>r.charge)).toMatchObject([{status:'pendingCredit',charge:{amountCents:20000}}]);
+  expect(after.coverageReview.events[0].items).toHaveLength(3);
+  expect((await read(range)).billingReconciliation.summary).toEqual(before.billingReconciliation.summary);
 });
 
 test('monthly dashboard matches equipment billing, detects stale evidence and preserves invoice detail', async () => {

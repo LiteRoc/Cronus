@@ -53,7 +53,7 @@ export type BillingReconciliation = { available: false } | {
     category: string; amount: number; reason: string }[];
 } & (MonthlyComparison | { summary?: undefined; months: ServiceMonth[] });
 
-export type ReviewStatus = 'open'|'investigating'|'waiting'|'resolved'|'accepted';
+export type ReviewStatus = 'open'|'investigating'|'waiting'|'pendingCredit'|'resolved'|'accepted';
 export type ReviewInput = {
   version:number; requestId:string; keys:string[]; status:ReviewStatus;
   reason:string; evidence:string; verified?:boolean; owner?:string; due?:string; duties?:string;
@@ -65,7 +65,8 @@ export type CoverageFinding = {
   serial?:string;
   issue?:string; key?:string; group?:string; status?:ReviewStatus; changed?:boolean; ambiguous?:boolean;
   source?:{date:string;reason?:string;evidence?:string}[];
-  kind: 'expiry' | 'responsibility' | 'boundary' | 'history' | 'verify' | 'bundle' | 'expense' | 'scope' | 'overlap';
+  kind: 'expiry' | 'responsibility' | 'boundary' | 'history' | 'verify' | 'bundle' | 'expense' | 'scope' | 'overlap' | 'earlyBilling' | 'repeatCatchup';
+  charge?: { amountCents:number; start:string; documents:string[] };
   assetId: string; equipment: string; from: string; through: string; state: string; agreements: string[];
 };
 export interface SigmaReport {
