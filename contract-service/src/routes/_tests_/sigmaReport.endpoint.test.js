@@ -479,7 +479,11 @@ test('Wayne CT pattern: a scoped cancellation decision survives date filters and
     version:0,reason:'Cancellation and issuance only',evidence:'Credit memo'};
   const save = (body,auth=headers()) => request(app).post(path+'/coverage-decisions').query(range).set(auth).send(body);
   await save(decision,headers('tech')).expect(403);
-  await save(decision,headers('admin',otherFacility)).expect(403);
+  await save(decision,headers('admin',otherFacility)).expect(404);
+  await report(range,headers('admin',otherFacility)).expect(404);
+  const portfolio = {...headers(),Authorization:`Bearer ${jwt.sign({sub:String(actor),role:'admin',
+    facilities:[String(otherFacility)]},secret,{issuer:'cronus.api',audience:'cronus.app',expiresIn:'10m'})}`};
+  await report(range,portfolio).expect(200);
   await save({...decision,verified:false}).expect(400);
   await save({...decision,keys:[ct.key,'unknown']}).expect(409);
   await save(decision).expect(201);

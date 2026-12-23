@@ -21,8 +21,9 @@ export async function getSigmaContractReport(req, res) {
     // Exact Facility equality deliberately excludes global records.
     const writing = req.method === 'POST';
     const reviewing = writing || req.query.decisions === '1';
-    if (reviewing && (!/^[a-f\d]{24}$/i.test(req.user.id) ||
-        !req.user.facilities?.includes(facilityId))) return res.sendStatus(403);
+    // Admins select facilities across their portfolio. As in equipment billing,
+    // require a real actor and exact contract/facility equality on every write.
+    if (reviewing && !/^[a-f\d]{24}$/i.test(req.user.id)) return res.sendStatus(403);
     const query = Contract.findOne({ _id: req.params.id, facilityId });
     if (reviewing) query.select('+vendorChangeLog');
     const contract = await query.lean();

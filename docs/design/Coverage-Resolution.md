@@ -1,6 +1,6 @@
 # Financials coverage decisions · 5B.2c.3b.2
 
-The existing report computes findings and financial estimates independently. Financials opts into the decision overlay with decisions=1. Admin role, JWT facility membership, matching contract facility and verified report inventory are required. The legacy projection stays available to existing callers.
+The existing report computes findings and financial estimates independently. Financials opts into the decision overlay with decisions=1. A verified administrator, matching selected contract facility and verified report inventory are required. The legacy projection stays available to existing callers.
 
 ## Review
 
