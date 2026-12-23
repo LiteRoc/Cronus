@@ -10,7 +10,7 @@ const overlaps = (a, b) => duties.has(a) && duties.has(b) &&
 
 // Scope already checked by the report. Only use identities verified by the
 // billing snapshot. Neither today's inventory nor a shared serial proves history.
-export function coverageExceptions({ contract, snapshot, months, generatedAt, period }) {
+export function coverageExceptions({ contract, snapshot, months, generatedAt, period, describe }) {
   const revision = approvedRevision(snapshot.schedule);
   const assets = new Map(snapshot.inventory.map(a => [a.id, a]));
   const byAsset = new Map();
@@ -23,7 +23,8 @@ export function coverageExceptions({ contract, snapshot, months, generatedAt, pe
   if (period.startDate !== start || period.endDate !== end) return null;
   const today = dayString(generatedAt);
   const add = (id, kind, from, through, state, terms = []) => {
-    const key = JSON.stringify([id, kind, state, terms.map(t => t.key)]);
+    const facts = describe?.(id, kind, from, terms, associations.get(id) ?? [], revision, assets.get(id));
+    const key = JSON.stringify([id, kind, state, terms.map(t => t.key), facts?.issue, facts?.material]);
     const previous = last.get(key);
     if (previous && nextDay(previous.through) === from) {
       previous.through = through;
@@ -35,7 +36,7 @@ export function coverageExceptions({ contract, snapshot, months, generatedAt, pe
     }
     const asset = assets.get(id);
     const row = { assetId: id, equipment: [asset.tag, asset.model].filter(Boolean).join(' ') || id,
-      kind, from, through, state, agreements: terms.map(t => t.label) };
+      kind, from, through, state, agreements: terms.map(t => t.label), ...facts };
     rows.push(row);
     last.set(key, row);
   };

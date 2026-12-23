@@ -2,6 +2,7 @@ import Schedule from '../models/EquipmentBillingSchedule.js';
 import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import { monthlyReconciliation } from '../services/monthlyReconciliation.js';
 import { coverageExceptions } from '../services/coverageExceptions.js';
+import { describeFinding, reviewQueue, appendDecision } from '../services/coverageDecisions.js';
 import { reconcileBilling } from '../services/billingReconciliation.js';
 import Contract from '../models/Contract.js';
 import { buildSigmaReport, reportPeriod } from '../services/sigmaReportService.js';
@@ -18,14 +19,20 @@ export async function getSigmaContractReport(req, res) {
   catch (error) { return res.status(400).json({ error: error.message }); }
   try {
     // Exact Facility equality deliberately excludes global records.
-    const contract = await Contract.findOne({ _id: req.params.id, facilityId }).lean();
+    const writing = req.method === 'POST';
+    const reviewing = writing || req.query.decisions === '1';
+    if (reviewing && (!/^[a-f\d]{24}$/i.test(req.user.id) ||
+        !req.user.facilities?.includes(facilityId))) return res.sendStatus(403);
+    const query = Contract.findOne({ _id: req.params.id, facilityId });
+    if (reviewing) query.select('+vendorChangeLog');
+    const contract = await query.lean();
     if (!contract) return res.status(404).json({ error: 'Contract not found in selected Facility' });
     if (contract.type !== 'customer' || !['active', 'expired', 'terminated', 'superseded'].includes(contract.status)) {
       return res.status(400).json({ error: 'Report requires an active or historical customer Contract' });
     }
     const data = await buildSigmaReport({ contract, coreClient: req.core, period });
+    const scope = { facilityId, contractId: contract._id };
     try {
-      const scope = { facilityId, contractId: contract._id };
       const groups = await billingGroups(scope);
       const input = { groups, contract, period, generatedAt: new Date(data.generatedAt) };
       try {
@@ -36,6 +43,7 @@ export async function getSigmaContractReport(req, res) {
         // Optional projection. Never downgrade a verified reconciliation on review failure.
         try {
           data.coverageReview = coverageExceptions({ contract, snapshot, generatedAt: input.generatedAt,
+            describe: reviewing ? describeFinding(contract) : undefined,
             months: data.billingReconciliation.months, period });
         } catch {
           data.coverageReview = null;
@@ -48,6 +56,21 @@ export async function getSigmaContractReport(req, res) {
       data.billingReconciliation = { available: false };
     }
     res.setHeader('Cache-Control', 'no-store');
+    if (writing && !data.coverageReview) return res.status(409).json({error:'Refresh the full service months.'});
+    if (reviewing && data.coverageReview) {
+      try {
+        const queue = await reviewQueue(scope, data.coverageReview);
+        if (writing) {
+          await appendDecision(scope, queue, req.body, req.user.id, period);
+          return res.status(201).json({ saved:true });
+        }
+        data.coverageReview = queue;
+      } catch (error) {
+        if (writing) return res.status(error.reviewStatus ?? 503).json({
+          error: error.reviewStatus ? error.message : 'Cannot confirm save. Refresh before retrying.' });
+        data.coverageReview.warnings.push('Review history unavailable. All source findings shown.');
+      }
+    }
     return res.json({ success: true, data });
   } catch (_) {
     return res.status(503).json({ error: 'Report unavailable. Contract inputs or scoped Work Order data could not be verified.' });

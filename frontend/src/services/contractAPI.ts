@@ -6,9 +6,17 @@ import { AmendmentChangeType, AmendmentItem, Contract } from "@/types/Contract";
 import { ContractValueResponse } from "@/types";
 import { ContractLifecycleIntelligenceResponse } from "@/types/ContractLifecycle";
 
-export async function getSigmaContractReport(contractId: string, startDate: string, endDate: string, facilityId: string): Promise<SigmaReport> {
+export async function saveCoverageDecision(contractId:string, startDate:string, endDate:string, facilityId:string,
+  body:import('@/types/SigmaReport').ReviewInput) {
+  const {data} = await contractClient.post(`/contracts/${contractId}/coverage-decisions`,body,{
+    params:{startDate,endDate}, headers:{'x-facility-id':facilityId}
+  });
+  if (!data?.saved) throw new Error('Save unconfirmed');
+}
+
+export async function getSigmaContractReport(contractId: string, startDate: string, endDate: string, facilityId: string, decisions=false): Promise<SigmaReport> {
   const { data } = await contractClient.get(`/contracts/${contractId}/sigma-report`, {
-    params: { startDate, endDate }, headers: { 'x-facility-id': facilityId },
+    params: { startDate, endDate, ...(decisions ? {decisions:'1'} : {}) }, headers: { 'x-facility-id': facilityId },
   });
   return data.data;
 }

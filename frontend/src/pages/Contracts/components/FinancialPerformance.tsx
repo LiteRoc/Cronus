@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { VendorLink } from '@/types/Contract';
 import type { SigmaReport } from '@/types/SigmaReport';
 import { money } from '@/types/CustomerBilling';
-import { getSigmaContractReport } from '@/services/contractAPI';
+import { getSigmaContractReport, saveCoverageDecision } from '@/services/contractAPI';
+import type { ReviewInput } from '@/types/SigmaReport';
 import { bases, cents, isCompared, performanceFor } from './performanceSummary';
 import CoverageReview from './CoverageReview';
 
@@ -56,7 +57,7 @@ function Period(props: Props & { from: string; through: string; basis: number })
   const [failed, fail] = useState(false);
   useEffect(() => {
     let current = true;
-    getSigmaContractReport(contractId, from, through, facilityId).then(data => {
+    getSigmaContractReport(contractId, from, through, facilityId, true).then(data => {
       if (!current) return;
       if (data.contract.id !== contractId || data.contract.facilityId !== facilityId ||
           data.period.startDate !== from || data.period.endDate !== through) fail(true);
@@ -66,10 +67,19 @@ function Period(props: Props & { from: string; through: string; basis: number })
   }, [contractId, facilityId, from, through]);
   if (failed) return <p role="alert">Unable to verify this report. Check the selected facility and refresh.</p>;
   if (!report) return <p role="status">Loading financial performance&hellip;</p>;
-  return <Dashboard {...props} report={report}/>;
+  async function save(input:ReviewInput) {
+    await saveCoverageDecision(contractId, from, through, facilityId, input);
+    try {
+      const data = await getSigmaContractReport(contractId, from, through, facilityId, true);
+      if (data.contract.id !== contractId || data.contract.facilityId !== facilityId ||
+          data.period.startDate !== from || data.period.endDate !== through) throw new Error();
+      setReport(data);
+    } catch { fail(true); }
+  }
+  return <Dashboard {...props} report={report} save={save}/>;
 }
 
-function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openInvoice }: Props & {report: SigmaReport; basis: number}) {
+function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openInvoice, save }: Props & {report: SigmaReport; basis: number; save:(input:ReviewInput)=>Promise<void>}) {
   const { views, fees, available, compared, complete, confirmed } = performanceFor(report);
   const { amount, contribution, margin } = views[basis];
   const max = Math.max(1, fees ?? 0, ...views.map(v => v.amount ?? 0));
@@ -119,7 +129,7 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
     </div>
     <p className="text-slate-600">These estimates exclude work-order costs and one-time charges. Actual net margin is unknown.
       {issues.length > 0 && <strong className="text-amber-900"> Review the items below before relying on these figures.</strong>}</p>
-    <CoverageReview review={report.coverageReview} openMonth={openMonth} navigate={navigate}/>
+    <CoverageReview review={report.coverageReview} openMonth={openMonth} navigate={navigate} save={save}/>
     <div className="grid xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)] gap-4">
       <div className="space-y-4 min-w-0">
         <article className={card}>

@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { jest } from '@jest/globals';
 import Schedule from '../../models/EquipmentBillingSchedule.js';
+import Ledger from '../../models/CoverageLedger.js';
 import Billing from '../../models/CustomerBillingDocument.js';
 import Contract from '../../models/Contract.js';
 import { createIsolatedMongoHarness } from '../../security/_tests_/securityTestHarness.js';
@@ -450,6 +451,76 @@ test('billing failure leaves the rest of the report available and does not revea
   expect(body.data.billingReconciliation).toEqual({ available: false });
   expect(body.data.reconciliation).toBeDefined();
   expect(JSON.stringify(body)).not.toContain('private-database-error');
+});
+
+test('Wayne CT pattern: a scoped cancellation decision survives date filters and leaves finances intact', async () => {
+  const linkId = id(), revisionId = id(), other = id();
+  const path = '/contracts/'+contract._id;
+  const range = { startDate:'2026-10-01',endDate:'2026-11-30',decisions:'1' };
+  const link = { _id:linkId,vendorId:id(),nameSnapshot:'Block',coverageType:'full',
+    startDate:new Date('2026-01-01'),endDate:new Date('2027-01-01'),annualCost:179832,
+    coveredAssetIds:[asset,other],termChanges:[{_id:revisionId,effectiveDate:'2026-05-04',
+      coveredAssetIds:[other],annualCost:80832}] };
+  await Contract.collection.updateOne({_id:contract._id},{$set:{coveredAssets:[asset],vendorLinks:[link],
+    vendorChangeLog:[{linkId,revisionId,reason:'CT cancelled',evidence:'May and June credit 16500'}]}});
+  inventoryLookup.mockResolvedValue({data:{assets:[{_id:asset,facilityId:facility,status:'Active',ctrlNumber:'CT'}]}});
+  const month = { month:'2026-10' };
+  const schedule = request(app).get(path+'/equipment-billing').set(headers()).query(month);
+  const {body:{token}} = await schedule.expect(200);
+  await request(app).post(path+'/equipment-billing').set(headers()).query(month).send({
+    token,action:'decision',assetId:String(asset),reason:'Replaced',state:'excluded',evidence:'Schedule'
+  }).expect(201);
+  const read = async (query=range) => (await report(query).expect(200)).body.data.coverageReview;
+  const before = await Contract.collection.findOne({_id:contract._id});
+  const queue = await read();
+  const ct = queue.rows.find(r=>r.kind==='history');
+  expect(ct.source).toMatchObject([{date:'2026-05-04',evidence:'May and June credit 16500'}]);
+  const decision = {requestId:'review-test-0001',keys:[ct.key],status:'resolved',verified:true,
+    version:0,reason:'Cancellation and issuance only',evidence:'Credit memo'};
+  const save = (body,auth=headers()) => request(app).post(path+'/coverage-decisions').query(range).set(auth).send(body);
+  await save(decision,headers('tech')).expect(403);
+  await save(decision,headers('admin',otherFacility)).expect(403);
+  await save({...decision,verified:false}).expect(400);
+  await save({...decision,keys:[ct.key,'unknown']}).expect(409);
+  await save(decision).expect(201);
+  await save(decision).expect(201);
+  await save({...decision,requestId:'review-test-0002'}).expect(409);
+  const next = await read({...range,endDate:'2026-10-31'});
+  expect(next.rows.find(r=>r.kind==='history').status).toBe('resolved');
+  expect(next.events).toHaveLength(1);
+  expect(next.events[0].actor).toBe(String(actor));
+  expect(await Contract.collection.findOne({_id:contract._id})).toEqual(before);
+  expect((await read()).warnings).toEqual(queue.warnings);
+  await save({...decision,version:1,requestId:'review-test-0003',status:'open',
+    owner:'Reviewer',due:'2027-01-15'}).expect(201);
+  await save({...decision,version:2,requestId:'review-test-0004'}).expect(201);
+  await Contract.collection.updateOne({_id:contract._id},{$set:{'vendorChangeLog.0.reason':'Corrected terms'}});
+  expect((await read()).rows.find(r=>r.kind==='history')).toMatchObject({status:'open',changed:true});
+  expect((await Ledger.findById(contract._id)).events).toHaveLength(3);
+});
+
+test('grouped renewals append atomically and competing decisions cannot overwrite the winner',async()=>{
+  const other=id(), ids=[asset,other];
+  const range={startDate:'2025-02-01',endDate:'2025-02-28',decisions:'1'};
+  await Contract.collection.updateOne({_id:contract._id},{$set:{startDate:new Date('2025-01-01'),
+    coveredAssets:ids,vendorLinks:[{_id:id(),vendorId:id(),coverageType:'full',annualCost:7750,
+      startDate:new Date('2025-01-01'),endDate:new Date('2025-02-15'),coveredAssetIds:ids}]}});
+  inventoryLookup.mockResolvedValue({data:{assets:ids.map(_id=>({_id,facilityId:facility,status:'Active'}))}});
+  const read=async()=> (await report(range).expect(200)).body.data.coverageReview;
+  const rows=(await read()).rows.filter(r=>r.kind==='expiry');
+  expect(rows).toHaveLength(2);
+  const save=body=>request(app).post('/contracts/'+contract._id+'/coverage-decisions').query(range)
+    .set(headers()).send({version:0,keys:rows.map(r=>r.key),status:'waiting',reason:'Verify renewal',
+      evidence:'Email inquiry',owner:'Reviewer',due:'2027-01-05',requestId:'renewal-test-01',...body});
+  await save({owner:''}).expect(400);
+  await save({verified:true,status:'accepted',duties:'Team'}).expect(400);
+  expect((await read()).events).toHaveLength(0);
+  const results=await Promise.all([save({}),save({requestId:'renewal-test-02'})]);
+  expect(results.map(r=>r.status).sort()).toEqual([201,409]);
+  const queue=await read();
+  expect(queue.events).toHaveLength(1);
+  expect(queue.events[0].items).toHaveLength(2);
+  expect(queue.rows.filter(r=>r.status==='waiting')).toHaveLength(2);
 });
 
 test('monthly dashboard matches equipment billing, detects stale evidence and preserves invoice detail', async () => {

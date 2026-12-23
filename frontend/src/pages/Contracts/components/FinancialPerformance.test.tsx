@@ -5,7 +5,8 @@ import FinancialPerformance from './FinancialPerformance';
 import { performanceFor } from './performanceSummary';
 
 const get = vi.hoisted(() => vi.fn());
-vi.mock('@/services/contractAPI', () => ({getSigmaContractReport: get}));
+const post = vi.hoisted(() => vi.fn());
+vi.mock('@/services/contractAPI', () => ({getSigmaContractReport: get,saveCoverageDecision:post}));
 const props = {contractId:'C', facilityId:'F', initialMonth:'2024-02', showing:true,
   navigate:vi.fn(), openInvoice:vi.fn(), openMonth:vi.fn()};
 function fixture(actual: number | null = 12000, fees: number | null = 30) {
@@ -19,6 +20,32 @@ function fixture(actual: number | null = 12000, fees: number | null = 30) {
   } as unknown as SigmaReport;
 }
 beforeEach(() => { get.mockReset().mockResolvedValue(fixture()); });
+
+test('CT resolution keeps warnings, captures evidence and permits reopening from Resolved', async () => {
+  const ct = {assetId:'A', equipment:'SOMATOM', kind:'history' as const, from:'2024-02-01',through:'2024-02-01',
+    state:'excluded',agreements:['Block'],group:'G',key:'ct',issue:'ct-event',status:'open' as const,
+    source:[{date:'2024-01-02',evidence:'Credit memo'}]};
+  const data=fixture();
+  data.coverageReview={version:0,events:[],warnings:['Schedule unverified'],rows:[ct]};
+  get.mockResolvedValueOnce(data).mockResolvedValue({...data,coverageReview:{...data.coverageReview,
+    version:1,rows:[{...ct,status:'resolved'}]}});
+  post.mockResolvedValue(undefined);
+  render(<FinancialPerformance {...props}/>);
+  fireEvent.change(await screen.findByLabelText('Decision'),{target:{value:'resolved'}});
+  expect(screen.getByLabelText('Evidence or reference')).toHaveValue('Credit memo');
+  fireEvent.change(screen.getByLabelText('Reason and next step'),{target:{value:'Cancellation documented'}});
+  fireEvent.click(screen.getByText('Resolve · 1'));
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('checkbox',{name:/I verified/}));
+  fireEvent.click(screen.getByText('Resolve · 1'));
+  expect(await screen.findByText('Resolved · 1')).toBeVisible();
+  expect(post).toHaveBeenCalledWith('C','2024-02-01','2024-02-29','F',expect.objectContaining({
+    keys:['ct'],verified:true,status:'resolved',version:0,evidence:'Credit memo'}));
+  expect(screen.getByText(/Incomplete evidence/)).toBeVisible();
+  fireEvent.click(screen.getByText('Resolved · 1'));
+  expect(screen.getByLabelText('Reason for reopening')).toBeRequired();
+  expect(screen.getByLabelText('Owner')).toBeRequired();
+});
 
 test('coverage queue filters within the selected report and navigates without mutations', async () => {
   const data = fixture();
@@ -65,7 +92,7 @@ test('requests the leap month only while visible, navigates and switches locally
   rerender(<FinancialPerformance {...props}/>);
   fireEvent.click(await screen.findByText('#42'));
   expect(props.openInvoice).toHaveBeenCalledWith('42');
-  expect(get).toHaveBeenCalledWith('C','2024-02-01','2024-02-29','F');
+  expect(get).toHaveBeenCalledWith('C','2024-02-01','2024-02-29','F',true);
   fireEvent.click(screen.getByRole('button',{name:'2024-02'}));
   expect(props.openMonth).toHaveBeenCalledWith('2024-02');
   fireEvent.click(screen.getByRole('button',{name:'Contract value'}));

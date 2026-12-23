@@ -53,12 +53,24 @@ export type BillingReconciliation = { available: false } | {
     category: string; amount: number; reason: string }[];
 } & (MonthlyComparison | { summary?: undefined; months: ServiceMonth[] });
 
+export type ReviewStatus = 'open'|'investigating'|'waiting'|'resolved'|'accepted';
+export type ReviewInput = {
+  version:number; requestId:string; keys:string[]; status:ReviewStatus;
+  reason:string; evidence:string; verified?:boolean; owner?:string; due?:string; duties?:string;
+};
+export type ReviewEvent = Omit<ReviewInput,'keys'|'version'> & {
+  actor:string; at:string; items:(CoverageFinding & {prior:ReviewStatus})[];
+};
 export type CoverageFinding = {
+  serial?:string;
+  issue?:string; key?:string; group?:string; status?:ReviewStatus; changed?:boolean; ambiguous?:boolean;
+  source?:{date:string;reason?:string;evidence?:string}[];
   kind: 'expiry' | 'responsibility' | 'boundary' | 'history' | 'verify' | 'bundle' | 'expense' | 'scope' | 'overlap';
   assetId: string; equipment: string; from: string; through: string; state: string; agreements: string[];
 };
 export interface SigmaReport {
-  coverageReview?: { rows: CoverageFinding[]; warnings: string[]; revisionAt?: string } | null;
+  coverageReview?: { rows: CoverageFinding[]; warnings: string[]; revisionAt?: string;
+    events?:ReviewEvent[]; version?:number; truncated?:boolean } | null;
   billingReconciliation?: BillingReconciliation;
   reconciliation?: ContractReconciliation;
   pendingExposure?: PendingExposure | null;

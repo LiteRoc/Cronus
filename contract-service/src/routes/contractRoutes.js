@@ -70,6 +70,7 @@ router.post('/:id/amendments/:idx/void', ...adminMutation, voidAmendment);
 // VALUE ROUTES
 router.get('/:id/value', authenticateToken, getContractValue);
 router.get('/:id/sigma-report', authenticateToken, authorizeRoles('admin'), getSigmaContractReport);
+router.post('/:id/coverage-decisions', ...adminMutation, getSigmaContractReport);
 router.get('/:id/customer-billing', ...adminMutation, customerBilling);
 router.get('/:id/equipment-billing', ...adminMutation, equipmentBilling);
 router.post('/:id/equipment-billing', ...adminMutation, equipmentBilling);
