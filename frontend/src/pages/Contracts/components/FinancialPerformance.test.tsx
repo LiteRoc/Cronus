@@ -20,6 +20,26 @@ function fixture(actual: number | null = 12000, fees: number | null = 30) {
 }
 beforeEach(() => { get.mockReset().mockResolvedValue(fixture()); });
 
+test('coverage queue filters within the selected report and navigates without mutations', async () => {
+  const data = fixture();
+  const item = {assetId:'A', equipment:'Unit A', from:'2024-02-01', through:'2024-02-29',
+    state:'excluded', agreements:['Example agreement']};
+  data.coverageReview = {warnings:['Verify dates'], rows:[
+    {...item, kind:'bundle'}, {...item, equipment:'Unit B', assetId:'B', kind:'overlap'}]};
+  get.mockResolvedValue(data);
+  render(<FinancialPerformance {...props}/>);
+  expect(await screen.findByText(/No portion of the fee/)).toBeVisible();
+  expect(screen.getByText(/Incomplete evidence/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Filter coverage findings'), {target:{value:'overlap'}});
+  expect(screen.queryByText('Unit A')).toBeNull();
+  expect(screen.getByText(/Compare duties/)).toBeVisible();
+  fireEvent.click(screen.getByText(/Open billing month/));
+  expect(props.openMonth).toHaveBeenCalledWith('2024-02');
+  fireEvent.click(screen.getByText(/Open vendor agreements/));
+  expect(props.navigate).toHaveBeenCalledWith('Vendor agreements');
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
 test('uses net recurring cents separately from additional charges and prorated dollars', () => {
   const data = performanceFor(fixture());
   expect(data.confirmed).toBe(false);

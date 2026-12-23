@@ -53,7 +53,12 @@ export type BillingReconciliation = { available: false } | {
     category: string; amount: number; reason: string }[];
 } & (MonthlyComparison | { summary?: undefined; months: ServiceMonth[] });
 
+export type CoverageFinding = {
+  kind: 'expiry' | 'responsibility' | 'boundary' | 'history' | 'verify' | 'bundle' | 'expense' | 'scope' | 'overlap';
+  assetId: string; equipment: string; from: string; through: string; state: string; agreements: string[];
+};
 export interface SigmaReport {
+  coverageReview?: { rows: CoverageFinding[]; warnings: string[]; revisionAt?: string } | null;
   billingReconciliation?: BillingReconciliation;
   reconciliation?: ContractReconciliation;
   pendingExposure?: PendingExposure | null;

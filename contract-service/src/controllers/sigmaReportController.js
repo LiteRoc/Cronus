@@ -1,6 +1,7 @@
 import Schedule from '../models/EquipmentBillingSchedule.js';
 import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import { monthlyReconciliation } from '../services/monthlyReconciliation.js';
+import { coverageExceptions } from '../services/coverageExceptions.js';
 import { reconcileBilling } from '../services/billingReconciliation.js';
 import Contract from '../models/Contract.js';
 import { buildSigmaReport, reportPeriod } from '../services/sigmaReportService.js';
@@ -32,6 +33,13 @@ export async function getSigmaContractReport(req, res) {
         const snapshot = await billingSnapshot({ contract, scope, prior: stored?.revisions?.at(-1),
           groups, core: req.core });
         data.billingReconciliation = monthlyReconciliation({ ...input, snapshot });
+        // Optional projection. Never downgrade a verified reconciliation on review failure.
+        try {
+          data.coverageReview = coverageExceptions({ contract, snapshot, generatedAt: input.generatedAt,
+            months: data.billingReconciliation.months, period });
+        } catch {
+          data.coverageReview = null;
+        }
       } catch {
         // Schedule and inventory errors must not obscure verified invoices.
         data.billingReconciliation = { ...reconcileBilling(input), comparisonUnavailable: true };

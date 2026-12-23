@@ -471,6 +471,9 @@ test('monthly dashboard matches equipment billing, detects stale evidence and pr
   const before = await Schedule.collection.findOne(scope);
   const result = await dashboard();
   expect(result.months[0]).toMatchObject((await read()).comparison);
+  const queue = (await report().expect(200)).body.data.coverageReview;
+  expect(queue.rows).toMatchObject([{kind:'responsibility', assetId:String(asset), from:'2026-02-01', through:'2026-02-28'}]);
+  expect(JSON.stringify(queue)).not.toMatch(/private-test|inventoryKey|fingerprint|approvedBy/);
   expect(result.summary).toEqual({aboveCents:1500,belowCents:0,netCents:1500});
   expect(JSON.stringify(result)).not.toMatch(/private-test|inventoryKey|fingerprint|approvedBy/);
   expect(await Schedule.collection.findOne(scope)).toEqual(before);
