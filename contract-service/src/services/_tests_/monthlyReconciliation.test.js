@@ -32,6 +32,19 @@ async function run(documents, options={}) {
     generatedAt:options.now ?? new Date('2026-02-01')});
 }
 
+test.each([2, 6])('one invoice with %i recurring lines remains comparable after confirmation', async count => {
+  const invoice = charge('01', 100000);
+  for (let n = 1; n < count; n++) {
+    invoice.data.lines.push({ _id: id(n), category: 'recurring', amountCents: 125 });
+  }
+  const difference = (count - 1) * 125;
+  const pending = await run([invoice]);
+  expect(pending.months[0]).toMatchObject({ preliminaryCents: difference, varianceCents: null });
+  const confirmed = await run([invoice], { confirmed: ['2025-01'] });
+  expect(confirmed.months[0]).toMatchObject({ actualCents: 100000 + difference, varianceCents: difference });
+  expect(confirmed.summary.netCents).toBe(difference);
+});
+
 test('partial range separates signed confirmed totals, preliminary and missing',async()=>{
   const r=await run([charge('01',110000),charge('02',96000),charge('03',105000)],
     {confirmed:['2025-01','2025-02'],end:'2025-04-30'});

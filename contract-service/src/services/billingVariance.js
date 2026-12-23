@@ -28,13 +28,13 @@ function compare(row, basis, confirmations, rate) {
   if (facts.unresolved) {
     blockers.push('Recurring allocation unresolved');
   }
-  if (facts.charges > 1) blockers.push('Possible duplicate');
+  if (facts.recurringInvoices > 1) blockers.push('Possible duplicate');
 
   let actual = facts.hasRecurring ? row.totals.netRecurring : null;
   if (confirmed && proof.status === 'no-recurring') {
     if (facts.hasRecurring) blockers.push('Conflicting no-billing evidence');
     else if (!facts.pending && !facts.unresolved && facts.closed && facts.fullMonth) actual = 0;
-  } else if (!facts.charges) blockers.push('Missing recurring invoice');
+  } else if (!facts.recurringInvoices) blockers.push('Missing recurring invoice');
 
   const variance = blockers.length || actual === null || basis.expectedCents === null
     ? null : safe(actual - basis.expectedCents);

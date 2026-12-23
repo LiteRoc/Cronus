@@ -40,7 +40,7 @@ function calendar(period, contract, generatedAt) {
     else if (first < period.start || cursor > period.endExclusive) boundary = 'Partial report month';
     months.set(month, { month, start: dateKey(first), end: dateKey(new Date(+cursor - day)),
       boundary, closed: cursor <= generatedAt, totals: empty(), documents: new Set(),
-      flags: new Set(), charges: 0, draft: false });
+      flags: new Set(), recurringInvoices: 0, draft: false });
   }
   return months;
 }
@@ -61,6 +61,9 @@ export function reconcileBilling({ groups, period, contract, generatedAt, includ
     for (const { status, kind, data } of documents) {
       if (status !== 'verified' && status !== 'draft') continue;
       const credit = kind === 'credit';
+      // One invoice can itemize many additions and cover several service months.
+      // Count it once in each allocated month, independently of its display number.
+      const countedMonths = new Set();
       for (const line of data.lines) {
         const original = credit ? originals.get(String(line.originalLineId)) : { line, data };
         const dates = original && serviceDates(original.line, original.data);
@@ -118,7 +121,11 @@ export function reconcileBilling({ groups, period, contract, generatedAt, includ
         if (!issuedHere) month.flags.add('Issued outside range');
         if (credit && data.documentDate > month.end) month.flags.add('Later credit');
         if (category === 'unclassified') month.flags.add('Unclassified charge');
-        if (!credit && category === 'recurring' && ++month.charges > 1) month.flags.add('Possible duplicate');
+        if (!credit && category === 'recurring' && !countedMonths.has(month.month)) {
+          countedMonths.add(month.month);
+          month.recurringInvoices++;
+          if (month.recurringInvoices > 1) month.flags.add('Possible duplicate');
+        }
       }
     }
   }
@@ -128,11 +135,12 @@ export function reconcileBilling({ groups, period, contract, generatedAt, includ
     if (row.boundary) row.flags.add(row.boundary);
     else if (!row.closed) row.flags.add('Month not closed');
     if (row.draft) row.flags.add('Recurring draft excluded');
-    if (!row.boundary && row.closed && !row.charges && !row.flags.has('Unallocated lines')) {
+    if (!row.boundary && row.closed && !row.recurringInvoices && !row.flags.has('Unallocated lines')) {
       row.flags.add('No verified recurring charge');
     }
     const facts = includeComparisonFacts ? { comparisonFacts: {
-      adjustments: row.adjustments ?? 0, hasRecurring: !!row.hasRecurring, charges: row.charges, closed: row.closed, fullMonth: !row.boundary,
+      adjustments: row.adjustments ?? 0, hasRecurring: !!row.hasRecurring, recurringInvoices: row.recurringInvoices,
+      closed: row.closed, fullMonth: !row.boundary,
       pending: !!row.pendingRecurring, unresolved: !!row.unresolvedRecurring,
     } } : {};
     rows.push({ ...facts, month: row.month, totals: row.totals.lines ? row.totals : null,

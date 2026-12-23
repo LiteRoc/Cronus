@@ -42,6 +42,19 @@ test('leap month line override, signed adjustment and duplicate candidates count
   expect(result.issued.net).toBe(22449);
 });
 
+test('count an itemized invoice once per service month across line overrides and later credits', () => {
+  const itemized = invoice([charge, { ...charge, _id: 'feb', ...feb },
+    { ...charge, _id: 'addition', amountCents: 500 }]);
+  const result = run([], { groups: [
+    { documents: [itemized, memo('addition', -200)] },
+    { documents: [invoice([charge], feb, 'verified', 'B')] },
+  ] });
+  expect(result.months[0].flags).toEqual(['Later credit']);
+  expect(result.months[0].totals.netRecurring).toBe(10300);
+  expect(result.months[1].flags).toContain('Possible duplicate');
+  expect(result.months[1].totals.netRecurring).toBe(20000);
+});
+
 test('draft-only gap, retired revisions, current month and verified zero remain distinct', () => {
   const result = run(['draft', 'superseded', 'voided'].map(status => invoice([charge], jan, status)),
     { generatedAt: new Date('2024-02-05') });

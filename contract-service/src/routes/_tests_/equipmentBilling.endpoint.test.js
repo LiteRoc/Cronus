@@ -82,11 +82,11 @@ test('requires independent confirmation for a missing invoice and invalidates on
   expect((await read()).body.comparison.varianceCents).toBeNull();
 });
 
-test('verified invoices support comparison until the evidence changes', async () => {
+test.each([[9900], [7500, 2400]])('verified invoice starting at %i cents supports comparison until evidence changes', async (...amounts) => {
   const doc = { kind: 'invoice', status: 'verified', history: [{ at: new Date(), action: 'verify', actor }],
     data: { documentNumber: 'INV1', documentDate: '2024-01-31', notes: 'private test note',
       periodStart: '2024-01-01', periodEnd: '2024-01-31',
-      lines: [{ _id: id(), category: 'recurring', amountCents: 9900 }] } };
+      lines: amounts.map(amountCents => ({ _id: id(), category: 'recurring', amountCents })) } };
   await Billing.collection.insertOne({ facilityId: facility, contractId: contract, documents: [doc] });
   await save((await read()).body, decision).expect(201);
   const pending = (await read()).body;
