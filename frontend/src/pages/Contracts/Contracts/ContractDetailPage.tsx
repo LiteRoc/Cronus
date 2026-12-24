@@ -384,6 +384,7 @@ function ContractWorkspace() {
   }) {
     if (!open) return null;
 
+    const billing = data?.reconciliation;
     const addedAssets = data?.diff?.addedAssets ?? [];
     const removedAssets = data?.diff?.removedAssets ?? [];
 
@@ -401,9 +402,14 @@ function ContractWorkspace() {
               </div>
               <button onClick={onClose} className="text-gray-500 hover:text-gray-700 px-2 py-1">✕</button>
             </div>
-            <pre className="text-xs bg-gray-50 p-2 rounded">
-            {JSON.stringify({ addedIds: data?.diff?.addedAssetIds, addedAssetsCount: addedAssets.length }, null, 2)}
-          </pre>
+            {billing === null && <p role="alert">Unable to verify reconciliation. Review billing before applying.</p>}
+            {billing && <div className="px-5 py-2 text-sm bg-gray-50 max-h-28 overflow-auto">
+              {billing.total === 0 ? "No confirmed billing months." :
+                <p>{billing.comparable} of {billing.total} previously confirmed months comparable after applying.</p>}
+              {billing.review.length > 0 && <p className="text-amber-800">Review required for {billing.review.join(", ")}</p>}
+            </div>}
+            {data?.changeType === "remove" && data.totalDelta > 0 &&
+              <p role="alert">This removal increases annual value. Recreate it before applying.</p>}
 
             <div className="p-5">
               {loading && <p className="text-sm text-gray-600">Loading preview…</p>}

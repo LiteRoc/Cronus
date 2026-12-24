@@ -71,7 +71,7 @@ const AddAmendmentModal: React.FC<Props> = ({
 
   const totalDelta = useMemo(() => {
     const sum = Object.values(selected).reduce(
-      (s, v) => s + Math.abs(Number(v?.deltaValue) || 0),
+      (s, v) => s + (changeType === "update" ? v.deltaValue : Math.abs(v.deltaValue)),
       0
     );
     return changeType === "remove" ? -sum : sum;
@@ -154,8 +154,8 @@ const AddAmendmentModal: React.FC<Props> = ({
       const sel = selected[assetId];
       const raw = Number(sel?.deltaValue || 0);
 
-      // Keep add/remove values positive; changeType indicates direction.
-      const deltaValue = changeType === "update" ? raw : Math.abs(raw);
+      // The value timeline consumes signed annual amounts.
+      const deltaValue = changeType === "update" ? raw : changeType === "remove" ? -Math.abs(raw) : Math.abs(raw);
 
       return {
         assetId,
@@ -308,6 +308,10 @@ const AddAmendmentModal: React.FC<Props> = ({
                 </div>
               </div>
 
+              {changeType === "remove" && <p className="mb-3 text-sm">
+                Leave the annual change at $0 for coverage only. A nonzero amount reduces annual value.
+                Applying removes current coverage immediately. Customer billing and vendor terms stay separate.
+              </p>}
               {selectedRows.length === 0 ? (
                 <p className="text-sm text-gray-500 italic">
                   Select assets above to add them to this amendment.

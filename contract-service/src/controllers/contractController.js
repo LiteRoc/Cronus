@@ -1,3 +1,6 @@
+import Schedule from '../models/EquipmentBillingSchedule.js';
+import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
+import { previewReconciliation } from '../services/monthlyReconciliation.js';
 import { contractEndExclusive } from '../services/contractDates.js';
 import { vendorSnapshot } from '../services/vendorPeriods.js';
 import { commercialFields, validateAgreement, agreementEstimate, termWindow } from '../services/vendorAgreements.js';
@@ -675,6 +678,28 @@ export const previewApplyAmendment = async (req, res) => {
     const plainAfter = impact.nextContract;
     plainAfter.amendments[idx] = { ...plainAfter.amendments[idx], status: "applied" };
 
+    let reconciliation;
+    const facilityId = req.headers?.['x-facility-id'];
+    if (req.user?.role === 'admin' && plainAfter.type === 'customer' &&
+        typeof facilityId === 'string' && /^[a-f\d]{24}$/i.test(facilityId) &&
+        facilityId === String(contract.facilityId)) {
+      try {
+        const scope = { facilityId, contractId: contract._id };
+        const stored = await Schedule.findOne(scope).select({ revisions: { $slice: -1 } }).lean();
+        const prior = stored?.revisions.at(-1);
+        if (prior?.confirmedMonths.length) {
+          const groups = await billingGroups(scope);
+          const snapshot = await billingSnapshot({ contract: plainAfter, scope, prior, groups, core: req.core });
+          reconciliation = previewReconciliation({ contract: plainAfter, groups, snapshot,
+            confirmedMonths: prior.confirmedMonths, generatedAt: new Date() });
+        } else {
+          reconciliation = { total: 0, comparable: 0, review: [] };
+        }
+      } catch {
+        reconciliation = null;
+      }
+    }
+
     const effectiveDate = new Date(amendment.date);
     if (Number.isNaN(effectiveDate.getTime())) {
       return res.status(400).json({ error: "Amendment has invalid date" });
@@ -709,6 +734,7 @@ export const previewApplyAmendment = async (req, res) => {
       contractNumber: contract.contractNumber ?? null,
 
       amendmentIndex: idx,
+      reconciliation,
       coverageDisposition:inspectVendorCoverage(plainAfter),
       amendmentStatus: amendment.status ?? null,
       effectiveDate: effectiveDate.toISOString(),

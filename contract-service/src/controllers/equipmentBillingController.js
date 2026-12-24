@@ -42,7 +42,7 @@ export async function equipmentBilling(req, res) {
     if (req.method === 'POST') {
       if (!fullMonth) throw new BillingError('Only full contract months can be scheduled.');
       if (req.body?.token !== token) throw new BillingError('Billing changed. Refresh before saving.', 409);
-      const revision = nextRevision({ prior, body: req.body, month, assets, inventoryKey, fingerprint,
+      const revision = nextRevision({ prior: latest, body: req.body, month, assets, inventoryKey, fingerprint,
         actor: req.user.id, now: generatedAt, comparison });
       const record = stored ?? new Schedule(scope);
       record.revisions.push(revision);

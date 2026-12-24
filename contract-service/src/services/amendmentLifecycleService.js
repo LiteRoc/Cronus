@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { AMENDMENT_TRANSITIONS, assertTransition } from "../models/Contract.js";
 import { computeAmendmentImpact } from "./amendmentImpactService.js";
 
-import { assertCoverageChangeSafe } from './currentContractCoverage.js';
+import { CoverageError, assertCoverageChangeSafe } from './currentContractCoverage.js';
 
 const AUDIT_FIELDS = {
   submitted: ["submittedAt", "submittedBy"],
@@ -42,7 +42,8 @@ export function validateAmendmentDraftInput(payload = {}) {
     if (typeof item.deltaValue !== "number" || !Number.isFinite(item.deltaValue)) {
       throw new Error(`deltaValue must be numeric for amendment item ${index}`);
     }
-    return { ...item, assetId: mongoose.Types.ObjectId.createFromHexString(String(item.assetId)) };
+    const deltaValue = changeType === 'remove' && item.deltaValue > 0 ? -item.deltaValue : item.deltaValue;
+    return { ...item, deltaValue, assetId: mongoose.Types.ObjectId.createFromHexString(String(item.assetId)) };
   });
 
   return {
@@ -78,6 +79,15 @@ export function applyApprovedAmendmentToContract(contract, idx, actorId) {
 
   const impact = computeAmendmentImpact(contract.toObject({ depopulate: true }), idx);
   if (amendment.status !== 'approved') throw new Error('Only approved amendments can be applied');
+  if (amendment.changeType === 'remove') {
+    if (amendment.items.some(line => line.deltaValue > 0) ||
+        amendment.totalDelta !== amendment.items.reduce((sum, line) => sum + line.deltaValue, 0)) {
+      throw new CoverageError('invalid_removal_price', 'Recreate this removal with zero or negative annual changes.');
+    }
+    if (!amendment.items.length || impact.diff.removedAssetIds.length !== amendment.items.length) {
+      throw new CoverageError('invalid_removal_assets', 'Select each currently covered asset once.');
+    }
+  }
   assertCoverageChangeSafe(contract, impact.nextContract.coveredAssets ?? []);
   contract.coveredAssets = Array.isArray(impact.nextContract.coveredAssets)
     ? impact.nextContract.coveredAssets

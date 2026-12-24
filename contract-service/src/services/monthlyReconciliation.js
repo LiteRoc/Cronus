@@ -45,3 +45,13 @@ export function monthlyReconciliation({ contract, groups, generatedAt, period, s
   } : null;
   return result;
 }
+
+// Only expose counts and service months to the amendment preview.
+export function previewReconciliation({ contract, groups, snapshot, confirmedMonths, generatedAt }) {
+  const review = [];
+  for (const month of confirmedMonths) {
+    const result = monthlyReconciliation({ contract, groups, snapshot, generatedAt, period: servicePeriod(month) });
+    if (result.varianceCents === null) review.push(month);
+  }
+  return { total: confirmedMonths.length, comparable: confirmedMonths.length - review.length, review };
+}

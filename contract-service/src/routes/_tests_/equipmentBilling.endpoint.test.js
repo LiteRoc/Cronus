@@ -31,7 +31,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const level of ['log','warn','error']) jest.spyOn(console, level).mockImplementation(() => {});
   lookup = jest.fn().mockResolvedValue({ data: { assets: [{ _id: asset, facilityId: facility, status: 'Active' }] } });
-  jest.spyOn(axios, 'create').mockImplementation(() => ({ post: lookup }));
+  jest.spyOn(axios, 'create').mockImplementation(() => ({ post: lookup, defaults: {} }));
   await Schedule.deleteMany({});
   await Billing.deleteMany({});
 });
@@ -179,5 +179,35 @@ test('a customer term ending on the last calendar day permits that full month on
     await save((await read('2024-07').expect(200)).body,decision).expect(400);
   } finally {
     await Contract.updateOne({_id:contract},{$set:{endDate:new Date('2025-01-01')}});
+  }
+});
+
+test('removal preview, application and a later revision preserve confirmed history', async () => {
+  const original = await Contract.collection.findOne({ _id:contract });
+  try {
+    await Contract.collection.updateOne({ _id:contract }, { $set:{ name:'Removal test', amendments:[] } });
+    await save((await read()).body,decision).expect(201);
+    const excluded = { ...decision, state:'excluded', annualCents:undefined };
+    await save((await read('2024-02')).body,excluded).expect(201);
+    const proof = { action:'confirm', invoiceStatus:'no-recurring' };
+    for (const month of ['2024-01','2024-02']) await save((await read(month)).body,proof).expect(201);
+    const url = '/contracts/' + contract + '/amendments/';
+    await request(app).post(url+'draft').set(auth()).send({ changeType:'remove', date:'2024-02-01',
+      items:[{assetId:String(asset),deltaValue:0}] }).expect(201);
+    for (const step of ['submit','approve']) {
+      await request(app).post(url+'0/'+step).set(auth()).send({}).expect(200);
+    }
+    const preview = await request(app).get(url+'0/preview').set(auth()).expect(200);
+    expect(preview.body.data.reconciliation).toEqual({total:2,comparable:2,review:[]});
+    expect((await read()).body.assets[0].current).toBe(true);
+    await request(app).post(url+'0/apply').set(auth()).send({}).expect(200);
+    const feb = (await read('2024-02')).body;
+    expect(feb.assets[0].current).toBe(false);
+    expect(feb.comparison.varianceCents).toBe(0);
+    await save((await read('2024-03')).body,excluded).expect(201);
+    expect((await read()).body.comparison.varianceCents).toBe(-10000);
+    expect((await read('2024-02')).body.confirmed).toBe(true);
+  } finally {
+    await Contract.collection.replaceOne({ _id:contract },original);
   }
 });

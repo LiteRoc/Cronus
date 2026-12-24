@@ -1,4 +1,5 @@
-import { monthlyReconciliation } from '../monthlyReconciliation.js';
+import { monthlyReconciliation, previewReconciliation } from '../monthlyReconciliation.js';
+import { validateAmendmentDraftInput, applyApprovedAmendmentToContract } from '../amendmentLifecycleService.js';
 import { billingSnapshot } from '../billingSnapshot.js';
 import { reportPeriod } from '../sigmaReportService.js';
 
@@ -113,4 +114,62 @@ test('check duplicate opening value at each monthly cutoff',async()=>{
     inputs:{contract:{...contract,amendments:[change]}}});
   expect(r.months.map(row=>row.preliminaryCents)).toEqual([10000,null]);
   expect(r.months[1].blockers).toContain('Opening baseline unresolved');
+});
+
+describe('coverage corrections', () => {
+  const confirmedMonths = ['2025-01','2025-02','2025-03'];
+  const groups = [{ ...scope, documents: ['01','02','03'].map(m => charge(m, 120000)) }];
+  const input = { contract, scope, groups, core };
+  const removal = { changeType:'remove', date:new Date('2025-02-01'), amendmentNumber:'R1',
+    status:'applied', totalDelta:0, items:[{ assetId:id(3), deltaValue:0 }] };
+  const after = { ...contract, coveredAssets:[], amendments:[removal] };
+  async function baseline() {
+    const { inventoryKey, fingerprint } = await billingSnapshot(input);
+    const { annualCents, ...excluded } = item;
+    return { approvedAt:date, approvedBy:id(4), evidence:'review', confirmedMonths, inventoryKey,
+      items:[{ ...item, until:'2025-02' }, { ...excluded, from:'2025-02', state:'excluded' }],
+      invoiceChecks:confirmedMonths.map(month=>({ month, status:'complete', evidence:'review', fingerprint })) };
+  }
+  test.each(['draft','submitted','approved','declined','voided'])('%s leaves billing intact',async status => {
+    const prior = await baseline();
+    const snapshot = await billingSnapshot({ ...input, prior,
+      contract:{ ...contract, amendments:[{ ...removal, status }] } });
+    expect(snapshot.latest).toEqual(prior);
+  });
+  test('exact exclusions preserve history without mutating the stored confirmation',async () => {
+    const prior = await baseline();
+    const snapshot = await billingSnapshot({ ...input, prior, contract:after });
+    expect(snapshot.inventory[0].current).toBe(false);
+    expect(snapshot.latest.inventoryKey).not.toBe(prior.inventoryKey);
+    expect(snapshot.latest.items).toEqual(prior.items);
+    expect(snapshot.confirmations).toHaveLength(3);
+    expect(previewReconciliation({ contract:after, groups, snapshot, confirmedMonths,
+      generatedAt:new Date('2026-02-01') })).toEqual({total:3,comparable:3,review:[]});
+    const stale = await billingSnapshot({ ...input, prior, contract:after, groups:[] });
+    expect(stale.confirmations).toHaveLength(0);
+    const changed = await billingSnapshot({ ...input, prior, contract:{ ...after, totalValue:999 } });
+    expect(changed.latest.confirmedMonths).toEqual([]);
+  });
+  test('a billing conflict drops only the affected month and its invoice check',async () => {
+    const prior = await baseline();
+    prior.items[0].until = prior.items[1].from = '2025-03';
+    const snapshot = await billingSnapshot({ ...input, prior, contract:after });
+    expect(snapshot.latest.confirmedMonths).toEqual(['2025-01','2025-03']);
+    expect(snapshot.confirmations.map(c=>c.month)).toEqual(['2025-01','2025-03']);
+    expect(prior.confirmedMonths).toHaveLength(3);
+  });
+  test.each([100,-100])('priced removal %i reduces annual value once and preserves earlier months',async deltaValue => {
+    const prior = await baseline();
+    const draft = validateAmendmentDraftInput({ ...removal, items:[{assetId:id(3),deltaValue}] });
+    expect(draft.totalDelta).toBe(-100);
+    const snapshot = await billingSnapshot({ ...input, prior,
+      contract:{ ...after, amendments:[{...removal,...draft}] } });
+    expect(snapshot.latest.confirmedMonths).toEqual(['2025-01']);
+  });
+  test('legacy positive removal cannot be applied', () => {
+    const invalid = { ...contract, amendments:[{ ...removal, status:'approved', totalDelta:50,
+      items:[{ assetId:id(3), deltaValue:50 }] }], toObject(){return this;} };
+    expect(()=>applyApprovedAmendmentToContract(invalid,0,null)).toThrow(/Recreate/);
+    expect(invalid.coveredAssets).toEqual([id(3)]);
+  });
 });
