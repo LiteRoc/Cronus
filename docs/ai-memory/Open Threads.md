@@ -1,14 +1,19 @@
 # Open Threads
 
+## December 24, 2026 - Phase 5B.2c.3c design
+
+- Start with the [handoff](../design/Phase-5B2c3c-Handoff.md). Decide how to
+  link findings across periods, preserve evidence after a finding disappears,
+  and prevent duplicate recognition of corrections, credits and refunds.
+- Agree on approval authority, partial applications, reversals and accounting
+  evidence before implementation. Keep disputed amounts separate. Unit pricing
+  and direct cost attribution remain separate work.
+
 ## December 22, 2026 - Financial performance follow-up
 
 - [Deployment review](../engineering-journal/2026-12-22-Financial-Performance.md) closed.
   Check live month, invoice and agreement navigation during the next
   routine review. Automated tests covered month and invoice callbacks.
-- Proposed 5B.2c.3b work covers customer billing and vendor coverage
-  exceptions. Preserve independent decisions and dates. Track vendor
-  credits, unit pricing and direct costs separately. Avoid automatically
-  allocating bundled fees to individual units.
 
 ## December 22, 2026 - Vendor cost history and legacy dates
 

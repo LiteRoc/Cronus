@@ -1,5 +1,17 @@
 # Current Context
 
+## December 24, 2026 - Phase 5B.2c.3b closed
+
+GitHub and Gitea main advanced to the deployed application commit
+`cb2cbf0`. The [release journal](../engineering-journal/2026-12-24-Coverage-Review.md)
+records review, tests and Ubuntu checks. Financials now combines computed
+findings with audited decisions. Pending credit review does not post a
+credit. Coverage-only removals can preserve verified billing history.
+
+Next is [5B.2c.3c design](../design/Phase-5B2c3c-Handoff.md) for customer
+adjustments and vendor recoveries. Keep operational evidence outside Git.
+Preserve the three existing Ubuntu core-service changes.
+
 ## December 22, 2026 - Phases 5B.2c.3a and 5B.2c.3a.1 deployed
 
 GitHub main, Gitea main and Ubuntu reached `ce8e8f1`. The

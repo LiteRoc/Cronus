@@ -2,6 +2,16 @@
 
 This is a staging area for reusable, evidence-supported engineering lessons. These statements are not architectural decisions or mandates by themselves.
 
+## Preserve decisions when the evidence still supports them
+
+Count recurring invoices once per service month, even when several lines
+describe additions. A change in verification status alone can leave a
+decision valid. A change in the underlying equipment, dates or charges
+requires another comparison. Check historical months individually when
+current coverage changes. The [5B.2c.3b tests](../engineering-journal/2026-12-24-Coverage-Review.md)
+exercise these distinctions. A queue filtered to a reporting period cannot
+establish the outstanding balance across periods.
+
 ## Turn static findings into executable tests before remediation
 
 The initial assessment identified plausible authentication and authorization problems through source inspection. Encoding them in isolated tests separated runtime-confirmed behavior from hypotheses and created a stable baseline for narrow changes.
