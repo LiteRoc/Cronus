@@ -49,6 +49,13 @@ export function describeFinding(contract) {
   };
 }
 
+// Only a gain in confidence is compatible. Keep the original audit snapshot
+// and the current row key distinct so stale submissions still fail.
+function compatibleState(previous, current) {
+  return previous === current ||
+    (['billable', 'excluded', 'warranty'].includes(current) && previous === 'Unverified · ' + current);
+}
+
 export async function reviewQueue(scope, review) {
   const ledger = await Ledger.findOne({ _id:scope.contractId, facilityId:scope.facilityId }).lean();
   const events = ledger?.events ?? [];
@@ -61,7 +68,7 @@ export async function reviewQueue(scope, review) {
     row.key = digest([scope, row]);
     const last = history.get(row.issue);
     const valid = last && !row.ambiguous && last.item.material === row.material &&
-      last.item.state === row.state && (!closed(last.status) ||
+      compatibleState(last.item.state, row.state) && (!closed(last.status) ||
         (last.item.from <= row.from && last.item.through >= row.through));
     row.status = valid ? last.status : 'open';
     row.changed = !!last && !valid;
