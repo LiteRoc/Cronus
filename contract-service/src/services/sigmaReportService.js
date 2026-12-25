@@ -1,3 +1,4 @@
+import { linkedWorkOrders } from './linkedWorkOrders.js';
 import { contractEndExclusive } from './contractDates.js';
 import { agreementEstimate } from './vendorAgreements.js';
 import { isPreventiveMaintenance } from './workOrderClassification.js';
@@ -30,7 +31,7 @@ const hours = (logs, field) => (logs ?? []).reduce((sum, log) => {
 }, 0);
 const closed = row => ['completed', 'closed', 'archived'].includes(String(row.status).toLowerCase()) || Boolean(row.closedAt || row.completionDate);
 
-// Work-order totals follow request dates. Keep this separate from period accounting.
+// Group by request date, falling back to completion only when missing. Keep this separate from period accounting.
 function estimateOperations({ contractValue, vendorFees, costs, rows, start, end, generatedAt }) {
   const blockers = [];
   const cautions = [];
@@ -56,7 +57,7 @@ function estimateOperations({ contractValue, vendorFees, costs, rows, start, end
     blockers.push('Direct vendor charges may overlap recurring fees. The report cannot separate these charges yet.');
   }
   if (!rows.length && end > start) {
-    cautions.push('No linked work orders were requested in this period. Unlinked work and its costs are excluded.');
+    cautions.push('No linked work orders fall in this period. Unlinked work and its costs are excluded.');
   } else if (rows.some(row => !closed(row))) {
     cautions.push('Open work orders may accrue additional costs.');
   }
@@ -82,25 +83,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
       !Number.isFinite(contract.totalValue) || contract.totalValue < 0) throw new Error('Contract financial inputs unavailable');
   const start = new Date(Math.max(+period.start, +termStart));
   const end = new Date(Math.min(+period.endExclusive, +termEnd));
-  let rows = [];
-  if (end > start) {
-    const { data } = await coreClient.get(`/workorders/by-contract/${id(contract._id)}`, {
-      params: { start: start.toISOString(), end: new Date(+end - 1).toISOString(), dateField: 'requestDate' },
-      timeout: 30000,
-    });
-    if (!Array.isArray(data?.workOrders)) throw new Error('Work Order report unavailable');
-    rows = data.workOrders;
-    const seen = new Set();
-    for (const row of rows) {
-      const requested = new Date(row.requestDate);
-      if (!/^[a-f\d]{24}$/i.test(id(row._id)) || seen.has(id(row._id)) ||
-          id(row.facilityId) !== id(contract.facilityId) || id(row.contractId) !== id(contract._id) ||
-          !Number.isFinite(+requested) || requested < start || requested >= end || row.status === 'Archived') {
-        throw new Error('Work Order report scope could not be verified');
-      }
-      seen.add(id(row._id));
-    }
-  }
+  const rows = await linkedWorkOrders(contract, coreClient, start, end);
   const costs = canonicalCosts(rows);
   const vendorFees = agreementEstimate(contract, start, end);
   const contractValue = round(proratedValueBetween(contract, period.start, period.endExclusive));
@@ -110,7 +93,7 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
   });
   const reconciliation = await reconcileContract({ contract, coreClient, start, end });
   const warnings = [
-    'Work orders are selected by recorded Contract linkage and request date (UTC), clipped to the Contract term. Archived work orders are excluded.',
+    'Work orders are selected by recorded Contract linkage and request date (UTC), using completion only when the request date is missing, clipped to the Contract term. Archived work orders are excluded.',
     'Costs and service hours are current totals for these work orders, including entries outside the selected period. This is not a period expense ledger or historical snapshot.',
     'Prorated contract value uses the current applied amendment timeline and the existing 365-day convention. It is not invoiced, collected, or accounting-recognized revenue.',
     'Period contribution and margin are unavailable until expense dates and vendor payout attribution are reconciled. Overhead is not included.',
@@ -129,7 +112,9 @@ export async function buildSigmaReport({ contract, coreClient, period, generated
       travelHours: round(rows.reduce((sum, row) => sum + hours(row.travelLogs, 'travelTime'), 0)) },
     contribution: null, marginPercent: null, warnings,
     workOrders: rows.map(row => ({ id: id(row._id), number: row.workOrderNumber ?? '', assetId: id(row.assetId),
-      requestDate: new Date(row.requestDate).toISOString(), type: row.workOrderType ?? row.type ?? '', status: row.status ?? '',
+      requestDate: row.requestDate == null ? null : new Date(row.requestDate).toISOString(),
+      reportingDate: new Date(row.requestDate ?? row.completionDate).toISOString(),
+      dateSource: row.requestDate == null ? 'completion' : 'request', type: row.workOrderType ?? row.type ?? '', status: row.status ?? '',
       laborHours: round(hours(row.timeLogs, 'timeSpent')), travelHours: round(hours(row.travelLogs, 'travelTime')),
       cost: scopeOf(row, 'directMaintenance') })),
   };

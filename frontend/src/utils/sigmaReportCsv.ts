@@ -79,7 +79,7 @@ export function sigmaReportCsv(report: SigmaReport): string {
     ...(estimate ? [
       ['Estimated operating contribution before overhead', estimate.contribution ?? 'Unavailable'],
       ['Estimated operating margin (%)', estimate.marginPercent ?? 'Unavailable'],
-      ['Estimate basis', 'Prorated contract value less recurring fees and current direct costs of work orders requested in the period. Excludes overhead and unlinked work.'],
+      ['Estimate basis', 'Prorated contract value less recurring fees and current direct costs of work orders in the period by request date or, if missing, completion date. Excludes overhead and unlinked work.'],
       ...estimate.blockers.map(message => ['Estimate unavailable', message]),
       ...estimate.cautions.map(message => ['Estimate caution', message]),
     ] : []),
@@ -95,8 +95,8 @@ export function sigmaReportCsv(report: SigmaReport): string {
     ...billingRows(report.billingReconciliation),
     ...exposureRows(report.pendingExposure),
     [], ['Report basis and limitations'], ...report.warnings.map(warning => [warning]), [],
-    ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],
-    ...report.workOrders.map(row => [row.number, row.id, row.assetId, row.requestDate, row.type, row.status, row.laborHours, row.travelHours,
+    ['Work order', 'Work order ID', 'Asset ID', 'Request date (UTC)', 'Report date (UTC)', 'Date source', 'Type', 'Current status', 'Recorded labor hours', 'Recorded travel hours', 'Known direct cost', 'Complete direct cost', 'Cost complete', 'Missing cost reasons'],
+    ...report.workOrders.map(row => [row.number, row.id, row.assetId, row.requestDate, row.reportingDate ?? row.requestDate, row.dateSource ?? 'request', row.type, row.status, row.laborHours, row.travelHours,
       row.cost.knownSubtotal, row.cost.total, row.cost.isComplete, row.cost.missingComponents.map(item => item.reason ?? 'unknown').join('; ')]),
   ];
   return '\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n');

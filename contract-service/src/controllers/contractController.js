@@ -1,16 +1,18 @@
+import { linkedWorkOrders } from '../services/linkedWorkOrders.js';
+import { aggregateScope, canonicalCosts } from '../services/workOrderCostAdapter.js';
 import Schedule from '../models/EquipmentBillingSchedule.js';
 import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import { previewReconciliation } from '../services/monthlyReconciliation.js';
 import { contractEndExclusive } from '../services/contractDates.js';
 import { vendorSnapshot } from '../services/vendorPeriods.js';
-import { commercialFields, validateAgreement, agreementEstimate, termWindow } from '../services/vendorAgreements.js';
+import { commercialFields, validateAgreement, agreementEstimate } from '../services/vendorAgreements.js';
 //src/controllers/contractController.js
 
 import mongoose from "mongoose";
 import { 
   getContractOverviewService, 
   getVendorLinkOverviewService,
-  buildAssetAnalyticsOverview, vendorWindows,
+  vendorWindows,
  } from "../services/contractOverviewService.js";
 import Contract from '../models/Contract.js';
 import { sendError, sendSuccess } from "../utils/apiResponse.js";
@@ -1004,9 +1006,6 @@ export const getContractProfitability = async (req, res) => {
       return res.status(400).json({ error: "Profitability is intended for customer contracts" });
     }
 
-    const laborRate = null;
-    const travelRate = null;
-
     const ytdStart = new Date(Date.UTC(now.getUTCFullYear(), 0, 1, 0, 0, 0));
 
     // Customer contract window (for proration)
@@ -1015,15 +1014,13 @@ export const getContractProfitability = async (req, res) => {
 
     const contractAssetIds = resolveCurrentContractCoverage(contract).assetIds;
 
-    // 1) Total cost-to-serve for ALL covered assets (YTD)
-    const allAnalytics = await buildAssetAnalyticsOverview({
-      coreClient: req.core,
-      assetIds: contractAssetIds,
-      rangeStart: ytdStart,
-      rangeEnd: now,
-      laborRate,
-      travelRate,
-    });
+    // Include the selected UTC day. Keep agreement proration on its existing timeline.
+    const through = asOf === undefined ? +now + 1 : +now + 86400000;
+    const start = new Date(Math.max(+ytdStart, +contractStart));
+    const end = new Date(Math.min(through, +contractEndExclusive(contract)));
+    const linked = await linkedWorkOrders(contract, req.core, start, end);
+    const economics = canonicalCosts(linked).scopes;
+    const vendorOrders = new Set();
 
     // 2) Vendor payouts (YTD proration) + leakage cost on vendor-covered assets
     const vendorLinks = Array.isArray(contract.vendorLinks) ? contract.vendorLinks : [];
@@ -1039,21 +1036,15 @@ export const getContractProfitability = async (req, res) => {
 
       const ids = resolveVendorResponsibility(contract,vl).assetIds;
 
-      const window = termWindow(vl, ytdStart, now);
-      const inPeriod = window.end > window.start;
-      const windows = vendorWindows(contract, original, ytdStart, now);
+      const windows = vendorWindows(contract, original, ytdStart, new Date(through));
       windows.forEach(w => w.assetIds.forEach(id => vendorCoveredAssetIds.add(id)));
-
-      // leakage = internal cost we still incurred on vendor-covered assets
-      const vendorAnalytics = await buildAssetAnalyticsOverview({
-        coreClient: req.core,
-        vendorWindows: windows,
-        assetIds: inPeriod ? ids : [],
-        rangeStart: new Date(window.start),
-        rangeEnd: new Date(window.end - 1),
-        laborRate,
-        travelRate,
+      const vendorRows = linked.filter(row => {
+        const date = new Date(row.requestDate ?? row.completionDate);
+        return windows.some(w => date >= w.rangeStart && date <= w.rangeEnd &&
+          w.assetIds.includes(String(row.assetId)));
       });
+      // Overlapping agreements may share a row. Count it once in customer totals.
+      vendorRows.forEach(row => vendorOrders.add(row));
 
       byVendor.push({
         linkId: String(vl._id),
@@ -1065,21 +1056,15 @@ export const getContractProfitability = async (req, res) => {
         payoutYTD: payout,
         coveredAssetsCount: ids.length,
         responsibility:resolveVendorResponsibility(contract,vl),
-        workOrdersYTD: vendorAnalytics.workOrdersSummary.totalYTD,
-        costToServeYTD: vendorAnalytics.performance.costToServeYTD,
+        workOrdersYTD: vendorRows.length,
+        costToServeYTD: aggregateScope(vendorRows, 'directMaintenance').total,
       });
     }
 
-    // 3) Non-vendor internal cost-to-serve (assets NOT covered by any vendor link)
-    const nonVendorAssetIds = contractAssetIds.filter((id) => !vendorCoveredAssetIds.has(id));
-    const nonVendorAnalytics = await buildAssetAnalyticsOverview({
-      coreClient: req.core,
-      assetIds: nonVendorAssetIds,
-      rangeStart: ytdStart,
-      rangeEnd: now,
-      laborRate,
-      travelRate,
-    });
+    // Equipment counts describe the roster. Cost splits use the order's reporting date.
+    const nonVendorAssetIds = contractAssetIds.filter(id => !vendorCoveredAssetIds.has(id));
+    const nonVendor = aggregateScope(linked.filter(row => !vendorOrders.has(row)), 'internal');
+    const onVendor = aggregateScope([...vendorOrders], 'internal');
 
     // 4) Calendar-year YTD revenue from the shared point-in-time value timeline.
     const revenue = calculateCalendarYearRevenueAsOf(contract, now);
@@ -1087,7 +1072,6 @@ export const getContractProfitability = async (req, res) => {
 
     // Coverage allocation is not redesigned here. With vendor links present,
     // do not claim a complete margin until payout/direct-expense overlap is reconciled.
-    const economics=allAnalytics.performance.economics;
     const profitabilityComplete=vendorLinks.length===0 && economics?.directMaintenance?.isComplete===true;
     const netYTD=profitabilityComplete ? revenueYTD-vendorPayoutYTD-economics.directMaintenance.total : null;
 
@@ -1109,9 +1093,8 @@ export const getContractProfitability = async (req, res) => {
         incompleteReason: profitabilityComplete ? null : vendorLinks.length ? "vendor_payout_attribution_unreconciled" : "incomplete_direct_cost",
         internalCostToServe: {
           ytd_allAssets: economics?.internal?.total ?? null,
-          ytd_nonVendorAssets: nonVendorAnalytics.performance.economics?.internal?.total ?? null,
-          leakage_onVendorAssets: economics?.internal?.isComplete && nonVendorAnalytics.performance.economics?.internal?.isComplete
-            ? economics.internal.total - nonVendorAnalytics.performance.economics.internal.total : null,
+          ytd_nonVendorAssets: nonVendor.total,
+          leakage_onVendorAssets: onVendor.total,
         },
         net: {
           ytd: netYTD === null ? null : Number(netYTD.toFixed(2)),

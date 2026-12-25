@@ -121,7 +121,7 @@ test('request uses recorded Contract linkage and a clipped inclusive last millis
   let called;
   await build([], { coreClient: { get: async (...args) => { called = args; return { data: { workOrders: [] } }; } } });
   assert.equal(called[0], `/workorders/by-contract/${contract._id}`);
-  assert.deepEqual(called[1].params, { start: '2026-02-01T00:00:00.000Z', end: '2026-02-28T23:59:59.999Z', dateField: 'requestDate' });
+  assert.deepEqual(called[1].params, { start: '2026-02-01T00:00:00.000Z', end: '2026-02-28T23:59:59.999Z', dateField: 'reportingDate' });
 });
 test('partial and legacy costs remain unknown, preserving known subtotal', async () => {
   const partial = row();
@@ -289,4 +289,14 @@ test('unchanged bundle prices are rounded once across equipment changes', async 
   link.termChanges = [{effectiveDate:'2026-02-02',annualCost:100,coveredAssetIds:[firstAsset]}];
   const after = await build([],{contract:sample});
   assert.deepEqual(after.vendorFees,before.vendorFees);
+});
+test('completion cannot override an invalid or out-of-period request date', async () => {
+  for (const requestDate of ['invalid', '2026-01-31', '2026-03-01']) {
+    await assert.rejects(build([{ ...row(), requestDate, completionDate: '2026-02-15' }]));
+  }
+  await assert.rejects(build([{ ...row(), requestDate: null, completionDate: null }]));
+  const result = await build([{ ...row(), requestDate: null, completionDate: '2026-02-15' }]);
+  assert.equal(result.workOrders[0].requestDate, null);
+  assert.equal(result.workOrders[0].dateSource, 'completion');
+  assert.equal(result.workOrders[0].reportingDate, '2026-02-15T00:00:00.000Z');
 });

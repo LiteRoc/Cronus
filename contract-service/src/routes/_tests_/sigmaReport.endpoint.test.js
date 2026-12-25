@@ -334,7 +334,7 @@ test('real Core projection and canonical serializer produce a traceable read-onl
   expect(forwarded).toEqual([{
     path: `/workorders/by-contract/${contract._id}`,
     headers: expect.objectContaining(auth),
-    params: { start: '2026-02-01T00:00:00.000Z', end: '2026-02-28T23:59:59.999Z', dateField: 'requestDate' },
+    params: { start: '2026-02-01T00:00:00.000Z', end: '2026-02-28T23:59:59.999Z', dateField: 'reportingDate' },
   }]);
   expect(await Contract.findById(contract._id).lean()).toEqual(before.contract);
   expect(await WorkOrder.collection.findOne({ _id: row._id })).toEqual(before.workOrder);
@@ -613,4 +613,42 @@ test('amendment scope includes the final day and distinguishes adjoining from ov
   }});
   const shared=await request(app).get(path).set(headers()).expect(200);
   expect(shared.body.ambiguous).toEqual([String(asset)]);
+});
+
+test('completion fills only absent or null request dates within the reporting window', async () => {
+  const completionDate = new Date('2026-02-01T00:00:00Z');
+  const missing = nativeWorkOrder({ completionDate });
+  delete missing.requestDate;
+  await WorkOrder.collection.insertMany([missing,
+    nativeWorkOrder({ requestDate: null, completionDate, workOrderNumber: 900002 }),
+    nativeWorkOrder({ requestDate: new Date('2026-01-31'), completionDate }),
+    nativeWorkOrder({ requestDate: null, completionDate: new Date('2026-03-01') }),
+    nativeWorkOrder({ requestDate: null, completionDate: null }),
+    nativeWorkOrder({ requestDate: null, completionDate, facilityId: otherFacility }),
+    nativeWorkOrder({ requestDate: null, completionDate, status: 'Archived' }),
+    nativeWorkOrder({ completionDate: new Date('2026-03-01'), workOrderNumber: 900003 }),
+  ]);
+  const { body: { data } } = await report().expect(200);
+  expect(data.activity.total).toBe(3);
+  expect(data.costs.scopes.directMaintenance.total).toBe(300);
+  const fallback = data.workOrders.filter(r => r.dateSource === 'completion');
+  expect(fallback).toHaveLength(2);
+  for (const r of fallback) expect(r).toMatchObject({ requestDate: null, reportingDate: completionDate.toISOString() });
+  expect(data.workOrders.find(r => r.dateSource === 'request').reportingDate).toBe('2026-02-15T12:00:00.000Z');
+});
+test('profitability and reconciliation agree across coverage, linkage and date boundaries', async () => {
+  await Contract.collection.updateOne({ _id: contract._id }, { $set: { coveredAssets: [asset] } });
+  const completionDate = new Date('2026-02-28T23:59:59.999Z');
+  await WorkOrder.collection.insertMany([
+    nativeWorkOrder({ assetId: id(), requestDate: null, completionDate }),
+    nativeWorkOrder({ workOrderNumber: 900002 }),
+    nativeWorkOrder({ contractId: null }), nativeWorkOrder({ contractId: id() }),
+    nativeWorkOrder({ facilityId: otherFacility }), nativeWorkOrder({ status: 'Archived' }),
+    nativeWorkOrder({ requestDate: new Date('2026-03-01'), completionDate }),
+  ]);
+  const result = await request(app).get('/contracts/' + contract._id + '/profitability')
+    .set(headers()).query({ asOf: '2026-02-28' }).expect(200);
+  const sigma = await report({ startDate: '2026-01-01', endDate: '2026-02-28' }).expect(200);
+  expect(result.body.data.economicScopes).toEqual(sigma.body.data.costs.scopes);
+  expect(result.body.data.economicScopes.directMaintenance).toMatchObject({ total: 200, workOrderCount: 2 });
 });

@@ -94,5 +94,5 @@ export interface SigmaReport {
     cautions: string[];
   };
   warnings: string[];
-  workOrders: { id: string; number: string; assetId: string; requestDate: string; type: string; status: string; laborHours: number; travelHours: number; cost: ReportCost }[];
+  workOrders: { id: string; number: string; assetId: string; requestDate: string | null; reportingDate?: string; dateSource?: 'request' | 'completion'; type: string; status: string; laborHours: number; travelHours: number; cost: ReportCost }[];
 }

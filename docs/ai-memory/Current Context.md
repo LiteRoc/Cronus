@@ -1,5 +1,11 @@
 # Current Context
 
+## December 25, 2026 - Contract reporting
+
+Reconciliation and customer profitability now use the same explicitly linked work orders. Reporting uses the request date first and falls back to completion only when the request date is absent. Both live views agreed for the same year-to-date interval. Missing costs still limit the reported subtotal.
+
+See [contract reporting verification](../engineering-journal/2026-12-25-Contract-Reporting.md).
+
 ## December 24, 2026 - Phase 5B.2c.3b closed
 
 GitHub and Gitea main advanced to the deployed application commit

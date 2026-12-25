@@ -137,15 +137,17 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, 
       query.assetId = assetId;
     }
 
-    // date range filter ... supports requestDate/createdAt/closedAt
+    // Contract analytics can use completion only for missing request dates.
     if (start || end) {
       const allowedFields = new Set(['requestDate', 'createdAt', 'closedAt']);
       const field = allowedFields.has(dateField) ? dateField : 'requestDate';
 
-      query[field] = {
+      const range = {
         ...(start ? { $gte: new Date(start) } : {}),
         ...(end ? { $lte: new Date(end) } : {}),
       };
+      if (mode === 'analytics' && dateField === 'reportingDate') query.$and.push(contractDateRange(range));
+      else query[field] = range;
     }
     // text search
     if (q) {
@@ -175,7 +177,7 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, 
       } else {
         // keep the payload light for performance calculations
         woQuery = woQuery.select(
-          'assetId requestDate createdAt closedAt type workOrderType status partsUsed timeLogs travelLogs vendorService economics costs responseTimeHours dueDate'
+          'assetId requestDate completionDate createdAt closedAt type workOrderType status partsUsed timeLogs travelLogs vendorService economics costs responseTimeHours dueDate'
         );
       }
 
@@ -271,6 +273,10 @@ router.get('/reports/unlinked-work', authenticateToken, authorizeRoles('admin'),
 });
 
 // ---------- Get work orders by contract ----------
+function contractDateRange(range) {
+  return { $or: [{ requestDate: range }, { requestDate: null, completionDate: range }] };
+}
+
 router.get("/by-contract/:contractId", authenticateToken, async (req, res) => {
     try {
       const { contractId } = req.params;
@@ -287,10 +293,12 @@ router.get("/by-contract/:contractId", authenticateToken, async (req, res) => {
         const allowedFields = new Set(["requestDate", "createdAt", "completionDate", "closedAt"]);
         const field = allowedFields.has(dateField) ? dateField : "requestDate";
 
-        query[field] = { 
+        const range = {
           ...(start ? { $gte: new Date(start) } : {}),
           ...(end ? { $lte: new Date(end) } : {}),
         };
+        if (dateField === 'reportingDate') query.$and = [...(query.$and || []), contractDateRange(range)];
+        else query[field] = range;
       }
 
     const workOrders = await WorkOrder.find(query)

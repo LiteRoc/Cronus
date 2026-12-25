@@ -1,5 +1,9 @@
 # Open Threads
 
+## December 25, 2026 - Reporting follow-up
+
+Keep automatic contract assignment during import separate from financial reporting. Review missing links and incomplete cost entries before treating a subtotal as final. Preserve manual coverage decisions. Phase 5B.2c.3c design remains a separate thread.
+
 ## December 24, 2026 - Phase 5B.2c.3c design
 
 - Start with the [handoff](../design/Phase-5B2c3c-Handoff.md). Decide how to

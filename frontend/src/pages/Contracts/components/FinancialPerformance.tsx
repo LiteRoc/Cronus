@@ -208,7 +208,7 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
           <h3 className="font-semibold text-base">Recorded costs &middot; {report.activity.total} linked work orders</h3>
           {Object.entries(costs).map(([label,cost]) => <div className="flex justify-between" key={label}>{label}
             <b>{report.activity.total && cost?.isComplete ? usd(cents(cost.total)) : 'Unknown'}</b></div>)}
-          <p className="text-slate-600">Work orders are grouped by request date. Unlinked costs are excluded. Check for overlap with vendor agreements.</p>
+          <p className="text-slate-600">Work orders are grouped by request date, or completion date when the request date is missing. Unlinked costs are excluded. Check for overlap with vendor agreements.</p>
         </article>
       </div>
     </div>

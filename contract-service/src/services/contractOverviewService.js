@@ -50,7 +50,7 @@ async function fetchWorkOrdersAnalytics(coreClient, assetIds, startISO, endISO) 
       assetIds: assetIds.join(","),
       start: startISO,
       end: endISO,
-      dateField: "requestDate",
+      dateField: "reportingDate",
       mode: "analytics",
     },
   });
@@ -198,7 +198,7 @@ export const getContractOverviewService = async ({
     params: {
       start: rangeStart.toISOString(),
       end: rangeEnd.toISOString(),
-      dateField: "requestDate",
+      dateField: "reportingDate",
     },
   });
 
@@ -225,7 +225,7 @@ export const getContractOverviewService = async ({
 
 
   const last30Days = workOrders.filter(
-    (wo) => new Date(wo.requestDate || wo.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    (wo) => new Date(wo.requestDate ?? wo.completionDate) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
   ).length;
 
   const openCount = workOrders.filter(

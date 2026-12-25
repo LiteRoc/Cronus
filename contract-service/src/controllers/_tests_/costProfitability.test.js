@@ -33,6 +33,7 @@ const row = () => ({
 });
 async function run(workOrder, vendorLinks = [], amendments = []) {
   const contract = {
+    _id: '000000000000000000000001', facilityId: '000000000000000000000003',
     type: 'customer',
     totalValue: 3650,
     startDate: '2026-01-01',
@@ -58,7 +59,8 @@ async function run(workOrder, vendorLinks = [], amendments = []) {
     core: {
       get: jest.fn().mockResolvedValue({
         data: {
-          items: [workOrder]
+          workOrders: [{ _id: '000000000000000000000009', contractId: contract._id,
+            facilityId: contract.facilityId, requestDate: '2026-07-01T17:00:00Z', ...workOrder }]
         }
       })
     }
@@ -70,6 +72,10 @@ async function run(workOrder, vendorLinks = [], amendments = []) {
   };
   await getContractProfitability(req, res);
   expect(res.status).toHaveBeenCalledWith(200);
+  expect(req.core.get).toHaveBeenCalledTimes(1);
+  expect(req.core.get).toHaveBeenCalledWith('/workorders/by-contract/' + contract._id,
+    expect.objectContaining({ params: { start: '2026-01-01T00:00:00.000Z',
+      end: '2026-07-01T23:59:59.999Z', dateField: 'reportingDate' } }));
   return res.json.mock.calls[0][0].data;
 }
 afterEach(() => jest.restoreAllMocks());
@@ -155,4 +161,16 @@ test('midyear amendment, vendor payout and unknown labor retain distinct financi
   expect(result.vendorPayout.ytd).toBeGreaterThan(0);
   expect(result.internalCostToServe.ytd_allAssets).toBeNull();
   expect(result.net).toEqual({ ytd: null, marginPct: null });
+});
+test('linked probe costs count even when the probe is outside the equipment roster', async () => {
+  const result = await run({ ...row(), assetId: '000000000000000000000008', requestDate: null, completionDate: '2026-05-01' });
+  expect(result.economicScopes.directMaintenance.total).toBe(100);
+  expect(result.internalCostToServe.ytd_nonVendorAssets).toBe(75);
+});
+test('overlapping vendor windows count customer costs only once', async () => {
+  const links = [1, 2].map(i => ({ _id: String(i), vendorId: String(i), annualCost: 365, coveredAssetIds: [assetId] }));
+  const result = await run(row(), links);
+  expect(result.economicScopes.directMaintenance.total).toBe(100);
+  expect(result.internalCostToServe.leakage_onVendorAssets).toBe(75);
+  expect(result.byVendor.map(v => v.workOrdersYTD)).toEqual([1, 1]);
 });

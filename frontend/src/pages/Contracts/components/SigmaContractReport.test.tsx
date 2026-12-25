@@ -1,3 +1,4 @@
+import { sigmaReportCsv } from '../../../utils/sigmaReportCsv';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -282,4 +283,13 @@ test('a late response cannot reappear after leaving and restoring a range',async
   dates();
   await act(async()=>finish(report()));
   expect(screen.queryByText('Download CSV for Excel')).toBeNull();
+});
+test('completion-based rows show their date source without inventing a request', async () => {
+  const data = report();
+  Object.assign(data.workOrders[0], { requestDate: null, reportingDate: '2026-10-09T00:00:00.000Z', dateSource: 'completion' });
+  expect(sigmaReportCsv(data)).toContain('"asset-a","","2026-10-09T00:00:00.000Z","completion"');
+  state.get.mockResolvedValueOnce(data);
+  render(panel()); dates();
+  fireEvent.click(screen.getByRole('button', { name: 'Generate report' }));
+  expect(await screen.findByText('2026-10-09 (completed)')).toBeInTheDocument();
 });

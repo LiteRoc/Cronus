@@ -133,7 +133,7 @@ export default function SigmaContractReport({ contractId, contractType, active, 
         {estimate.blockers.map(message => <p className="text-sm font-medium text-red-800" key={message}>{message}</p>)}
         {estimate.cautions.map(message => <p className="text-sm text-amber-900" key={message}>{message}</p>)}
         <p className="text-xs text-slate-600">Estimated contribution subtracts recurring fees and direct maintenance from prorated value.
-          Direct costs include all entries on linked work orders requested in this period, even if the work happened later.
+          Direct costs include all entries on linked work orders grouped by request date, or completion date when no request date is recorded.
           Actual period contribution and margin remain unavailable.</p>
       </section>}
       {!estimate && <div className="grid sm:grid-cols-3 gap-4">
@@ -160,9 +160,9 @@ export default function SigmaContractReport({ contractId, contractType, active, 
       </details>}
       <details open className="rounded border border-amber-200 bg-amber-50 p-3 text-sm"><summary className="font-semibold">Report basis and limitations</summary><ul className="list-disc pl-5 space-y-1 mt-2">{visible.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></details>
       <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="text-left font-semibold">Supporting work orders</caption>
-        <thead><tr className="text-left border-b"><th>Work order</th><th>Requested (UTC)</th><th>Type / status</th><th>Labor / travel hours</th><th>Known direct cost</th><th>Cost completeness</th></tr></thead>
-        <tbody>{visible.workOrders.map(row => <tr key={row.id} className="border-b"><td className="py-2"><Link className="text-blue-700 underline" to={`/workorders/edit/${row.id}`}>{row.number || row.id}</Link></td><td>{row.requestDate.slice(0, 10)}</td><td>{row.type} / {row.status}</td><td>{row.laborHours} / {row.travelHours}</td><td>{money(row.cost.knownSubtotal)}</td><td>{row.cost.isComplete ? 'Complete' : row.cost.missingComponents.map(item => item.reason ?? 'Unknown cost').join(', ')}</td></tr>)}</tbody>
-      </table>{!visible.workOrders.length && <p className="py-3">No linked, non-archived work orders were requested in this period within the Contract term.</p>}</div>
+        <thead><tr className="text-left border-b"><th>Work order</th><th>Report date (UTC)</th><th>Type / status</th><th>Labor / travel hours</th><th>Known direct cost</th><th>Cost completeness</th></tr></thead>
+        <tbody>{visible.workOrders.map(row => <tr key={row.id} className="border-b"><td className="py-2"><Link className="text-blue-700 underline" to={`/workorders/edit/${row.id}`}>{row.number || row.id}</Link></td><td>{(row.reportingDate ?? row.requestDate)?.slice(0, 10)}{row.dateSource === 'completion' ? ' (completed)' : ''}</td><td>{row.type} / {row.status}</td><td>{row.laborHours} / {row.travelHours}</td><td>{money(row.cost.knownSubtotal)}</td><td>{row.cost.isComplete ? 'Complete' : row.cost.missingComponents.map(item => item.reason ?? 'Unknown cost').join(', ')}</td></tr>)}</tbody>
+      </table>{!visible.workOrders.length && <p className="py-3">No linked, non-archived work orders fall in this period within the Contract term.</p>}</div>
     </>}
   </section>;
 }
