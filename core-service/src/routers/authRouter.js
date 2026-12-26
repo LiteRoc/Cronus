@@ -147,6 +147,8 @@ authRouter.post(
 );
 
 // Protected Profile Route
+authRouter.get('/financial-access', authenticateToken, require('../middleware/financialAccess').financialAccess);
+
 authRouter.get('/profile', authenticateToken, async (req, res) => {
     try {
         const user = await User.findById(req.user.id).select('-password');

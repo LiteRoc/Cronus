@@ -1,7 +1,7 @@
 import { contractEndExclusive } from '../services/contractDates.js';
 // src/controllers/contractValueController.js
 
-import { buildTenantFilter } from "../middleware/tenantScope.js";
+
 import Contract from "../models/Contract.js";
 import {
   calculateAnnualValueAsOf,
@@ -19,15 +19,15 @@ function parseISODateOrThrow(value, field) {
 export async function getContractValue(req, res) {
   try {
     const { id } = req.params;
-    const tenantFilter = buildTenantFilter(req);
+    if (!req.financialScope?.facilityId) return res.sendStatus(403);
     console.log("Incoming request contractId:", id);
 
     const asOf = req.query.asOf ? parseISODateOrThrow(req.query.asOf, "asOf") : new Date();
     console.log("Incoming request asOf:", asOf);
 
-    const contract = await Contract.findOne({ _id: id, ...tenantFilter }).lean();
+    const contract = await Contract.findOne({ _id: id, facilityId: req.financialScope.facilityId }).lean();
     if (!contract) return res.status(404).json({ message: "Contract not found" });
-    console.log("Retrieved contract from db:", contract);
+
 
     const annual = calculateAnnualValueAsOf(contract, asOf);
     const timeline = buildAppliedTimeline(contract);

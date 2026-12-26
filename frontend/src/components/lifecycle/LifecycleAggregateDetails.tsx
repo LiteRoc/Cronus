@@ -49,7 +49,7 @@ export default function LifecycleAggregateDetails({
       <ul>{data.age.buckets.map(b => <li key={b.key}>{b.label}: {b.count}</li>)}</ul>
       <p>Estimated/proxy: {data.age.stateCounts.estimated}; unknown: {data.age.stateCounts.unknown}; invalid: {data.age.stateCounts.invalid}; not started: {data.age.stateCounts.not_started}; unavailable: {data.age.stateCounts.unavailable}</p>
     </section>
-    <CapitalAggregate label="Replacement estimate" value={data.capital.replacementValue} />
+    {data.capital && m && <><CapitalAggregate label="Replacement estimate" value={data.capital.replacementValue} />
     <CapitalAggregate label="Estimated depreciated value" value={data.capital.estimatedDepreciatedValue} />
     <CapitalAggregate label="Accounting book value" value={data.capital.accountingBookValue} />
     <section className="border rounded-lg p-3"><h3 className="font-semibold">Direct Maintenance Cost — Last 365 Days</h3>
@@ -60,7 +60,7 @@ export default function LifecycleAggregateDetails({
       <p>WorkOrders: {m.workOrders.knownCount} known; {m.workOrders.isComplete ? 'counts complete' : 'counts incomplete'}; {m.workOrders.knownFullyPricedCount} fully priced.</p>
       <p>Rolling {w.durationDays} days: {w.start} through {w.end} ({w.startInclusive ? 'inclusive' : 'exclusive'} start; {w.endInclusive ? 'inclusive' : 'exclusive'} end). {w.statuses.join(', ')} WorkOrders, {w.dateField}.</p>
       <p>Valuation bases: {m.valuationBases.join(', ') || 'No priced work'}</p>
-    </section>
+    </section></>}
     <div className="flex gap-3">
       <button className="border rounded px-3 py-2" onClick={() => setMembers('all')}>View Assets ({p.populationAssetCount})</button>
       <button className="border rounded px-3 py-2" onClick={() => setMembers('recommended')}>View Replacement Review ({r.recommendedCount})</button>

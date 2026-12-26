@@ -1,3 +1,4 @@
+const { privateText, protectedText } = require('../services/financialPrivacy');
 const costMutations = require('../services/workOrderCosts/mutate');
 const costEngine = require('../services/workOrderCosts/calculate');
 const ownership = require('../services/operationalOwnership');
@@ -98,7 +99,12 @@ const ordinaryEditFields = new Set([
 ]);
 
 // ---------- List ----------
-router.get('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, res) => {
+// Contract analytics requires the selected facility and a current financial grant.
+router.get('/', authenticateToken, (req, res, next) => {
+  if (req.query.mode === 'analytics' && req.query.assetIds && req.user.role === 'viewer' &&
+      ['viewer','editor'].includes(req.financialAccess)) return next();
+  return authorizeRoles('admin','tech')(req,res,next);
+}, async (req, res) => {
   try {
     const tf = buildTenantFilter(req);
     const {
@@ -152,7 +158,7 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'tech'), async (req, 
     // text search
     if (q) {
       query.$or = [
-        { description: { $regex: q, $options: 'i' } },
+        { description: { $regex: q, $options: 'i', ...(req.financialAccess === 'none' && { $not: privateText }) } },
         { workOrderType: { $regex: q, $options: 'i' } },
       ];
     }
@@ -471,6 +477,8 @@ router.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), ensureTen
           !['Open', 'Requested', 'In Progress'].includes(before.status)) {
         ownership.fail(409, 'Only active work orders can be reclassified');
       }
+      if (req.financialAccess !== 'editor' && Object.hasOwn(patch, 'description') &&
+          protectedText('description', before.description)) ownership.fail(403, 'Description is restricted');
       return patch;
     });
     if (!updated) return res.status(404).json({ error: 'Work order not found' });
@@ -520,7 +528,7 @@ function vendorFilter(req) {
 router.patch('/:id/vendor-service', ...vendorAccess, async (req, res) => {
   try {
     const { workOrder } = await require('../services/workOrderCosts/vendorService')
-      .record(vendorFilter(req), req.body, req.user);
+      .record(vendorFilter(req), req.body, req.user, req.financialAccess);
     res.json({ vendorService: workOrder.vendorService, costs: costEngine.read(workOrder),
       economics: workOrder.economics, updatedAt: workOrder.updatedAt });
   } catch (err) { return subresourceError(res, err); }

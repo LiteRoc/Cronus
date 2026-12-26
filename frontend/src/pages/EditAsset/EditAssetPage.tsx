@@ -1,3 +1,4 @@
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import IdentificationReview from './components/IdentificationReview';
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -13,10 +14,11 @@ import { useUser } from "../../context/UserContext";
 const EditAssetPage: React.FC = () => {
   const { id: assetId } = useParams();
   const { user } = useUser();
+  const { canRead, canEdit } = useFinancialAccess();
   useRedirectOnFacilityChange();
   const navigate = useNavigate();
 
-  const isReadOnly = user?.role === "customer";
+  const isReadOnly = !user || !["admin", "technician", "tech"].includes(user.role);
 
   const {
     asset,
@@ -29,7 +31,7 @@ const EditAssetPage: React.FC = () => {
     handleChange,
     updateField,
     saveAsset,
-  } = useAssetForm(assetId || "");
+  } = useAssetForm(assetId || "", canEdit);
 
   const handleBack = () => {
     navigate("/assets");
@@ -62,7 +64,7 @@ const EditAssetPage: React.FC = () => {
           }}
           className="space-y-4"
         >
-          <AssetFormFields asset={asset} handleChange={handleChange} updateField={updateField} isReadOnly={isReadOnly} />
+          <AssetFormFields canRead={canRead} canEdit={canEdit} asset={asset} handleChange={handleChange} updateField={updateField} isReadOnly={isReadOnly || isSaving} />
 
           <AssetLifecycleCard
             lifecycle={lifecycle}
@@ -75,7 +77,7 @@ const EditAssetPage: React.FC = () => {
             <MaintenanceScheduleForm
               asset={asset}
               updateField={updateField}
-              isReadOnly={isReadOnly}
+              isReadOnly={isReadOnly || isSaving}
             />
 
           {/* Work Orders */}

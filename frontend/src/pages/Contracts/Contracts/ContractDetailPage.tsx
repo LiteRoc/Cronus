@@ -32,7 +32,7 @@ import ContractProfitabilityPanel from "../components/ContractProfitabilityPanel
 import { showSuccess, showError } from "@/utils/toastUtils";
 import { useVendors } from "@/hooks/useVendors";
 import ContractLifecycleIntelligenceCard from "../components/ContractLifecycleIntelligenceCard"
-import useSWR, { mutate as refreshCache } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
 const calendarDay = (value?: string) => value?.slice(0, 10) || "";
 function agreementStatus(link: any) {
@@ -46,10 +46,11 @@ export default function ContractDetailPage() {
   const { selectedFacilityId } = useFacility();
   const { user } = useUser();
   const { id } = useParams();
-  return <ContractWorkspace key={[id, selectedFacilityId, user?._id, user?.role].join('/')} />;
+  return <ContractWorkspace key={[id, selectedFacilityId, user?._id || (user as { id?: string } | null)?.id, user?.role].join('/')} />;
 }
 
 function ContractWorkspace() {
+  const { mutate: refreshCache } = useSWRConfig();
   const { selectedFacilityId } = useFacility();
   const { user } = useUser();
   const location = useLocation();
@@ -86,7 +87,7 @@ function ContractWorkspace() {
   const { overview, isLoading, isError, mutate } = useContractOverview(contractId, selectedFacilityId || undefined);
 
   const [asOf, setAsOf] = React.useState<string>(new Date().toISOString().slice(0, 10));
-  const { value, isLoading: valueLoading, isError: valueError } = useContractValue(contractId || "", asOf);
+  const { value, canRead, canEdit, isLoading: valueLoading, isError: valueError } = useContractValue(contractId || "", asOf);
 
   const [amendmentOpen, setAmendmentOpen] = React.useState(false);
 
@@ -140,7 +141,7 @@ function ContractWorkspace() {
     isLoading: isLifecycleLoading,
     error: lifecycleError,
   } = useSWR(
-    contractId ? ["contract-lifecycle-intelligence", contractId, selectedFacilityId] : null,
+    canRead && contractId ? ["contract-lifecycle-intelligence", contractId, selectedFacilityId] : null,
     ([, id]) => getContractLifecycleIntelligence(id)
   );
 
@@ -298,12 +299,13 @@ function ContractWorkspace() {
   if (isError || !overview) return <ErrorMessage message="Contract not found." />;
 
   const { contract, workOrders, pmSummary, parts, assets } = overview;
-  const reportAllowed = user?.role === 'admin' && contract.type === 'customer' && contract._id === contractId;
+  const readOnly = !canEdit || user?.role !== 'admin';
+  const reportAllowed = canRead && contract.type === 'customer' && contract._id === contractId;
   const billingAllowed = reportAllowed && !!selectedFacilityId &&
     ['active','expired','terminated','superseded'].includes(contract.status);
-  const sections = ['Overview','Equipment','Amendments','Vendor agreements',
+  const sections = ['Overview','Equipment',...(canRead ? ['Amendments'] : []),'Vendor agreements',
     ...(billingAllowed ? ['Equipment billing','Customer invoices'] : []),
-    ...(reportAllowed ? ['Reconciliation'] : []), 'Financials','History'];
+    ...(reportAllowed ? ['Reconciliation'] : []), ...(canRead ? ['Financials','History'] : [])];
   const section = sections.includes(tab) ? tab : 'Overview';
   const now = new Date();
   const previous = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,1)).toISOString().slice(0,7);
@@ -616,15 +618,15 @@ function ContractWorkspace() {
           </div>
         </details>
       </nav>
-      {billingAllowed && selectedFacilityId && <EquipmentBilling contractId={contractId} facilityId={selectedFacilityId}
+      {billingAllowed && selectedFacilityId && <EquipmentBilling readOnly={readOnly} contractId={contractId} facilityId={selectedFacilityId}
         section={section} month={month} setMonth={setMonth} navigate={navigateSection} invoice={openInvoice}
         focusId={focusId} clearFocus={clearFocus}/>}
       <div hidden={section !== 'Customer invoices'}>
-        {billingAllowed && <CustomerBilling visible={section === 'Customer invoices'} historyRef={billingHistory}
+        {billingAllowed && <CustomerBilling readOnly={readOnly} visible={section === 'Customer invoices'} historyRef={billingHistory}
           contractId={contractId} status={contract.status} />}
       </div>
       <div hidden={section !== 'Reconciliation'}>
-        {reportAllowed && <SigmaContractReport key={valuationRevision} onOpenBilling={openInvoice} showing={section === 'Reconciliation'}
+        {reportAllowed && <SigmaContractReport readOnly={readOnly} key={valuationRevision} onOpenBilling={openInvoice} showing={section === 'Reconciliation'}
           onOpenMonth={billingAllowed ? value => { setMonth(value); navigateSection('Equipment billing'); } : undefined}
           contractId={contractId} contractType={contract.type}
           active={contract.status === 'active'} onLinked={() => {
@@ -718,7 +720,7 @@ function ContractWorkspace() {
       {/* -------------------- Parts Summary -------------------- */}
       <FormCard title="Parts Summary">
         <p>Total parts used: {parts.totalUsed}</p>
-        <p>Internal parts cost: {fmtMoney(parts.totalPartCost)}</p>
+        {canRead && <p>Internal parts cost: {fmtMoney(parts.totalPartCost)}</p>}
       </FormCard>
 
       {/* -------------------- PM Summary -------------------- */}
@@ -738,21 +740,27 @@ function ContractWorkspace() {
           {assets.filter(a => [a.ctrlNumber, a.manufacturer, a.model, a.serialNumber].join(' ').toLowerCase()
             .includes(search.trim().toLowerCase())).map(a => <li key={a._id} className="flex flex-wrap gap-3 py-3">
               <b>{a.manufacturer} {a.model}</b><span>{a.ctrlNumber} · SN {a.serialNumber || 'N/A'}</span>
-              {billingAllowed && <button className="ml-auto text-blue-700" onClick={() => {
+              {vendorLinks.filter(link => link.coveredAssetIds?.includes(a._id)).map(link =>
+                <span key={link._id || link.vendorId} className="text-sm text-slate-600">
+                  {link.nameSnapshot || 'Vendor'} · {coverageTypeLabel[link.coverageType] || link.coverageType}
+                  {' · '}{link.datesUnverified ? 'Verify dates' : link.cancelled ? 'Cancellation recorded' : agreementStatus(link)}
+                  {' · '}{calendarDay(link.startDate) || '?'} – {calendarDay(link.endDate) || '?'}
+                </span>)}
+              {!readOnly && billingAllowed && <button className="ml-auto text-blue-700" onClick={() => {
                 setFocusId(a._id); setTab('Equipment billing');
               }}>Review billing →</button>}
             </li>)}
         </ul>
       </FormCard>
-      <ContractLifecycleIntelligenceCard
+      {canRead && <ContractLifecycleIntelligenceCard
         lifecycle={lifecycle}
         isLoading={isLifecycleLoading}
         error={lifecycleError}
-      />
+      />}
 
       </div>
       <div hidden={section !== "Amendments"} className="space-y-5">
-        {section === 'Amendments' && billingAllowed && selectedFacilityId && (
+        {!readOnly && section === 'Amendments' && billingAllowed && selectedFacilityId && (
           <OpeningInventory key={contract.amendments?.map(a => a.status).join('/')} contractId={contractId}
             facilityId={selectedFacilityId} onApproved={() => {
               setValuationRevision(n => n + 1);
@@ -761,7 +769,7 @@ function ContractWorkspace() {
                 ['contract-profitability','contract-lifecycle-intelligence'].includes(key[0]));
             }}/>
         )}
-      <div className="flex justify-end">
+      {canEdit && <div className="flex justify-end">
         <button
           onClick={() => setAmendmentOpen(true)}
           className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
@@ -781,7 +789,7 @@ function ContractWorkspace() {
             showSuccess("Draft amendment created");
           }}
         />
-      </div>
+      </div>}
       {/* -------------------- Amendemnts ------------------------------ */}
       <FormCard title="Amendments">
         {(contract.amendments?.length ?? 0) === 0 ? (
@@ -838,7 +846,7 @@ function ContractWorkspace() {
                             Preview
                           </button>
 
-                          {currentStatus === "applied" ? (
+                          {!canEdit ? null : currentStatus === "applied" ? (
                             <span className="px-3 py-1 rounded bg-green-100 text-green-800 text-sm">
                               Applied
                             </span>
@@ -914,12 +922,12 @@ function ContractWorkspace() {
       {/* -------------------- Vendor Links -------------------- */}
       <FormCard title="Vendor agreements">
         <div className="flex justify-end mb-4">
-          <button
+          {canEdit && <button
             onClick={openAddVendorLink}
             className="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
           >
             Add Vendor Link
-          </button>
+          </button>}
         </div>
 
         {(vendorLinks?.length ?? 0) === 0 ? (
@@ -932,7 +940,7 @@ function ContractWorkspace() {
                   <th className="text-left px-3 py-2">Vendor</th>
                   <th className="text-left px-3 py-2">Coverage</th>
                   <th className="text-left px-3 py-2">Dates</th>
-                  <th className="text-left px-3 py-2">Annual Cost</th>
+                  {canRead && <th className="text-left px-3 py-2">Annual Cost</th>}
                   <th className="text-left px-3 py-2">Assets</th>
                   <th className="text-left px-3 py-2">Actions</th>
                 </tr>
@@ -960,12 +968,12 @@ function ContractWorkspace() {
                       <span className={agreementStatus(link) === "Active" ? "font-medium text-emerald-700" : "text-gray-600"}>{link.datesUnverified ? 'Verify dates' : link.cancelled ? 'Cancellation recorded' : agreementStatus(link)}</span>
                       <div className="whitespace-nowrap">{calendarDay(link.startDate) || "—"} – {calendarDay(link.endDate) || "—"}</div>
                     </td>
-                    <td className="px-3 py-2">{link.annualCost == null ? "Unknown" : fmtMoney(link.annualCost)}</td>
+                    {canRead && <td className="px-3 py-2">{link.annualCost == null ? "Unknown" : fmtMoney(link.annualCost)}</td>}
                     <td className="px-3 py-2">
                       {link.coveredAssetsCount ?? link.coveredAssetIds?.length ?? 0}
                       {(!!link.responsibility?.outOfCoverageAssetIds?.length || !!link.responsibility?.invalidReferenceCount)&&<p role="alert" className="text-amber-800">Out-of-coverage assignments retained; review required.</p>}
                     </td>
-                    <td className="px-3 py-2 flex flex-wrap gap-2">
+                    <td className="px-3 py-2 flex flex-wrap gap-2">{canRead && <>
                       <button
                         className="px-3 py-1 rounded border hover:bg-gray-50"
                         onClick={() => openVendorKpis(link)}
@@ -974,19 +982,19 @@ function ContractWorkspace() {
                       </button>
                       <button
                         className="px-3 py-1 rounded border hover:bg-gray-50"
-                        onClick={() => openEditVendorLink(link)}
+                        disabled={!canEdit} onClick={() => openEditVendorLink(link)}
                       >
                         Edit
                       </button>
-                      {reportAllowed && selectedFacilityId && link.startDate && link.endDate &&
+                      {!readOnly && reportAllowed && selectedFacilityId && link.startDate && link.endDate &&
                         (link.hasHistory || calendarDay(link.startDate) < calendarDay(link.endDate)) &&
                         link.annualCost != null && link.coveredAssetIds?.length > 0 &&
                         <VendorChangePreview key={JSON.stringify([link.revisionCount,link.startDate,link.endDate,link.annualCost,link.coveredAssetIds])}
                           refresh={() => mutate()}
                           facilityId={selectedFacilityId} contractId={contractId} link={link}
                           coverage={contract.coveredAssets ?? []} assets={[...(facilityAssets ?? []), ...(assets ?? [])]} />}
-                      {link.endDate && <button className="px-3 py-1 rounded border text-emerald-800 hover:bg-emerald-50"
-                        onClick={() => renewAgreement(link)}>Renew</button>}
+                      {canEdit && link.endDate && <button className="px-3 py-1 rounded border text-emerald-800 hover:bg-emerald-50"
+                        onClick={() => renewAgreement(link)}>Renew</button>}</>}
                     </td>
                   </tr>
                 ))}
@@ -997,8 +1005,9 @@ function ContractWorkspace() {
       </FormCard>
       {contract.coverage?.vendorResponsibility.overlaps.some(item=>item.status==='requires_review')&&<p role="alert" className="text-amber-800">Overlapping vendor responsibilities require review; exclusivity is not configured.</p>}
       </div>
+      {canRead && <>
       <div hidden={section !== "Financials"} className="space-y-5">
-      {billingAllowed && selectedFacilityId && <FinancialPerformance
+      {billingAllowed && selectedFacilityId && <FinancialPerformance readOnly={readOnly}
         contractId={contractId} facilityId={selectedFacilityId} initialMonth={month} vendorLinks={vendorLinks}
         showing={section === 'Financials'} navigate={navigateSection} openInvoice={openInvoice}
         openMonth={value => { setMonth(value); navigateSection('Equipment billing'); }} />}
@@ -1011,7 +1020,7 @@ function ContractWorkspace() {
 
       <ContractValuePanel asOf={asOf} setAsOf={setAsOf} value={value} loading={valueLoading} />
 
-      <ContractProfitabilityPanel contractId={contractId} contractType={contract.type} financiallyLive={financiallyLive} asOf={asOf} />
+      {canRead && <ContractProfitabilityPanel financialViewer={canRead} contractId={contractId} contractType={contract.type} financiallyLive={financiallyLive} asOf={asOf} />}
       <FormCard title="Top Cost Assets (YTD)">
         {!value ? (
           <p className="text-gray-500 italic">Loading contract value…</p>
@@ -1084,6 +1093,7 @@ function ContractWorkspace() {
         />
       </div>
       </div>
+      </>}
       <PreviewModal
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}

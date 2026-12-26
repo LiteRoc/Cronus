@@ -170,3 +170,15 @@ test('a stale report link cannot select an unverified document', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('no longer verified');
   expect(screen.getByText('voided', { selector: 'span' }).closest('details')).not.toHaveAttribute('open');
 });
+
+test('financial viewer can inspect invoices without changing them', async () => {
+  state.role = 'viewer';
+  state.get.mockResolvedValue({data: {facilityId:'A',contractId:'C',groups:[group(invoice())]}});
+  render(<CustomerBilling readOnly contractId="C" status="active" />);
+  fireEvent.click(screen.getByText('Customer billing'));
+  fireEvent.click(await screen.findByText('INV-A'));
+  for (const name of ['Add invoice','Add credit memo','Supersede','Void']) {
+    expect(screen.queryByRole('button',{name})).toBeNull();
+  }
+  expect(state.post).not.toHaveBeenCalled();
+});

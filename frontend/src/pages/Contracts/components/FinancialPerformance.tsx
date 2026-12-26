@@ -8,6 +8,7 @@ import { bases, cents, isCompared, performanceFor } from './performanceSummary';
 import CoverageReview from './CoverageReview';
 
 type Props = {
+  readOnly?: boolean;
   vendorLinks?: VendorLink[];
   contractId: string; facilityId: string; initialMonth: string; showing: boolean;
   openMonth: (month: string) => void; openInvoice: (number: string) => void;
@@ -79,7 +80,7 @@ function Period(props: Props & { from: string; through: string; basis: number })
   return <Dashboard {...props} report={report} save={save}/>;
 }
 
-function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openInvoice, save }: Props & {report: SigmaReport; basis: number; save:(input:ReviewInput)=>Promise<void>}) {
+function Dashboard({ readOnly, report, vendorLinks = [], basis, navigate, openMonth, openInvoice, save }: Props & {report: SigmaReport; basis: number; save:(input:ReviewInput)=>Promise<void>}) {
   const { views, fees, available, compared, complete, confirmed } = performanceFor(report);
   const { amount, contribution, margin } = views[basis];
   const max = Math.max(1, fees ?? 0, ...views.map(v => v.amount ?? 0));
@@ -129,7 +130,7 @@ function Dashboard({ report, vendorLinks = [], basis, navigate, openMonth, openI
     </div>
     <p className="text-slate-600">These estimates exclude work-order costs and one-time charges. Actual net margin is unknown.
       {issues.length > 0 && <strong className="text-amber-900"> Review the items below before relying on these figures.</strong>}</p>
-    <CoverageReview review={report.coverageReview} openMonth={openMonth} navigate={navigate} save={save}/>
+    <CoverageReview readOnly={readOnly} review={report.coverageReview} openMonth={openMonth} navigate={navigate} save={save}/>
     <div className="grid xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)] gap-4">
       <div className="space-y-4 min-w-0">
         <article className={card}>

@@ -28,18 +28,18 @@ function summarize(rows: Selection[]) {
 }
 
 export type BillingHistoryHandle = { openDocument: (number: string) => void };
-type HistoryProps = { contractId: string; historyRef?: React.Ref<BillingHistoryHandle>; visible?: boolean };
+type HistoryProps = { readOnly?: boolean; contractId: string; historyRef?: React.Ref<BillingHistoryHandle>; visible?: boolean };
 
-export default function CustomerBilling({ contractId, status, historyRef, visible }: HistoryProps & { status: string }) {
+export default function CustomerBilling({ readOnly, contractId, status, historyRef, visible }: HistoryProps & { status: string }) {
   const { user } = useUser() ?? {};
   const { selectedFacilityId } = useFacility();
-  if (user?.role !== 'admin' || !selectedFacilityId ||
+  if (!user || (!readOnly && user.role !== 'admin') || !selectedFacilityId ||
     !['active', 'expired', 'terminated', 'superseded'].includes(status)) return null;
-  return <History key={[contractId, selectedFacilityId, user._id].join('/')}
+  return <History readOnly={readOnly} key={[contractId, selectedFacilityId, user._id].join('/')}
     historyRef={historyRef} visible={visible} contractId={contractId} facilityId={selectedFacilityId} />;
 }
 
-function History({ contractId, facilityId, historyRef, visible }: HistoryProps & { facilityId: string }) {
+function History({ readOnly, contractId, facilityId, historyRef, visible }: HistoryProps & { facilityId: string }) {
   const panel = React.useRef<HTMLDetailsElement>(null);
   React.useEffect(() => {
     if (visible && panel.current) panel.current.open = true;
@@ -141,8 +141,8 @@ function History({ contractId, facilityId, historyRef, visible }: HistoryProps &
     {busy && <p role="status">Updating billing...</p>}
     {!task && <div className="flex flex-wrap items-end gap-3 text-sm">
       {groups && <>
-        <button className="rounded bg-emerald-700 px-3 py-2 text-white" disabled={busy}
-          onClick={() => choose({ action: 'create' })}>Add invoice</button>
+        {!readOnly && <button className="rounded bg-emerald-700 px-3 py-2 text-white" disabled={busy}
+          onClick={() => choose({ action: 'create' })}>Add invoice</button>}
         <label>Issued from<input className="block border rounded p-1" type="date" value={start}
           onChange={e => setStart(e.target.value)} /></label>
         <label>Issued through<input className="block border rounded p-1" type="date" value={end}
@@ -169,7 +169,7 @@ function History({ contractId, facilityId, historyRef, visible }: HistoryProps &
       </dl>
       {!hasVerified && <p className="mt-2 text-sm text-slate-600">No verified documents in this view.</p>}
     </section>}
-    {task && <BillingEditor task={task} busy={busy} cancel={() => choose()} save={save} />}
+    {!readOnly && task && <BillingEditor task={task} busy={busy} cancel={() => choose()} save={save} />}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {groups && !task && (invalidRange ? <p role="alert">Check the issue date range.</p> :
       !rows.length ? <p>No documents in this view.</p> : <>
@@ -191,7 +191,7 @@ function History({ contractId, facilityId, historyRef, visible }: HistoryProps &
             {prior && <p>Replaces {prior.data.documentNumber}</p>}
             <BillingDetails group={group} data={doc.data} />
             {linked && <p>Resolve linked credit memos before voiding or replacing this invoice.</p>}
-            <div className="flex flex-wrap gap-2">
+            {!readOnly && <div className="flex flex-wrap gap-2">
               {doc.status === 'draft' && <>
                 <button className={button} onClick={() => choose({ action: 'edit', selection: row })}>Edit draft</button>
                 <button className={button} onClick={() => choose({ action: 'verify', selection: row })}>Verify</button>
@@ -202,7 +202,7 @@ function History({ contractId, facilityId, historyRef, visible }: HistoryProps &
                 <button className={button} onClick={() => choose({ action: 'supersede', selection: row })}>Supersede</button>}
               {(verified(row) || doc.status === 'draft') && !linked &&
                 <button className={button} onClick={() => choose({ action: 'void', selection: row })}>Void</button>}
-            </div>
+            </div>}
             <details><summary className="cursor-pointer">Audit history</summary>
               {doc.history.map((event, index) => <div key={index} className="py-2">
                 {event.at} &middot; {event.action} by {event.actor} {event.reason}

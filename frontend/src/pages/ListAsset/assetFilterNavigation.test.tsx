@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import Page from './FilteredAssetPage';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), facility: 'hospital-a' }));
+vi.mock('@/hooks/useFinancialAccess', () => ({useFinancialAccess:()=>({canRead:true})}));
 vi.mock('@/services', () => ({ fetchAssets: api.get, fetchManufacturers: async () => [], fetchModels: async () => [] }));
 vi.mock('@/context/FacilityContext', () => ({ useFacility: () => ({ selectedFacilityId: api.facility }) }));
 vi.mock('../AddAsset/modals/CreateAssetModal', () => ({ default: () => null }));

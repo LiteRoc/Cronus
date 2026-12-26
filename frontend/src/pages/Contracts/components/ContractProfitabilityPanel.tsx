@@ -4,13 +4,13 @@ import { useUser } from '../../../context/UserContext';
 import { getContractProfitability } from '../../../services/contractAPI';
 import { fmtMoney } from '../../../utils/format';
 
-type Props = { contractId: string; contractType: string; financiallyLive: boolean; asOf: string };
+type Props = { financialViewer?: boolean; contractId: string; contractType: string; financiallyLive: boolean; asOf: string };
 const money = (value: number | null) => value === null ? 'Unknown' : fmtMoney(value);
 
-export default function ContractProfitabilityPanel({ contractId, contractType, financiallyLive, asOf }: Props) {
+export default function ContractProfitabilityPanel({ financialViewer, contractId, contractType, financiallyLive, asOf }: Props) {
   const { user } = useUser() ?? {};
   const { selectedFacilityId } = useFacility();
-  const visible = user?.role === 'admin' && contractType === 'customer' && financiallyLive;
+  const visible = !!user && (financialViewer || user.role === 'admin') && contractType === 'customer' && financiallyLive;
   const key = visible && selectedFacilityId && asOf
     ? ['contract-profitability', contractId, asOf, selectedFacilityId, user._id] as const : null;
   const { data, error } = useSWR(key, ([, id, date, facility]) => getContractProfitability(id, date, facility),

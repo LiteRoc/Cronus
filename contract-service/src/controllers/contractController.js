@@ -4,7 +4,7 @@ import Schedule from '../models/EquipmentBillingSchedule.js';
 import { billingGroups, billingSnapshot } from '../services/billingSnapshot.js';
 import { previewReconciliation } from '../services/monthlyReconciliation.js';
 import { contractEndExclusive } from '../services/contractDates.js';
-import { vendorSnapshot } from '../services/vendorPeriods.js';
+import { vendorPeriods, dayString, vendorSnapshot } from '../services/vendorPeriods.js';
 import { commercialFields, validateAgreement, agreementEstimate } from '../services/vendorAgreements.js';
 //src/controllers/contractController.js
 
@@ -165,7 +165,10 @@ export const getAssetCoverage = async (req, res) => {
         $and: [{ $lte: ["$startDate", asOf] }, { $gte: ["$endDate", asOf] }],
       },
     })
-      .select("_id name type linkedVendor linkedCustomer startDate endDate status totalValue")
+      .select("_id name type linkedVendor linkedCustomer startDate endDate status serviceProviderType serviceProviderId " +
+        "vendorLinks.vendorId vendorLinks.nameSnapshot vendorLinks.coverageType vendorLinks.startDate vendorLinks.endDate " +
+        "vendorLinks.datesUnverified vendorLinks.coveredAssetIds vendorLinks.termChanges.effectiveDate " +
+        "vendorLinks.termChanges.cancelled vendorLinks.termChanges.coveredAssetIds")
       .lean();
 
     // 2) Find any contracts that have ever referenced this asset
@@ -173,7 +176,7 @@ export const getAssetCoverage = async (req, res) => {
       ...tenantFilter,
       $and: [tenantFilter, {$or: [{ coveredAssets: assetObjectId }, { "amendments.items.assetId": assetObjectId }]}],
     })
-      .select("_id name status startDate endDate amendments")
+      .select("_id name status startDate endDate amendments.date amendments.status amendments.changeType amendments.items.assetId amendments.items.coverageCode")
       .lean();
 
     // 3) Build amendment “receipt” timeline for just this asset
@@ -185,8 +188,6 @@ export const getAssetCoverage = async (req, res) => {
           );
           if (!matchingItems.length) return [];
 
-          const itemDelta = matchingItems.reduce((sum, it) => sum + (it.deltaValue || 0), 0);
-
           return [
             {
               contractId: c._id.toString(),
@@ -196,10 +197,7 @@ export const getAssetCoverage = async (req, res) => {
               amendmentDate: am.date,
               amendmentStatus: am.status || null,
               changeType: am.changeType,
-              description: am.description || "",
-
-              itemDelta,
-              items: matchingItems,
+              items: matchingItems.map(({ assetId, coverageCode }) => ({ assetId, coverageCode })),
             },
           ];
         })
@@ -219,8 +217,17 @@ export const getAssetCoverage = async (req, res) => {
         lookup("vendor", activeContract.linkedVendor),
       ]);
 
+      const { vendorLinks, ...operational } = activeContract;
       activeContractHydrated = {
-        ...activeContract,
+        ...operational,
+        responsibilities: (vendorLinks || []).flatMap(link => vendorPeriods(link))
+          .filter(period => period.coveredAssetIds?.some(id => String(id) === String(assetObjectId)) &&
+            (period.datesUnverified || !period.startDate || !period.endDate ||
+              (dayString(period.startDate) <= dayString(asOf) && dayString(asOf) <= dayString(period.endDate))))
+          .map(({ vendorId, nameSnapshot, coverageType, startDate, endDate, datesUnverified }) => ({
+            vendorId, nameSnapshot, coverageType, startDate, endDate,
+            datesUnverified: Boolean(datesUnverified || !startDate || !endDate),
+          })),
         linkedCustomer: activeContract.linkedCustomer || null,
         linkedCustomerName,
         linkedVendor: activeContract.linkedVendor || null,
@@ -986,7 +993,7 @@ export const getVendorLinkOverview = async (req, res) => {
 export const getContractProfitability = async (req, res) => {
   try {
     if (!req.user) return res.status(401).json({ error: "Authentication required" });
-    if (req.user.role !== "admin") return res.status(403).json({ error: "Forbidden" });
+    if ((req.user.role !== 'admin' && !(req.method === 'GET' && req.financialScope?.access))) return res.status(403).json({ error: "Forbidden" });
     const facilityId = req.headers["x-facility-id"];
     if (typeof facilityId !== "string" || !/^[a-f0-9]{24}$/i.test(facilityId) || !/^[a-f0-9]{24}$/i.test(req.params.id)) {
       return res.status(400).json({ error: "A valid Contract and selected Facility are required" });

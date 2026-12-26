@@ -83,6 +83,12 @@ app.use(express.static(path.join(__dirname, '/public')));
 
 // Routers
 app.use('/qa', require('./src/routers/qaRouter'));
+// Apply to every mounted operational route, including nested asset work orders.
+app.use(['/assets', '/templates', '/internal-cost-rates', '/workorders', '/parts',
+  '/reports', '/dashboard', '/vendors', '/suppliers', '/procedures', '/tasks',
+  '/manufacturers', '/facilities', '/departments', '/contacts', '/interactions', '/followups'],
+  authenticateToken, require('./src/middleware/financialBoundary'));
+
 app.use('/assets', assetRouter); // All asset-related routes, including nested work order routes
 app.use('/templates', templateRouter);
 app.use('/internal-cost-rates', require('./src/routers/internalCostRateRouter'));

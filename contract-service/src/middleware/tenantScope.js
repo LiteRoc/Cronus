@@ -35,6 +35,7 @@ export function resolveAuthorizedFacilityId(req) {
 }
 
 export function buildTenantFilter(req) {
+  if (req.financialScope?.facilityId && req.user) return { facilityId: req.financialScope.facilityId };
   if (!req.user) {
     throw new Error('Unauthorized: user context is missing');
   }

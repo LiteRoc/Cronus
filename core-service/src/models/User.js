@@ -9,6 +9,8 @@ const userSchema = new Schema({
   password: { type: String, required: true },
   role: { type: String, enum: ['admin', 'technician', 'customer', 'viewer', 'qa'], default: 'viewer' },
 
+  // Missing on legacy accounts means no access. Excluded from ordinary account reads.
+  financialAccess: { type: String, enum: ['none', 'viewer', 'editor'], select: false },
   facilities: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Facility',

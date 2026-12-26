@@ -88,10 +88,10 @@ function History({ events, assets, items, single = false }: {
   </ol>;
 }
 
-type Props = { contractId: string; facilityId: string; section: string; month: string;
+type Props = { readOnly?: boolean; contractId: string; facilityId: string; section: string; month: string;
   setMonth: (m: string) => void; navigate: (section: string) => void;
   invoice: (number: string) => void; focusId?: string; clearFocus: () => void };
-export default function EquipmentBilling({ contractId, facilityId, section, month, setMonth, navigate, invoice, focusId, clearFocus }: Props) {
+export default function EquipmentBilling({ readOnly, contractId, facilityId, section, month, setMonth, navigate, invoice, focusId, clearFocus }: Props) {
   const [view, setView] = React.useState<Snapshot>();
   const [query,setQuery] = React.useState('');
   const [filter,setFilter] = React.useState('all');
@@ -258,14 +258,14 @@ export default function EquipmentBilling({ contractId, facilityId, section, mont
               <><Badge tone="neutral">Not yet covered</Badge><small className="block">Added {a.coverageStart}</small></> :
               <Badge tone={item?.state ?? 'review'}>{item ? labels[item.state] : 'Unconfirmed'}</Badge>}
             {item && <small className="block mt-1">Effective {formatMonth(item.from)}</small>}</td>
-            <td className="p-3">{!a.coverageStart && <>{cutoff && <Badge tone="billable">Cutoff recorded</Badge>}<ReviewFlags flags={a.flags}/></>}</td><td className="p-3">{!a.coverageStart && <button className={link} onClick={() => setEditing(a)}>Review →</button>}</td>
+            <td className="p-3">{!a.coverageStart && <>{cutoff && <Badge tone="billable">Cutoff recorded</Badge>}<ReviewFlags flags={a.flags}/></>}</td><td className="p-3">{!readOnly && !a.coverageStart && <button className={link} onClick={() => setEditing(a)}>Review →</button>}</td>
           </tr>)}</tbody></table></div>
         {!filtered.length && <button className={'m-4 '+link} onClick={() => {setFilter('all');setQuery('');}}>No matches · Clear filters</button>}
       </section>
       <div className="text-sm text-slate-600">{c.blockers.join(' · ')}</div>
-      <button disabled={!canConfirm} className={button} onClick={() => setEditing('confirm')}>Confirm month</button>
+      {!readOnly && <button disabled={!canConfirm} className={button} onClick={() => setEditing('confirm')}>Confirm month</button>}
       <details className="text-sm"><summary>How the monthly amount works</summary>Sum billable annual customer prices, divide by 12 and round once. Subtotals exclude unresolved items. Changes do not update invoices, vendor coverage or the contract value.</details>
-      {editing && <DecisionDrawer target={editing} view={view} save={save} busy={busy} error={error} close={() => {setEditing(undefined);setError('');}}/>}
+      {!readOnly && editing && <DecisionDrawer target={editing} view={view} save={save} busy={busy} error={error} close={() => {setEditing(undefined);setError('');}}/>}
     </>}
   </div>;
 }

@@ -21,6 +21,7 @@ const send=(method,url,data,role='technician')=>request(app)[method](url).set(he
 function registeredApplication(){
  const captured=express();captured.listen=()=>{};
  const fakeRequire=name=>{
+    if(name==='./src/middleware/financialBoundary') return (_q,_s,next)=>next();
   if(name==='express')return Object.assign(()=>captured,express);
   if(name==='path')return path;
   if(name==='process')return {title:'synthetic'};

@@ -7,7 +7,7 @@ import { openingReview, approvalFor } from '../services/openingInventory.js';
 export async function openingInventory(req, res) {
   res.set('Cache-Control', 'no-store');
   const contractId = req.params.id, facilityId = req.headers['x-facility-id'];
-  if (req.user?.role !== 'admin' || !validId(req.user.id)) return res.sendStatus(403);
+  if ((req.user.role !== 'admin' && !(req.method === 'GET' && req.financialScope?.access)) || !validId(req.user.id)) return res.sendStatus(403);
   if (!validId(contractId) || !validId(facilityId)) return res.status(400).json({ error: 'Select a facility and contract.' });
   const scope = { contractId, facilityId };
   try {

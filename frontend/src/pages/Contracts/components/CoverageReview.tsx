@@ -17,6 +17,7 @@ const guidance: Record<CoverageFinding['kind'], [string, string]> = {
   expiry: ['Check renewal', 'Verify continued service for this unit and review outstanding invoices or credits.'],
 };
 type Props = {
+  readOnly?: boolean;
   save:(input:ReviewInput)=>Promise<void>;
   review: SigmaReport['coverageReview'];
   openMonth: (month: string) => void;
@@ -24,7 +25,7 @@ type Props = {
 };
 const action = 'text-blue-800 font-semibold hover:underline';
 
-export default function CoverageReview({review, openMonth, navigate, save}: Props) {
+export default function CoverageReview({readOnly, review, openMonth, navigate, save}: Props) {
   const [tab,setTab] = useState('Needs attention');
   const [notice,setNotice] = useState('');
   const [filter, setFilter] = useState('');
@@ -100,7 +101,7 @@ export default function CoverageReview({review, openMonth, navigate, save}: Prop
             {row.charge ? <button className={action} onClick={() => navigate('Customer invoices')}>Open customer invoices &rarr;</button> :
               <button className={action} onClick={() => navigate('Vendor agreements')}>Open vendor agreements &rarr;</button>}
           </div>
-          {review.version!=null && !review.truncated && row.key && (selected.some(r=>r.ambiguous)
+          {!readOnly && review.version!=null && !review.truncated && row.key && (selected.some(r=>r.ambiguous)
             ? <p role="alert">{row.charge ? 'Multiple equipment matches. Do not add these amounts. Verify the allocation before saving.' : 'Verify ambiguous agreement or billing records before saving.'}</p>
             : <CoverageDecision key={JSON.stringify([review.version,selected.map(r=>r.key)])}
                 rows={selected} version={review.version} events={review.events??[]} label={r=>guidance[r.kind][0]}

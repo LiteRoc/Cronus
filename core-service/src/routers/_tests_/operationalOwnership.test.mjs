@@ -145,6 +145,7 @@ test('actual application registration has no admin import/mount or endpoint',asy
  const use=captured.use.bind(captured);captured.use=(...args)=>{if(typeof args[0]==='string')mounted.push(args[0]);return use(...args);};captured.listen=()=>{};
  const fakeExpress=Object.assign(()=>captured,express);
  const fakeRequire=name=>{
+    if(name==='./src/middleware/financialBoundary') return (_q,_s,next)=>next();
   if(name.includes('adminRouter'))throw new Error('Admin seed router must not be imported');
   if(name==='express')return fakeExpress;if(name==='path')return path;if(name==='process')return {title:'test'};
   if(name==='dotenv')return {config(){}};if(name==='debug')return ()=>()=>{};

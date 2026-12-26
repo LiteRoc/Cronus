@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { WorkOrder, VendorService } from '@/types/WorkOrder';
 import { attachVendorReport, downloadVendorReport, saveVendorService } from '@/services/workOrderAPI';
 
-const fields = [
+const allFields = [
   ['vendorName', 'Vendor'], ['vendorWorkOrderNumber', 'Vendor WO number'],
   ['technician', 'Vendor technician'], ['serviceDate', 'Service date'],
   ['laborHours', 'Vendor labor (hours)'], ['travelHours', 'Vendor travel (hours)'],
@@ -19,10 +19,14 @@ const coverage: Record<string, string> = {
 const numeric = new Set(['laborHours', 'travelHours', 'reportedInvoiceTotal']);
 const control = 'mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100';
 const action = 'rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50';
-type Props = { workOrder: Pick<WorkOrder, '_id' | 'vendorService' | 'vendorReport'>;
+type Props = { canRead?: boolean; canEdit?: boolean; workOrder: Pick<WorkOrder, '_id' | 'vendorService' | 'vendorReport'>;
   onSaved: (patch: Partial<WorkOrder>) => Promise<unknown> };
 
-export default function VendorServiceSection({ workOrder, onSaved }: Props) {
+export default function VendorServiceSection({ workOrder, onSaved, canRead=true, canEdit=true }: Props) {
+  const fields = allFields.filter(([key]) => (draftAccess(key)));
+  function draftAccess(key: string) {
+    return canRead || !['invoiceNumber','reportedInvoiceTotal','sourceDocument','poNumber'].includes(key);
+  }
   const { _id, vendorService: service, vendorReport } = workOrder;
   const [draft, setDraft] = useState<VendorService | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,6 +56,7 @@ export default function VendorServiceSection({ workOrder, onSaved }: Props) {
     const data = new FormData(event.currentTarget);
     const changes: Record<string, string | number | null> = { expectedRevision: draft.serviceRevision ?? 0 };
     for (const [key] of fields) {
+      if (!canEdit && ['invoiceNumber','reportedInvoiceTotal','sourceDocument','poNumber'].includes(key)) continue;
       if (!data.has(key)) continue;
       const value = String(data.get(key)).trim();
       if (value === String(draft[key] ?? '')) continue;
@@ -71,6 +76,7 @@ export default function VendorServiceSection({ workOrder, onSaved }: Props) {
       {draft ? <form onSubmit={save}>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {fields.map(([key, label]) => {
+            if (!canEdit && ['invoiceNumber','reportedInvoiceTotal','sourceDocument','poNumber'].includes(key)) return null;
             const props = { name: key, defaultValue: draft[key] ?? '', className: control };
             return <label key={key} className={'text-sm font-medium text-gray-800 ' + (key === 'serviceNotes' ? 'col-span-full' : '')}>
               {label}
@@ -104,7 +110,7 @@ export default function VendorServiceSection({ workOrder, onSaved }: Props) {
         <button className={action} type="button" disabled={busy} onClick={() => {
           setFile(null); setDraft(service || {}); setError(''); setNotice('');
         }}>{service ? 'Edit vendor service' : 'Add vendor service'}</button>
-        {service && <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+        {service && canRead && (vendorReport || canEdit) && <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
           {vendorReport ? <button type="button" disabled={busy} className="text-blue-700 underline"
             onClick={() => run(() => downloadVendorReport(_id), 'Download started.')}>Download service report (PDF)</button>
           : <>

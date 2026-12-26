@@ -1,3 +1,4 @@
+vi.mock('@/hooks/useFinancialAccess', () => ({ useFinancialAccess: () => ({canEdit:true,canRead:true}) }));
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";

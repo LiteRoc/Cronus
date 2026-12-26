@@ -1,3 +1,7 @@
+// Synthetic grant from core for this suite's administrative business fixtures.
+jest.unstable_mockModule('../../middleware/currentGrant.js', () => ({
+  currentGrant: async req => req.user.role === 'admin' ? 'editor' : 'none',
+}));
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
@@ -123,6 +127,7 @@ describe("contract mutation role authorization", () => {
     await request(app)
       .delete(`/contracts/${new mongoose.Types.ObjectId()}`)
       .set(bearer(tokenFor(claim)))
+      .set('x-facility-id',String(new mongoose.Types.ObjectId()))
       .expect(expectedStatus);
   });
 

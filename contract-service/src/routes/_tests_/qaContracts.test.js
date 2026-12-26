@@ -41,6 +41,8 @@ test('uses core authorization and limits returned contract and amendment fields'
   }));
   expect(get).toHaveBeenCalledWith('qa/access', expect.objectContaining({ maxRedirects:0 }));
   expect(Contract.find).toHaveBeenCalledWith({ facilityId });
-  expect(response.body.rows[0]).toMatchObject({ Amendment:'1', 'Amendment status':'draft', Change:'$0.00' });
+  expect(response.body.rows[0]).toMatchObject({ Amendment:'1', 'Amendment status':'draft' });
+  expect(response.body.rows[0]).not.toHaveProperty('Change');
+  expect(response.body.rows[0]).not.toHaveProperty('Base value');
   expect(response.text).not.toContain('private');
 });

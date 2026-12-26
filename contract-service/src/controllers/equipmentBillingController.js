@@ -11,7 +11,7 @@ import { monthlyInventory, digest, nextRevision, servicePeriod } from '../servic
 let indexes;
 export async function equipmentBilling(req, res) {
   res.set('Cache-Control', 'no-store');
-  if (req.user?.role !== 'admin' || !validId(req.user.id)) return res.sendStatus(403);
+  if ((req.user.role !== 'admin' && !(req.method === 'GET' && req.financialScope?.access)) || !validId(req.user.id)) return res.sendStatus(403);
   const facilityId = req.headers['x-facility-id'], contractId = req.params.id;
   const { month } = req.query;
   if (!validId(contractId) || !validId(facilityId)) return res.status(400).json({ error: 'Select a facility and contract.' });

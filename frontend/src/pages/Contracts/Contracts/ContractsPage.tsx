@@ -1,3 +1,4 @@
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import { useEffect, useState } from "react";
 import { useUser } from "@/context/UserContext";
 import { useFacility } from "@/context/FacilityContext";
@@ -30,6 +31,7 @@ const StatusBadge: React.FC<{ status?: string }> = ({ status }) => {
 export default function ContractsPage() {
   const [adding, setAdding] = useState(false);
   const { user } = useUser();
+  const { canRead, canEdit } = useFinancialAccess();
   const { selectedFacilityId, availableFacilities } = useFacility();
   const facility = availableFacilities.find(f => f._id === selectedFacilityId);
   useEffect(() => { setAdding(false); }, [selectedFacilityId, user?._id, user?.role]);
@@ -42,7 +44,7 @@ export default function ContractsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Contracts</h1>
-        {user?.role === "admin" && (
+        {canEdit && user?.role === "admin" && (
           <button
             disabled={!facility || adding}
             onClick={() => setAdding(true)}
@@ -52,10 +54,10 @@ export default function ContractsPage() {
           </button>
         )}
       </div>
-      {user?.role === "admin" && !facility && (
+      {canEdit && user?.role === "admin" && !facility && (
         <p>Select a hospital to add a contract.</p>
       )}
-      {adding && (
+      {canEdit && adding && (
         <AddContractForm
           onCancel={() => setAdding(false)}
           onCreated={contract => {
@@ -94,7 +96,7 @@ export default function ContractsPage() {
                     </span>
                   )}
                 </div>
-                <div className="mt-1"><span className="font-medium">Total Value:</span> {fmtCurrency(c.totalValue)}</div>
+                {canRead && <div className="mt-1"><span className="font-medium">Total Value:</span> {fmtCurrency(c.totalValue)}</div>}
               </div>
 
               {!!(c as any)?.coveredAssets?.length && (

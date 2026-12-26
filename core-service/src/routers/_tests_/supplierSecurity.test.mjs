@@ -37,6 +37,7 @@ function registeredApplication() {
   captured.listen = () => {}; // Never bind the application or execute startup callback.
   const fakeExpress = Object.assign(() => captured, express);
   const fakeRequire = name => {
+    if(name==='./src/middleware/financialBoundary') return (_q,_s,next)=>next();
     if (name === 'express') return fakeExpress;
     if (name === 'path') return path;
     if (name === 'process') return { title: 'synthetic' };

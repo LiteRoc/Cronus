@@ -1,3 +1,4 @@
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import useSWR, { useSWRConfig } from 'swr';
@@ -15,6 +16,7 @@ type Tab = typeof tabs[number];
 type Props = {part:Part; admin:boolean; refresh:()=>Promise<unknown>; initial?:Tab};
 
 function Overview({part}:{part:Part}) {
+  const {canRead} = useFinancialAccess();
   const makers = useCompanies('manufacturers');
   const maker = makers.data?.find(m=>m._id === part.manufacturerId);
   const fields = [
@@ -24,7 +26,7 @@ function Overview({part}:{part:Part}) {
   ];
   return <section className={card}>
     <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {fields.map(([label,value])=><div key={label} className="rounded-lg bg-slate-50 p-4">
+      {fields.filter(([label])=> canRead || label!=='Catalog unit cost').map(([label,value])=><div key={label} className="rounded-lg bg-slate-50 p-4">
         <dt className="text-sm text-slate-600">{label}</dt>
         <dd className="mt-1 break-words text-lg font-semibold">{value}</dd>
       </div>)}
@@ -34,6 +36,7 @@ function Overview({part}:{part:Part}) {
 }
 
 export function PartDetail({part,admin,refresh,initial='Overview'}:Props) {
+  const { canRead, canEdit } = useFinancialAccess();
   const [tab,setTab] = useState<Tab>(initial);
   return <>
     <header className="space-y-1">
@@ -44,13 +47,13 @@ export function PartDetail({part,admin,refresh,initial='Overview'}:Props) {
       <p className="text-slate-600">{part.description}</p>
     </header>
     <nav aria-label="Part details" className="flex flex-wrap gap-2 border-b">
-      {tabs.map(name=><button key={name} aria-pressed={name===tab} onClick={()=>setTab(name)}
+      {tabs.filter(name => name==='Pricing' ? canEdit : name!=='Compare suppliers' || canRead).map(name=><button key={name} aria-pressed={name===tab} onClick={()=>setTab(name)}
         className="border-b-2 border-transparent px-3 py-2 text-sm font-medium aria-pressed:border-blue-700 aria-pressed:text-blue-700">
         {name}</button>)}
     </nav>
     {tab==='Overview' && <Overview part={part}/>}
-    {tab==='Compare suppliers' && <PartComparison id={part._id}/>}
-    {tab==='Pricing' && <PartOffers part={part} admin={admin} refresh={refresh}/>}
+    {canRead && tab==='Compare suppliers' && <PartComparison id={part._id}/>}
+    {canEdit && tab==='Pricing' && <PartOffers part={part} admin={admin} refresh={refresh}/>}
     {tab==='Compatibility' && <PartCompatibility id={part._id} admin={admin}/>}
     {tab==='Where Used' && <PartUsage id={part._id}/>}
   </>;
@@ -59,6 +62,7 @@ export function PartDetail({part,admin,refresh,initial='Overview'}:Props) {
 export default function PartDetailPage() {
   const {partId} = useParams();
   const {user} = useUser();
+
   const allowed = user?.role === 'admin' || user?.role === 'technician';
   const {mutate:invalidate} = useSWRConfig();
   const {data,error,mutate} = useSWR(allowed && partId ? ['part-detail',partId] : null,()=>getPartById(partId!));

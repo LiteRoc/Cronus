@@ -1,3 +1,7 @@
+// Synthetic grant from core for this suite's administrative business fixtures.
+jest.unstable_mockModule('../../middleware/currentGrant.js', () => ({
+  currentGrant: async req => req.user.role === 'admin' ? 'editor' : 'none',
+}));
 import { createRequire } from 'node:module';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -824,4 +828,21 @@ describe('read-only vendor change preview', () => {
     await preview({},headers('admin',foreign)).expect(404);
     await preview({},{}).expect(401);
   });
+});
+
+test('technician sees service responsibilities without pricing or commercial history', async () => {
+  await Contract.collection.updateOne({ _id: c._id }, { $set: {
+    vendorLinks: [{ vendorId: v, nameSnapshot: 'Service team', coverageType: 'parts-only',
+      startDate: new Date('2026-01-01'), endDate: new Date('2026-06-30'), coveredAssetIds: [a], annualCost: 12345 }],
+    amendments: [{ date: new Date('2026-01-01'), status: 'applied', changeType: 'add',
+      description: 'private pricing', items: [{ assetId: a, coverageCode: 'FSC', deltaValue: 56789 }] }]
+  }});
+  const read = date => request(app).get('/contracts/asset/' + a + '/coverage')
+    .set(headers('technician')).query({ date }).expect(200);
+  const { body } = await read('2026-06-30');
+  expect(body.isCovered).toBe(true);
+  expect(body.activeContract.responsibilities).toMatchObject([{ nameSnapshot: 'Service team', coverageType: 'parts-only' }]);
+  expect(body.amendmentHistory[0].items).toEqual([{ assetId: String(a), coverageCode: 'FSC' }]);
+  expect(JSON.stringify(body)).not.toMatch(/annualCost|deltaValue|totalValue|itemDelta|private pricing|vendorLinks/);
+  expect((await read('2026-07-01')).body.activeContract.responsibilities).toEqual([]);
 });

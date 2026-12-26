@@ -4,7 +4,6 @@ import { attachCoreClient } from '../middleware/forwardCoreHeaders.js';
 
 const router = express.Router();
 const day = value => value?.toISOString().slice(0, 10);
-const money = value => Number.isFinite(value) ? '$' + value.toFixed(2) : 'Unknown';
 
 router.get('/contracts', attachCoreClient, async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -26,14 +25,14 @@ router.get('/contracts', attachCoreClient, async (req, res) => {
   }
   try {
     const docs = await Contract.find({ facilityId })
-      .select('contractNumber name status startDate endDate totalValue amendments.amendmentNumber amendments.status amendments.date amendments.totalDelta')
+      .select('contractNumber name status startDate endDate amendments.amendmentNumber amendments.status amendments.date')
       .sort({ _id: -1 }).skip((Number(page) - 1) * 100).limit(101).lean();
     const rows = docs.slice(0, 100).flatMap(c => {
       const amendments = c.amendments?.length ? c.amendments : [{}];
       return amendments.map(a => ({
         Contract: c.contractNumber, Name: c.name, Status: c.status, Start: day(c.startDate),
-        End: day(c.endDate), 'Base value': money(c.totalValue), Amendment: a.amendmentNumber,
-        'Amendment status': a.status, Date: day(a.date), Change: money(a.totalDelta)
+        End: day(c.endDate), Amendment: a.amendmentNumber,
+        'Amendment status': a.status, Date: day(a.date)
       }));
     });
     res.json({ rows, more: docs.length > 100 });

@@ -418,6 +418,12 @@ assetRouter.put('/:id', authenticateToken, authorizeRoles('admin', 'tech'), asyn
     const asset = await Asset.findOne(filter);
     if (!asset) return res.status(404).json({ error: 'Asset not found' });
     const patch = ownership.pick(req.body, ownership.assetEditFields, true);
+    if (req.financialAccess !== 'editor') {
+      const { protectedText } = require('../services/financialPrivacy');
+      for (const key of Object.keys(patch)) {
+        if (protectedText(key, asset[key])) ownership.fail(403, 'Asset text is restricted');
+      }
+    }
     if (!Object.keys(patch).length) ownership.fail(400, 'No editable fields');
     if (Object.hasOwn(patch, 'serviceStartDate') && patch.serviceStartDate !== null && !isLifecycleDate(patch.serviceStartDate)) ownership.fail(400, 'Invalid confirmed service start');
     if (Object.hasOwn(patch, 'lifecyclePolicy')) {

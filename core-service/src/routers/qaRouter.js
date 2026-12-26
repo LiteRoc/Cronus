@@ -8,9 +8,8 @@ const WorkOrder = require('../models/WorkOrder');
 const Template = require('../models/EquipmentTemplate');
 const Part = require('../models/Part');
 const Manufacturer = require('../models/Manufacturer');
-const Pricing = require('../models/PartPricing');
-const costs = require('../services/workOrderCosts/calculate');
 
+const { protectedText } = require('../services/financialPrivacy');
 const router = express.Router();
 const read = fn => async (req, res, next) => {
   try { await fn(req, res, next); }
@@ -52,7 +51,6 @@ router.use(read(async (req, res, next) => {
 router.get('/access', (req, res) => res.json({ facilityId: res.locals.scope.facilityId, actorId: res.locals.actorId }));
 
 const day = value => value?.toISOString().slice(0, 10);
-const money = value => Number.isFinite(value) ? '$' + value.toFixed(2) : 'Unknown';
 const list = (path, model, projection, map, shared = false) => {
   router.get(path, read(async (req, res) => {
     const page = req.query.page ?? '1';
@@ -74,43 +72,29 @@ list('/assets', Asset, 'ctrlNumber manufacturer model modelNumber serialNumber s
 list('/templates', Template, 'manufacturer model equipmentClass classificationName description',
   docs => docs.map(t => ({
     Manufacturer: t.manufacturer, Model: t.model, Class: t.equipmentClass,
-    Classification: t.classificationName, Description: t.description
+    Classification: t.classificationName, Description: protectedText('description', t.description) ? '' : t.description
   })), true);
 
-list('/parts', Part, 'partNumber description manufacturerId price status', async docs => {
+list('/parts', Part, 'partNumber description manufacturerId status', async docs => {
   const manufacturers = await Manufacturer.find({ _id: { $in: docs.map(d => d.manufacturerId).filter(Boolean) } })
     .select('name').lean();
   const names = new Map(manufacturers.map(m => [String(m._id), m.name]));
-  const prices = await Pricing.find({ _id: { $in: docs.map(d => d._id) } })
-    .select('offers.archivedAt offers.versions.supplierName offers.versions.unitCents offers.versions.source offers.versions.verifiedOn').lean();
-  const offers = new Map(prices.map(p => [String(p._id), p.offers]));
-  return docs.flatMap(p => {
-    const base = { Part: p.partNumber, Description: p.description, Manufacturer: names.get(String(p.manufacturerId)),
-      Status: p.status, Catalog: money(p.price) };
-    const versions = (offers.get(String(p._id)) || []).flatMap(o =>
-      (o.versions || []).map(v => ({ ...v, archived: Boolean(o.archivedAt) })));
-    return (versions.length ? versions : [{}]).map(v => ({
-      ...base, Supplier: v.supplierName, Price: v.unitCents == null ? undefined : money(v.unitCents / 100),
-      Source: v.source, Verified: v.verifiedOn, Offer: v.archived ? 'Archived' : undefined
-    }));
-  });
+  return docs.map(p => ({ Part:p.partNumber, Description:protectedText('description', p.description) ? '' : p.description,
+    Manufacturer:names.get(String(p.manufacturerId)), Status:p.status }));
 }, true);
 
-const orderFields = 'facilityId assetId workOrderNumber workOrderType status requestDate completionDate timeLogs partsUsed travelLogs vendorService economics costs';
+const orderFields = 'facilityId assetId workOrderNumber workOrderType status requestDate completionDate timeLogs.timeSpent timeLogs.workDate';
 list('/workorders', WorkOrder, orderFields, async (docs, scope) => {
   const assets = await Asset.find({ ...scope, _id: { $in: docs.map(d => d.assetId).filter(Boolean) } })
     .select('ctrlNumber').lean();
   const tags = new Map(assets.map(a => [String(a._id), a.ctrlNumber]));
   return docs.map(w => {
-    const { components, scopes } = costs.read(w);
     return {
       WO: w.workOrderNumber, Tag: tags.get(String(w.assetId)), Type: w.workOrderType, Status: w.status,
       Opened: day(w.requestDate), Closed: day(w.completionDate),
       'Service dates': (w.timeLogs || []).map(l => l.workDate || 'Undated').join(', '),
       Minutes: (w.timeLogs || []).reduce((total, l) => total + l.timeSpent, 0),
-      Labor: money(components.internalLabor.total), Parts: money(components.internalParts.total),
-      Travel: money(components.internalTravel.total), Vendor: money(scopes.vendorDirect.total),
-      'Direct cost': money(scopes.directMaintenance.total)
+
     };
   });
 });
@@ -119,18 +103,12 @@ router.get('/reports', read(async (req, res) => {
   const totals = new Map();
   for await (const w of WorkOrder.find(res.locals.scope).select(orderFields).lean().cursor()) {
     const type = w.workOrderType || 'Unclassified';
-    const row = totals.get(type) || { Type: type, Orders: 0, Completed: 0, Incomplete: 0, cents: 0 };
+    const row = totals.get(type) || { Type: type, Orders: 0, Completed: 0 };
     row.Orders++;
     if (w.status === 'Completed') row.Completed++;
-    const direct = costs.read(w).scopes.directMaintenance;
-    if (direct.isComplete && Number.isFinite(direct.total)) row.cents += Math.round(direct.total * 100);
-    else row.Incomplete++;
     totals.set(type, row);
   }
-  res.json({ more: false, rows: [...totals.values()].map(({ cents, ...r }) => ({
-    ...r, 'Priced subtotal': r.Incomplete === r.Orders ? 'Unknown' : money(cents / 100),
-    'Direct total': r.Incomplete ? 'Incomplete' : money(cents / 100)
-  })) });
+  res.json({ more: false, rows: [...totals.values()] });
 }));
 
 module.exports = router;

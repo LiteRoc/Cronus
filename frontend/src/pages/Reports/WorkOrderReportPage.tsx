@@ -45,20 +45,20 @@ export default function WorkOrderReportPage({ initialMode = 'open' }: { initialM
       <label>Priority<select className="block border rounded p-2" value={filters.priority || ''} onChange={e => change('priority', e.target.value)}><option value="">All priorities</option>{['Low', 'Normal', 'High', 'Critical'].map(p => <option key={p}>{p}</option>)}</select></label>
       {filters.mode !== 'pm' && <label>Work Order type<datalist id="report-types">{workOrderTypeFilters.map(type => <option key={type} value={type} />)}</datalist><input list="report-types" maxLength={120} placeholder="Exact type (optional)" className="block border rounded p-2" value={filters.workOrderType || ''} onChange={e => change('workOrderType', e.target.value)} /></label>}
       <button disabled={loading || !selectedFacilityId} className="rounded bg-blue-700 text-white px-4 py-2 disabled:opacity-50">{loading ? 'Generating...' : 'Generate Work Order report'}</button>
-      {report && <button type="button" onClick={download} className="rounded border px-4 py-2">Download Work Order CSV</button>}
+      {report?.summary.cost && <button type="button" onClick={download} className="rounded border px-4 py-2">Download Work Order CSV</button>}
     </form>
     {!selectedFacilityId && <p>Select a hospital in the sidebar.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}
     {report && <><section className="rounded-xl border bg-white p-5 space-y-2"><h2 className="font-semibold">{report.facility.name}</h2><p>Generated {report.generatedAt} (UTC)</p>
       <p>{report.summary.count} Work Orders; {report.summary.archived} archived; {report.summary.unavailableAssets} unavailable asset references</p>
       {report.filters.mode !== 'closed' && <p>{report.summary.overdue} overdue at generation; {report.summary.missingDueDates} missing due dates; {report.summary.missingRequestDates} missing request dates</p>}
-      <p>Known direct cost subtotal: {money(report.summary.cost.knownSubtotal)}; Complete direct cost total: {money(report.summary.cost.total)}</p>
+      {report.summary.cost && <p>Known direct cost subtotal: {money(report.summary.cost.knownSubtotal)}; Complete direct cost total: {money(report.summary.cost.total)}</p>}
       <details><summary>Report basis and limitations</summary><ul className="list-disc pl-5">{report.notes.map(n => <li key={n}>{n}</li>)}</ul></details></section>
       {!report.rows.length && <p>No Work Orders match these filters.</p>}
       {report.rows.slice(page * 50, page * 50 + 50).map(r => <article key={r.id} className="rounded-xl border bg-white p-4 space-y-2"><h2 className="font-semibold"><Link className="text-blue-700 underline" to={`/workorders/edit/${r.id}`}>Work Order {r.number || r.id}</Link> - {r.status} - {r.priority}</h2>
         <p>{r.type}: {r.description}</p><p>{r.asset ? <Link className="text-blue-700 underline" to={`/reports/asset-history?assetId=${r.asset.id}`}>{r.asset.controlNumber || r.asset.id} - {r.asset.manufacturer} {r.asset.model}</Link> : 'Asset reference unavailable'}</p>
         <p>Requested: {shown(r.requested)}; Scheduled: {shown(r.scheduled)}; Due: {shown(r.due)}; Completed: {shown(r.completed)} (UTC)</p>
         {report.filters.mode !== 'closed' && <p>Age: {r.ageDays === null ? 'Unknown' : `${r.ageDays} days`}; Overdue: {r.overdue === null ? 'Unknown' : r.overdue ? 'Yes' : 'No'}</p>}
-        <p>Known direct cost: {money(r.cost.knownSubtotal)}; Complete direct cost: {money(r.cost.total)}</p></article>)}
+        {r.cost && <p>Known direct cost: {money(r.cost.knownSubtotal)}; Complete direct cost: {money(r.cost.total)}</p>}</article>)}
       {report.rows.length > 50 && <div className="flex gap-3"><button disabled={!page} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1} of {Math.ceil(report.rows.length / 50)}; CSV includes all {report.rows.length} Work Orders</span><button disabled={(page + 1) * 50 >= report.rows.length} onClick={() => setPage(page + 1)}>Next</button></div>}
     </>}
   </main>;

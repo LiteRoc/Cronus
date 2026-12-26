@@ -46,13 +46,13 @@ export const getContractById = async (id: string) => {
   return data;
 };
 
-export const getContractValue = async (contractId: string, asOf?: string) => {
+export const getContractValue = async (contractId: string, asOf?: string, facilityId?: string) => {
   const params = asOf
     ? { asOf, rangeStart: asOf.slice(0, 4) + "-01-01", rangeEnd: asOf }
     : undefined;
   const { data } = await contractClient.get<ContractValueResponse>(
     `/contracts/${contractId}/value`,
-    { params }
+    { params, headers: facilityId ? { "x-facility-id": facilityId } : undefined }
   );
   return data;
 }

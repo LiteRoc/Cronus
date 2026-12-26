@@ -42,7 +42,7 @@ export default function AssetHistoryReportPage() {
       <label>Request start date (optional)<input type="date" required={Boolean(end)} max={end || undefined} className="block border rounded p-2" value={start} onChange={event => { setStart(event.target.value); setError(''); }} /></label>
       <label>Request end date (inclusive)<input type="date" required={Boolean(start)} min={start || undefined} className="block border rounded p-2" value={end} onChange={event => { setEnd(event.target.value); setError(''); }} /></label>
       <button disabled={loading || !selectedFacilityId || !selection.trim()} className="rounded bg-blue-700 text-white px-4 py-2 disabled:opacity-50">{loading ? 'Generating…' : 'Generate asset history'}</button>
-      {report && <button type="button" onClick={download} className="rounded border px-4 py-2">Download history CSV</button>}
+      {report?.summary.scopes && <button type="button" onClick={download} className="rounded border px-4 py-2">Download history CSV</button>}
     </form>
     {!selectedFacilityId && <p>Select a hospital in the sidebar.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}
     {report && <>
@@ -57,7 +57,7 @@ export default function AssetHistoryReportPage() {
       <section className="rounded-xl border bg-white p-5 space-y-3"><h2 className="text-xl font-semibold">Recorded service summary</h2>
         <p>{report.summary.workOrderCount} Work Orders · {report.summary.archivedCount} archived · {report.summary.laborHours} internal labor hours · {report.summary.travelHours} internal travel hours</p>
         <p>{report.summary.fullyPricedCount} fully priced · {report.summary.invalidTimeEntries} invalid time entries · {report.summary.missingRequestDates} missing request dates</p>
-        <table className="text-sm w-full"><thead><tr className="text-left border-b"><th>Cost scope / component</th><th>Known subtotal</th><th>Complete total</th></tr></thead><tbody>{Object.entries({ ...report.summary.components, ...report.summary.scopes }).map(([name, value]) => <tr key={name} className="border-b"><th className="text-left py-2">{{ internalLabor: 'Internal labor', internalTravel: 'Internal travel', internalParts: 'Internal parts', internal: 'Internal subtotal', vendorDirect: 'Direct vendor expenses', directMaintenance: 'Total direct maintenance' }[name] ?? name}</th><td>{amount(value.knownSubtotal)}</td><td>{amount(value.total)}</td></tr>)}</tbody></table>
+        {report.summary.scopes && <table className="text-sm w-full"><thead><tr className="text-left border-b"><th>Cost scope / component</th><th>Known subtotal</th><th>Complete total</th></tr></thead><tbody>{Object.entries({ ...report.summary.components, ...report.summary.scopes }).map(([name, value]) => <tr key={name} className="border-b"><th className="text-left py-2">{{ internalLabor: 'Internal labor', internalTravel: 'Internal travel', internalParts: 'Internal parts', internal: 'Internal subtotal', vendorDirect: 'Direct vendor expenses', directMaintenance: 'Total direct maintenance' }[name] ?? name}</th><td>{amount(value.knownSubtotal)}</td><td>{amount(value.total)}</td></tr>)}</tbody></table>}
         <details className="text-sm"><summary>Report basis and limitations</summary><ul className="list-disc pl-5">{report.notes.map(note => <li key={note}>{note}</li>)}</ul></details>
       </section>
       <section className="space-y-3" aria-label="Service history"><h2 className="text-xl font-semibold">Service history</h2>
@@ -66,8 +66,8 @@ export default function AssetHistoryReportPage() {
           <h3 className="font-semibold"><Link className="text-blue-700 underline" to={`/workorders/edit/${row.id}`}>Work Order {row.number || row.id}</Link> · {row.type} · {row.status}</h3>
           <p className="text-sm">Requested (UTC): {shown(row.requested)} · Completed (UTC): {shown(row.completed)}</p><p className="whitespace-pre-wrap">{row.description || 'No description recorded'}</p>
           <p className="text-sm">Internal labor: {row.labor.recorded}h · Travel: {row.travel.recorded}h · Invalid time entries: {row.labor.invalidEntries + row.travel.invalidEntries}</p>
-          <p className="text-sm">Known direct cost: {amount(row.scopes.directMaintenance.knownSubtotal)} · Complete direct cost: {amount(row.scopes.directMaintenance.total)}</p>
-          {!row.scopes.directMaintenance.isComplete && <p className="text-sm text-amber-800">Missing cost evidence: {[...new Set(row.scopes.directMaintenance.missingComponents.map(item => item.reason))].join(', ')}</p>}
+          {row.scopes && <p className="text-sm">Known direct cost: {amount(row.scopes.directMaintenance.knownSubtotal)} · Complete direct cost: {amount(row.scopes.directMaintenance.total)}</p>}
+          {row.scopes && !row.scopes.directMaintenance.isComplete && <p className="text-sm text-amber-800">Missing cost evidence: {[...new Set(row.scopes.directMaintenance.missingComponents.map(item => item.reason))].join(', ')}</p>}
           <details className="text-sm"><summary>Recorded service notes and parts</summary>
             {row.serviceNotes.length ? row.serviceNotes.map((note, index) => <p className="whitespace-pre-wrap" key={index}>{note.workDate || 'Date not recorded'}: {note.description || 'No service note recorded'}</p>) : <p>No labor notes recorded.</p>}
             {row.parts.length ? <ul className="list-disc pl-5">{row.parts.map((part, index) => <li key={index}>{part.number || part.id || 'Unavailable part'} · {part.description || 'Catalog label unavailable'} · Qty {part.quantity ?? 'unknown'} · {part.note} ({part.referenceState})</li>)}</ul> : <p>No parts recorded.</p>}

@@ -67,14 +67,14 @@ test('facility scope applies to reads, related tags and direct-cost reports', as
   const orders = (await get('workorders').expect(200)).body.rows;
   expect(orders).toHaveLength(1);
   expect(orders[0].Tag).toBeUndefined();
-  expect(orders[0]['Direct cost']).toBe('Unknown');
-  expect((await get('reports').expect(200)).body.rows[0]).toMatchObject({ Orders:1, Incomplete:1 });
+  expect(orders[0]['Direct cost']).toBeUndefined();
+  expect((await get('reports').expect(200)).body.rows[0]).toEqual({ Type:'PM', Orders:1, Completed:0 });
   await get('templates').expect(200);
   const part = id();
   await Part.collection.insertOne({ _id:part, partNumber:'A', compatibleAssets:[other] });
   await Pricing.collection.insertOne({ _id:part, offers:[{ versions:[{ supplierName:'Supply', unitCents:123, reference:'internal' }] }] });
   const parts = (await get('parts').expect(200)).body.rows;
-  expect(parts).toEqual([{ Part:'A', Catalog:'Unknown', Supplier:'Supply', Price:'$1.23' }]);
+  expect(parts).toEqual([{ Part:'A' }]);
 });
 
 test('removal takes effect on active sessions, additions require a new login', async () => {

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { interactionScope } = require('./financialPrivacy');
 const Contact = require('../models/Contact');
 const Interaction = require('../models/Interaction');
 
@@ -180,6 +181,7 @@ function scopedActiveQuery(id, facilityId, user) {
     _id: id,
     facilityId,
     archivedAt: null,
+    ...interactionScope(user),
     ...(user.role === 'technician' && { visibility: 'operational' }),
   };
 }
@@ -232,6 +234,7 @@ async function listInteractions({ facilityId, user, query = {} }) {
   const filter = {
     facilityId,
     archivedAt: null,
+    ...interactionScope(user),
     ...(user.role === 'technician' && { visibility: 'operational' }),
   };
   if (query.type !== undefined) {

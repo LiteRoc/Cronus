@@ -5,6 +5,7 @@ import { equipmentAge, formatISODate } from "@/utils/dateUtils";
 import { useFacilityDepartmentData } from "@/hooks/useFacilityDepartmentData";
 
 interface Props {
+  canRead?: boolean; canEdit?: boolean;
   asset: Asset;
   isReadOnly: boolean;
   handleChange: (field: keyof Asset, value: any) => void;
@@ -15,7 +16,7 @@ function DetailInput({ label, ...props }: React.ComponentProps<typeof Input> & {
   return <label className="block text-sm font-medium">{label}<Input {...props} /></label>;
 }
 
-const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, updateField }) => {
+const AssetFormFields: React.FC<Props> = ({ asset, canRead, canEdit, isReadOnly, handleChange, updateField }) => {
   const { availableFacilities, departments } = useFacilityDepartmentData();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -97,9 +98,9 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
       {/* 💰 Financial */}
       <FormCard title="Financial Details">
         <DetailInput label="Purchase Date" type="date" value={formatISODate(asset.purchaseDate)} disabled={isReadOnly} onChange={e => handleChange("purchaseDate", e.target.value)} />
-        <DetailInput label="Purchase Cost ($)" type="number" value={asset.purchaseCost ?? ""} disabled={isReadOnly} onChange={e => handleChange("purchaseCost", parseFloat(e.target.value))} />
-        <DetailInput label="Budget Value ($)" type="number" value={asset.budgetValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("budgetValue", parseFloat(e.target.value))} />
-        <DetailInput label="Contract Value ($)" type="number" value={asset.contractValue ?? ""} disabled={isReadOnly} onChange={e => handleChange("contractValue", parseFloat(e.target.value))} />
+        {canRead && <DetailInput label="Purchase Cost ($)" type="number" value={asset.purchaseCost ?? ""} disabled={isReadOnly || !canEdit} onChange={e => handleChange("purchaseCost", parseFloat(e.target.value))} />}
+        {canRead && <DetailInput label="Budget Value ($)" type="number" value={asset.budgetValue ?? ""} disabled={isReadOnly || !canEdit} onChange={e => handleChange("budgetValue", parseFloat(e.target.value))} />}
+        {canRead && <DetailInput label="Contract Value ($)" type="number" value={asset.contractValue ?? ""} disabled={isReadOnly || !canEdit} onChange={e => handleChange("contractValue", parseFloat(e.target.value))} />}
       </FormCard>
 
       {/* 🛡️ Compliance Flags */}
@@ -135,12 +136,13 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
       {/* 🧩 Attributes */}
       <div className="md:col-span-2">
         <FormCard title="Custom Attributes">
+          {!canEdit && <p className="text-sm text-gray-600">Custom attributes are read-only.</p>}
           {Object.entries(asset.attributes || {}).map(([key, value]) => (
             <div key={key} className="flex gap-2">
               <Input
                 placeholder="Name"
                 value={key}
-                disabled={isReadOnly}
+                disabled={isReadOnly || !canEdit}
                 onChange={(e) => {
                   const newKey = e.target.value;
                   const updated: Record<string, string> = { ...(asset.attributes as Record<string, string>) };
@@ -152,7 +154,7 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
               <Input
                 placeholder="Value"
                 value={value?.toString() ?? ""}
-                disabled={isReadOnly}
+                disabled={isReadOnly || !canEdit}
                 onChange={(e) => {
                   const updated: Record<string, string> = { ...(asset.attributes as Record<string, string>) };
                   updated[key] = e.target.value;
@@ -162,8 +164,9 @@ const AssetFormFields: React.FC<Props> = ({ asset, isReadOnly, handleChange, upd
             </div>
           ))}
 
-          {!isReadOnly && (
+          {!isReadOnly && canEdit && (
             <Button
+              type="button"
               variant="default"
               size="md"
               onClick={() => {

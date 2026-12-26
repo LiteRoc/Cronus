@@ -20,6 +20,12 @@ function interactionJsonErrorHandler(error, _req, res, next) {
   return next(error);
 }
 
+function interactionActor(req) {
+  const read = ['GET', 'HEAD'].includes(req.method);
+  const financialAccess = read || req.financialAccess === 'editor' ? req.financialAccess : 'none';
+  return { ...req.user, financialAccess };
+}
+
 function sendInteractionError(res, error) {
   if (error instanceof InteractionServiceError) {
     return res.status(error.status).json({ error: error.message, code: error.code });
@@ -35,7 +41,7 @@ interactionRouter.use(authenticateToken, interactionRoles, requireCrmFacilityCon
 interactionRouter.get('/', async (req, res) => {
   try {
     return res.json(await listInteractions({
-      facilityId: req.crmFacilityId, user: req.user, query: req.query,
+      facilityId: req.crmFacilityId, user: interactionActor(req), query: req.query,
     }));
   } catch (error) {
     return sendInteractionError(res, error);
@@ -45,7 +51,7 @@ interactionRouter.get('/', async (req, res) => {
 interactionRouter.get('/:id', async (req, res) => {
   try {
     const interaction = await getInteraction({
-      interactionId: req.params.id, facilityId: req.crmFacilityId, user: req.user,
+      interactionId: req.params.id, facilityId: req.crmFacilityId, user: interactionActor(req),
     });
     return res.json({ interaction });
   } catch (error) {
@@ -56,7 +62,7 @@ interactionRouter.get('/:id', async (req, res) => {
 interactionRouter.post('/', async (req, res) => {
   try {
     const interaction = await createInteraction({
-      body: req.body, facilityId: req.crmFacilityId, user: req.user,
+      body: req.body, facilityId: req.crmFacilityId, user: interactionActor(req),
     });
     return res.status(201).json({ interaction });
   } catch (error) {
@@ -68,7 +74,7 @@ interactionRouter.patch('/:id', async (req, res) => {
   try {
     const interaction = await updateInteraction({
       interactionId: req.params.id, body: req.body,
-      facilityId: req.crmFacilityId, user: req.user,
+      facilityId: req.crmFacilityId, user: interactionActor(req),
     });
     return res.json({ interaction });
   } catch (error) {
@@ -79,7 +85,7 @@ interactionRouter.patch('/:id', async (req, res) => {
 interactionRouter.patch('/:id/archive', authorizeRoles('admin'), async (req, res) => {
   try {
     const interaction = await archiveInteraction({
-      interactionId: req.params.id, facilityId: req.crmFacilityId, user: req.user,
+      interactionId: req.params.id, facilityId: req.crmFacilityId, user: interactionActor(req),
     });
     return res.json({ interaction });
   } catch (error) {

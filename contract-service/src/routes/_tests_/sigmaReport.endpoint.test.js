@@ -1,3 +1,7 @@
+// Synthetic grant from core for this suite's administrative business fixtures.
+jest.unstable_mockModule('../../middleware/currentGrant.js', () => ({
+  currentGrant: async req => req.user.role === 'admin' ? 'editor' : 'none',
+}));
 import { createRequire } from 'node:module';
 import axios from 'axios';
 import jwt from 'jsonwebtoken';
@@ -614,7 +618,6 @@ test('amendment scope includes the final day and distinguishes adjoining from ov
   const shared=await request(app).get(path).set(headers()).expect(200);
   expect(shared.body.ambiguous).toEqual([String(asset)]);
 });
-
 test('completion fills only absent or null request dates within the reporting window', async () => {
   const completionDate = new Date('2026-02-01T00:00:00Z');
   const missing = nativeWorkOrder({ completionDate });

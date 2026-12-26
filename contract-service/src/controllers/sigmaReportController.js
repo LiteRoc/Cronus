@@ -22,7 +22,7 @@ function chargeContext(input, snapshot, months) {
 
 export async function getSigmaContractReport(req, res) {
   if (!req.user) return res.status(401).json({ error: 'Authentication required' });
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+  if ((req.user.role !== 'admin' && !(req.method === 'GET' && req.financialScope?.access))) return res.status(403).json({ error: 'Forbidden' });
   const facilityId = req.headers['x-facility-id'];
   if (typeof facilityId !== 'string' || !/^[a-f\d]{24}$/i.test(facilityId) || !/^[a-f\d]{24}$/i.test(req.params.id)) {
     return res.status(400).json({ error: 'A valid Contract and selected Facility are required' });

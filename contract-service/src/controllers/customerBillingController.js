@@ -7,7 +7,7 @@ export async function customerBilling(req, res) {
   res.set('Cache-Control', 'no-store');
   const facilityId = req.headers['x-facility-id'];
   const { id: contractId, groupId } = req.params;
-  if (req.user?.role !== 'admin' || !validId(req.user.id)) return res.sendStatus(403);
+  if ((req.user.role !== 'admin' && !(req.method === 'GET' && req.financialScope?.access)) || !validId(req.user.id)) return res.sendStatus(403);
   if (!validId(facilityId) || !validId(contractId) || (groupId && !validId(groupId))) {
     return res.status(400).json({ error: 'Choose a facility and contract.' });
   }

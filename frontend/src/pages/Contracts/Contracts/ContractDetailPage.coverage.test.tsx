@@ -8,6 +8,7 @@ vi.mock('../components/EquipmentBilling', () => ({
   default: ({month}: {month:string}) => <span data-testid="billing-month">{month}</span>
 }));
 const state = vi.hoisted(() => ({
+  permission: 'editor',
   preview: vi.fn(), record: vi.fn(), history: vi.fn(),
   overview: null as any,
   mutate: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock('@/hooks/useFacilityAssetsForSelect', () => ({
 }));
 vi.mock('@/hooks/useContractValue', () => ({
   useContractValue: () => ({
+    canRead: state.permission !== 'none', canEdit: state.permission === 'editor',
     value: null,
     isLoading: false,
     isError: false
@@ -53,6 +55,7 @@ vi.mock('@/hooks/useVendors', () => ({
 }));
 vi.mock('../components/ContractProfitabilityPanel', () => ({ default: () => null }));
 vi.mock('swr', () => ({
+  useSWRConfig: () => ({ mutate: vi.fn() }),
   default: () => ({
     data: null,
     isLoading: false,
@@ -98,6 +101,7 @@ vi.mock('../components/SigmaContractReport', () => ({
 import Page from './ContractDetailPage';
 const renderPage = () => render(<MemoryRouter initialEntries={['/contracts/C']}><Routes><Route path="/contracts/:id" element={<Page />} /></Routes></MemoryRouter>);
 beforeEach(() => {
+  state.permission = 'editor';
   vi.clearAllMocks();
   state.overview = {
     contract: {
@@ -362,4 +366,19 @@ test('a customer term ending on the first includes that month in the billing vie
   renderPage();
   fireEvent.click(screen.getByRole('button', {name:'Equipment billing'}));
   expect(screen.getByTestId('billing-month')).toHaveTextContent('2020-03');
+});
+
+test('operational coverage shows an assigned provider without financial navigation or actions', () => {
+  state.permission = 'none';
+  state.overview.contract.vendorLinks = [{ _id:'L', vendorId:'V', nameSnapshot:'Service team',
+    coverageType:'parts-only', coveredAssetIds:['A'], startDate:'2026-01-01', endDate:'2026-12-31' }];
+  renderPage();
+  fireEvent.click(screen.getByRole('button',{name:'Equipment'}));
+  expect(screen.getByText(/Service team.*2026-01-01/)).toBeVisible();
+  for (const name of ['Financials','History','Equipment billing','Amendments','Customer invoices','Reconciliation']) {
+    expect(screen.queryByRole('button',{name})).toBeNull();
+  }
+  fireEvent.click(screen.getByRole('button',{name:'Vendor agreements'}));
+  expect(screen.queryByText('Annual Cost')).toBeNull();
+  expect(screen.queryByRole('button',{name:'Add Vendor Link'})).toBeNull();
 });

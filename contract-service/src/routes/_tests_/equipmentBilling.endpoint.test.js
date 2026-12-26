@@ -1,3 +1,7 @@
+// Synthetic grant from core for this suite's administrative business fixtures.
+jest.unstable_mockModule('../../middleware/currentGrant.js', () => ({
+  currentGrant: async req => req.user.role === 'admin' ? 'editor' : 'none',
+}));
 import { jest } from '@jest/globals';
 import axios from 'axios';
 import jwt from 'jsonwebtoken';

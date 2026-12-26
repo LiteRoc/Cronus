@@ -14,7 +14,7 @@ const field = 'rounded border border-slate-300 bg-white px-3 py-2 text-slate-900
 const primary = 'rounded bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50';
 const sections = [
   ['assets', 'Assets'], ['templates', 'Templates'], ['workorders', 'Work orders'],
-  ['contracts', 'Contracts & amendments'], ['parts', 'Parts & pricing'], ['reports', 'Cost report']
+  ['contracts', 'Contracts & amendments'], ['parts', 'Parts'], ['reports', 'Work order counts']
 ];
 
 function Results({ section, site, page, change }: {
@@ -87,7 +87,7 @@ export function QaPage() {
         onClick={() => { select(id); change(1); }}>{label}</button>)}</nav>
     {['parts', 'templates'].includes(section) &&
       <p className="mb-4">Shared catalog across facilities. Supplier prices include historical offers.</p>}
-    {section === 'reports' && <p className="mb-4">All work orders by type. Incomplete counts orders with missing costs. The priced subtotal includes only fully costed orders.</p>}
+    {section === 'reports' && <p className="mb-4">All work orders by type.</p>}
     {site ? <Results key={[site, section, page, version].join(':')} {...{ section, site, page, change }} /> :
       <p>No assigned facilities.</p>}
   </main>;

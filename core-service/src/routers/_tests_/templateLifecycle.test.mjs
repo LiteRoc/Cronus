@@ -30,6 +30,7 @@ function mountedApp() {
   const captured = express(); captured.listen = () => {};
   const routers = Object.fromEntries(['templates', 'assets', 'workOrder', 'dashboard'].map(n => [`./src/routers/${n}Router`, requireCore(`./src/routers/${n}Router`)]));
   const fakeRequire = name => {
+    if(name==='./src/middleware/financialBoundary') return (_q,_s,next)=>next();
     if (name === 'express') return Object.assign(() => captured, express);
     if (name === 'path') return path;
     if (name === 'process') return { title: 'synthetic' };

@@ -51,7 +51,7 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
         {expectedLife.isAdopted && expectedLife.status === 'resolved' && <p>Replacement review uses {expectedLife.ageBasis === 'manufacture' ? 'equipment age from manufacture' : 'years in service'}.</p>}
         {progress !== null && <progress aria-label="Expected-life progress" max={100} value={progress} />}
       </section>
-      <section aria-label="Lifecycle capital" className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {capital && <><section aria-label="Lifecycle capital" className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {([['Acquisition Basis',capital.acquisitionBasis],['Estimated Depreciated Value',capital.estimatedDepreciatedValue],['Replacement Estimate',capital.replacementValue],['Accounting Book Value',capital.accountingBookValue]] as const).map(([name,value]) => <div key={name} className="rounded border p-3"><h4 className="font-semibold">{name}</h4><p>{formatCapital(value)}</p>{value.source && <p>{label(value.source.type)}</p>}{value.source?.sourceDate && <p>Source date: {dateText(value.source.sourceDate)}</p>}{value.source?.confidence && <p>Confidence: {value.source.confidence}</p>}{value.missingInputs?.length ? <p>Missing: {value.missingInputs.map(v=>v.replace(/_/g,' ')).join(', ')}</p> : null}</div>)}
       </section>
       <p>Planning salvage: {capital.salvage.planningAmount ?? 'Unknown'}{capital.salvage.basis === 'assumption' ? ' — zero salvage assumption' : ` — ${capital.salvage.basis}`}</p>
@@ -61,7 +61,7 @@ export default function AssetLifecycleCard({asset, lifecycle, isLoading = false,
         {direct?.isComplete ? <p>{dollars(direct.total)}</p> : <p>Incomplete — known subtotal {dollars(direct?.knownSubtotal)}</p>}
         {!!direct?.missingComponents.length && <p>Missing components: {[...new Set(direct.missingComponents.map(c => c.component ?? c.reason))].join(', ')}</p>}
         <p className="text-sm">Completed Work Orders by completion date, {dateText(maintenance.window.start)} through {dateText(maintenance.window.end)}. Observed costs; no maintenance-based replacement threshold is configured.</p>
-      </section>
+      </section></>}
       {quality.assumptions.length > 0 && <p>Assumptions: {quality.assumptions.map(v=>v.replace(/_/g,' ')).join(', ')}</p>}
       {quality.conflicts.length > 0 && <p>Data needs review: {quality.conflicts.map(v=>v.replace(/_/g,' ')).join(', ')}</p>}
       <p className="text-xs text-gray-500">Assessment date: {dateText(assessment.asOf)}</p>

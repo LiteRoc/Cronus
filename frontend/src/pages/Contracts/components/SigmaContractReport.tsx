@@ -41,8 +41,8 @@ function ExposureReview({ review }: { review: PendingExposure }) {
   </section>;
 }
 
-export default function SigmaContractReport({ contractId, contractType, active, onLinked, onOpenBilling, onOpenMonth, showing = true }: {
-  showing?: boolean;
+export default function SigmaContractReport({ readOnly, contractId, contractType, active, onLinked, onOpenBilling, onOpenMonth, showing = true }: {
+  readOnly?: boolean; showing?: boolean;
   onOpenMonth?: (month: string) => void;
   onOpenBilling?: (number: string) => void;
   contractId: string; contractType: string; active?: boolean; onLinked?: () => void;
@@ -70,7 +70,7 @@ export default function SigmaContractReport({ contractId, contractType, active, 
     previouslyShown.current = showing;
     if (returning && visible && user?.role === 'admin' && contractType === 'customer') void generate();
   }, [showing]);
-  if (user?.role !== 'admin' || contractType !== 'customer') return null;
+  if (!user || (!readOnly && user.role !== 'admin') || contractType !== 'customer') return null;
   async function generate(event?: React.FormEvent) {
     event?.preventDefault();
     if (!selectedFacilityId) { setError('Select a hospital before generating a report.'); return; }
@@ -97,7 +97,7 @@ export default function SigmaContractReport({ contractId, contractType, active, 
   return <section className="rounded-xl border bg-white p-5 space-y-4" aria-label="Sigma internal Contract report">
     <div><h2 className="text-xl font-semibold">Sigma internal Contract report</h2>
       <p className="text-sm text-gray-600">Select a period to review contract value and recorded service activity. Dates use UTC.</p></div>
-    {active && selectedFacilityId && <AmendmentReview key={context} contractId={contractId} facilityId={selectedFacilityId}
+    {!readOnly && active && selectedFacilityId && <AmendmentReview key={context} contractId={contractId} facilityId={selectedFacilityId}
       onLinked={() => {
         if (visible || loading) void generate();
         else setReport(null);

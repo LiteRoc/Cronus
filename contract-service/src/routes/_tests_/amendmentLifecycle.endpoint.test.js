@@ -1,3 +1,8 @@
+import { jest } from '@jest/globals';
+// Synthetic grant from core for this suite's administrative business fixtures.
+jest.unstable_mockModule('../../middleware/currentGrant.js', () => ({
+  currentGrant: async req => req.user.role === 'admin' ? 'editor' : 'none',
+}));
 import { createRequire } from "node:module";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";

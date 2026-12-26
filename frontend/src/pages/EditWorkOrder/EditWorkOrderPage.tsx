@@ -1,3 +1,4 @@
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import { workOrderTypes } from '@/types/workOrderTypes';
 import WorkOrderCostReview from './components/WorkOrderCostReview';
 import VendorServiceSection from './components/VendorServiceSection';
@@ -29,6 +30,7 @@ import { useTestEquipment } from "./hooks/useTestEquipment";
 const EditWorkOrderPage: React.FC = () => {
   const { id: workOrderId } = useParams<{ id: string }>();
   const { user } = useUser();
+  const { canRead, canEdit } = useFinancialAccess();
   const userId = (user as any)?._id || (user as any)?.id || "";
   const navigate = useNavigate();
 
@@ -156,11 +158,11 @@ const EditWorkOrderPage: React.FC = () => {
         updateField={updateField}
       />
 
-      <WorkOrderCostSummary costs={workOrder.costs} />
-      {user?.role === 'admin' && workOrder.status === 'Completed' &&
+      {canRead && <WorkOrderCostSummary costs={workOrder.costs} />}
+      {canEdit && user?.role === 'admin' && workOrder.status === 'Completed' &&
         <WorkOrderCostReview key={workOrderId} id={workOrderId} revision={workOrder.economics?.revision ?? 0}
           onSaved={patch => mutate(current => current && ({ ...current, ...patch }), false)} />}
-      <VendorServiceSection key={workOrderId} workOrder={workOrder}
+      <VendorServiceSection canRead={canRead} canEdit={canEdit} key={workOrderId} workOrder={workOrder}
         onSaved={patch => mutate(current => current && ({ ...current, ...patch }), false)} />
       {/* Add Time Log Button */}
       <div className="flex justify-end">
@@ -231,7 +233,7 @@ const EditWorkOrderPage: React.FC = () => {
       <PartsUsedSection
         workOrder={workOrder}
         canUseParts={canUseParts}
-        refresh={user?.role === 'admin' ? () => mutate() : undefined}
+        refresh={canEdit && user?.role === 'admin' ? () => mutate() : undefined}
         onShowAddPartModal={() => setShowAddPartModal(true)}
         onDeletePart={(partId: string, usageId?: string) =>
           deletePart(workOrderId, partId, usageId)

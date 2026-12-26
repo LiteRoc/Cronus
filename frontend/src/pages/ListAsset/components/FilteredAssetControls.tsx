@@ -1,5 +1,6 @@
 // src/pages/ListAsset/components/FilterAssetControls.tsx
 
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import { identificationLabels } from '@/types/Asset';
 import { useState } from "react";
 import useSWR from "swr";
@@ -10,6 +11,7 @@ type Props = { filters: Partial<AssetFilters>; setFilters: (next: Partial<AssetF
 
 const FilteredAssetControls = ({ filters, setFilters }: Props) => {
 
+  const { canRead } = useFinancialAccess();
   const { data: manufacturers = [] } = useSWR("manufacturers", fetchManufacturers);
   const { data: models = [] } = useSWR(
     filters.manufacturer ? ["models", filters.manufacturer] : null,
@@ -164,11 +166,11 @@ const FilteredAssetControls = ({ filters, setFilters }: Props) => {
               onClick={() => toggleBooleanFilter("ageExceeded" as keyof AssetFilters)}
             />
 
-            <LifecycleFilterButton
+            {canRead && <LifecycleFilterButton
               active={filters.highMaintenance === "true"}
               label="Positive Labor + Parts Cost (Legacy Filter)"
               onClick={() => toggleBooleanFilter("highMaintenance" as keyof AssetFilters)}
-            />
+            />}
 
 
           </div>

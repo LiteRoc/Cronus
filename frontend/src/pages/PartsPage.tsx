@@ -1,3 +1,4 @@
+import { useFinancialAccess } from '@/hooks/useFinancialAccess';
 import { useState, type FormEvent } from 'react';
 import useSWR from 'swr';
 import { isAxiosError } from 'axios';
@@ -15,6 +16,7 @@ type Editor = { mode: 'create' } | { mode: 'edit' | 'archive', part: Part };
 
 export default function PartsPage() {
   const { user } = useUser();
+  const { canRead, canEdit } = useFinancialAccess();
   const admin = user?.role === 'admin';
   const writable = admin || user?.role === 'technician';
   const { data, error, isLoading, mutate } = useSWR<Part[]>('parts', getParts);
@@ -52,7 +54,7 @@ export default function PartsPage() {
       } else {
         const item = {
           partNumber: value('partNumber'), description: value('description'), location: value('location'),
-          price: Number(value('price')), quantityOnHand: Number(value('quantityOnHand')),
+          ...(canEdit ? {price: Number(value('price'))} : {}), quantityOnHand: Number(value('quantityOnHand')),
         };
         if (!item.partNumber || !item.description) {
           setFailure('Enter a part number and description.');
@@ -95,7 +97,7 @@ export default function PartsPage() {
         </button>)}
     </nav>}
     {writable && directory ? <PartsDirectory key={directory} kind={directory} admin={admin}/> :
-      writable && pricingId ? selected && !error ?
+      canEdit && writable && pricingId ? selected && !error ?
         <PartDetail initial="Pricing" key={pricingId} part={selected} admin={admin} refresh={() => mutate()}/> :
         <p>Part unavailable. Return to the catalog to refresh.</p> : <>
     {message && <p role="status" className="text-emerald-800">{message}</p>}
@@ -109,13 +111,13 @@ export default function PartsPage() {
         <fieldset disabled={busy} className="grid gap-4 text-sm sm:grid-cols-3">
           <label>Part number<input autoFocus required name="partNumber" defaultValue={current?.partNumber} className={field}/></label>
           <label className="sm:col-span-2">Description<input required name="description" defaultValue={current?.description} className={field}/></label>
-          <label>Unit cost (USD)<input type="number" min="0" max="1000000000000" step="0.01" name="price"
-            placeholder="Unknown" defaultValue={current?.price || ''} className={field}/></label>
+          {canEdit && <label>Unit cost (USD)<input type="number" min="0" max="1000000000000" step="0.01" name="price"
+            placeholder="Unknown" defaultValue={current?.price || ''} className={field}/></label>}
           <label>On hand<input required type="number" min="0" step="1" name="quantityOnHand"
             defaultValue={current?.quantityOnHand ?? 0} className={field}/></label>
           <label>Storage location<input name="location" defaultValue={current?.location} className={field}/></label>
         </fieldset>
-        <p className="text-sm text-slate-600">Blank or zero cost means unverified. Price edits apply only to future uses.</p>
+        {canEdit && <p className="text-sm text-slate-600">Blank or zero cost means unverified. Price edits apply only to future uses.</p>}
       </>}
       {failure && <p role="alert" className="text-red-700">{failure}</p>}
       <div className="flex gap-4">
@@ -136,18 +138,18 @@ export default function PartsPage() {
         : !matches.length ? <p className="border-t p-8 text-center text-slate-600">{data?.length ? 'No matching parts.' : 'The parts catalog is empty.'}</p>
         : <div className="overflow-x-auto"><table className="w-full text-left text-sm">
           <thead className="bg-slate-100 text-slate-600"><tr>
-            {['Part number','Description','Location','Unit cost','On hand','Status', ...(writable ? ['Actions'] : [])].map(t =>
+            {['Part number','Description','Location',...(canRead ? ['Unit cost'] : []),'On hand','Status', ...(writable ? ['Actions'] : [])].map(t =>
               <th key={t} className="whitespace-nowrap px-4 py-3 font-medium">{t}</th>)}
           </tr></thead>
           <tbody>{matches.map(part => <tr key={part._id} className="border-t hover:bg-slate-50">
             <th className="px-4 py-4 font-semibold">{writable && !editor ?
               <a className="text-blue-700 hover:underline" href={'/parts/'+part._id}>{part.partNumber}</a> : part.partNumber}</th>
             <td className="px-4">{part.description}</td><td className="px-4">{part.location || '-'}</td>
-            <td className="px-4 tabular-nums">{part.price > 0 ? money.format(part.price) : 'Unknown'}</td>
+            {canRead && <td className="px-4 tabular-nums">{part.price > 0 ? money.format(part.price) : 'Unknown'}</td>}
             <td className="px-4 tabular-nums">{part.quantityOnHand}</td><td className="px-4">{part.status}</td>
             {writable && <td className="whitespace-nowrap px-4">
-              <button disabled={busy || !!editor} className="mr-4 text-blue-700 disabled:opacity-40"
-                onClick={() => {open(); setPricingId(part._id);}}>Pricing</button>
+              {canEdit && <button disabled={busy || !!editor} className="mr-4 text-blue-700 disabled:opacity-40"
+                onClick={() => {open(); setPricingId(part._id);}}>Pricing</button>}
               <button disabled={busy || !!editor} className="text-blue-700 disabled:opacity-40" onClick={() => open({mode:'edit', part})}>Edit</button>
               {admin && <button disabled={busy || !!editor} className="ml-4 text-red-700 disabled:opacity-40" onClick={() => open({mode:'archive', part})}>Archive</button>}
             </td>}

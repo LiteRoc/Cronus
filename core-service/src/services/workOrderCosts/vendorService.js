@@ -7,7 +7,8 @@ const limits = { vendorName: 200, vendorWorkOrderNumber: 100, technician: 150,
 const coverage = ['contract', 'warranty', 'time_materials', 'no_charge', 'pending_invoice', ''];
 const amounts = ['laborHours', 'travelHours', 'reportedInvoiceTotal'];
 
-async function record(filter, body, actor) {
+const { protectedText } = require('../financialPrivacy');
+async function record(filter, body, actor, financialAccess) {
   const { expectedRevision, ...changes } = pick(body,
     ['expectedRevision', ...Object.keys(limits), 'serviceDate', 'coverage', ...amounts], true);
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || !Object.keys(changes).length)
@@ -28,6 +29,8 @@ async function record(filter, body, actor) {
   }
   return mutate(filter, actor, w => {
     const current = w.vendorService || {};
+    if (financialAccess !== 'editor' && Object.hasOwn(changes, 'serviceNotes') &&
+        protectedText('serviceNotes', current.serviceNotes)) throw error(403, 'Service notes are restricted');
     if ((current.serviceRevision ?? 0) !== expectedRevision)
       throw error(409, 'Vendor service changed. Refresh before editing again.');
     if (current.vendorId && changes.vendorName !== undefined && changes.vendorName !== current.vendorName)

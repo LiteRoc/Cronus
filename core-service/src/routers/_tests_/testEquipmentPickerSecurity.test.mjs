@@ -35,6 +35,7 @@ function registeredApplication(){
     './src/routers/workOrderRouter':requireCore('./src/routers/workOrderRouter.js'),
   };
   const fakeRequire=name=>{
+    if(name==='./src/middleware/financialBoundary') return (_q,_s,next)=>next();
     if(real[name])return real[name];
     if(name==='./src/middleware/authMiddleware')return requireCore('./src/middleware/authMiddleware.js');
     if(name==='express')return Object.assign(()=>captured,express);
