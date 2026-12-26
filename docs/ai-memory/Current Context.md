@@ -1,5 +1,11 @@
 # Current Context
 
+## December 26, 2026 - Phase 5B.2c.3c.1 closed
+
+Financial Access Control shipped at `07d8c36`. Jason confirmed live access to Financials, customer invoices, equipment billing and reconciliation. Financial grants supplement existing role and facility rules. An administrator without a grant has no financial access. The [release journal](../engineering-journal/2026-12-26-Financial-Access-Control.md) records verification and recovery limits.
+
+Next is [5B.2c.3c.2 - Financial Adjustments & Recovery Tracking](../design/Phase-5B2c3c2-Handoff.md). Start with the agreed workflow and unresolved decisions. The ledger and restricted evidence storage remain design work. Preserve the separate local assignment work and three Ubuntu edits. The closeout commit is documentation only. Ubuntu should remain at the application release.
+
 ## December 25, 2026 - Contract reporting
 
 Reconciliation and customer profitability now use the same explicitly linked work orders. Reporting uses the request date first and falls back to completion only when the request date is absent. Both live views agreed for the same year-to-date interval. Missing costs still limit the reported subtotal.

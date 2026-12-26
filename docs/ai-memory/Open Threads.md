@@ -1,17 +1,21 @@
 # Open Threads
 
+## December 26, 2026 - Financial access follow-up
+
+Phase 5B.2c.3c.1 is closed. Jason confirmed the four live financial views. Track these follow-ups separately from the [next phase](../design/Phase-5B2c3c2-Handoff.md).
+
+- Verify Steve's live read-only session, including the absence of financial edit controls. The server grant and synthetic viewer checks passed.
+- Recheck QA in a fresh session. The existing session received HTTP 403 on the asset list despite valid memberships. The cause remains unknown. Preserve the QA audience and financial restrictions.
+- Rogers has no verified account yet. Defer provisioning until identity, facility scope and authorization are confirmed.
+- Compare reconciliation and profitability for the same period during the next live review. The editor confirmed access to the views. The release check did not revalidate totals.
+
+## December 26, 2026 - Phase 5B.2c.3c.2 design
+
+External approval authority and restricted evidence storage in Cronus are agreed. Resolve reversal and reopening authority, accounting identifiers, shared memos, unsolicited refunds, write-off and loss evidence, and release of holds before implementing financial writes. Keep unit pricing and direct cost attribution separate.
+
 ## December 25, 2026 - Reporting follow-up
 
-Keep automatic contract assignment during import separate from financial reporting. Review missing links and incomplete cost entries before treating a subtotal as final. Preserve manual coverage decisions. Phase 5B.2c.3c design remains a separate thread.
-
-## December 24, 2026 - Phase 5B.2c.3c design
-
-- Start with the [handoff](../design/Phase-5B2c3c-Handoff.md). Decide how to
-  link findings across periods, preserve evidence after a finding disappears,
-  and prevent duplicate recognition of corrections, credits and refunds.
-- Agree on approval authority, partial applications, reversals and accounting
-  evidence before implementation. Keep disputed amounts separate. Unit pricing
-  and direct cost attribution remain separate work.
+Keep automatic contract assignment during import separate from financial reporting. Review missing links and incomplete cost entries before treating a subtotal as final. Preserve manual coverage decisions.
 
 ## December 22, 2026 - Financial performance follow-up
 
