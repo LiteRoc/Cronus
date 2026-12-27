@@ -1,8 +1,8 @@
 # Open Threads
 
-## December 27, 2026 - 5B.2c.3c.2a technical review
+## December 27, 2026 - 5B.2c.3c.2a release pending
 
-- Follow the [2a handoff](../design/Phase-5B2c3c2a-Handoff.md). Confirm the mounted routes, record ownership, grant boundaries, source versions, number allocation, conflict handling and draft recovery before coding. Test data stays synthetic.
+- Follow the [release plan](../design/Phase-5B2c3c2a-Release.md). Verify the checkpoint on both remotes. Ubuntu and Gitea were unreachable during preparation. Resolve disabled startup wiring, compiler compatibility and safe repeat testing. Validate sign-in, indexes, transaction support, backups and restoration in isolation. Deployment needs separate approval.
 - Before 2b, confirm protected Ubuntu storage, scanning, backup and matching restore with no live evidence. Resolve unknown-facility intake permissions. First reviewed investigations after release approval are Wayne and Mary Rutan.
 - Before accounting workflows, verify the QuickBooks edition and stable identifiers using a representative authorized example. Define alternate proof and write-off evidence without a posting. Hold uncertain identity or attribution for review.
 - Check GitHub and Gitea main against the design checkpoint before proceeding. The checkpoint session could not reach Ubuntu or Gitea over SSH. Resolve any outstanding mirror sync without modifying the runtime.

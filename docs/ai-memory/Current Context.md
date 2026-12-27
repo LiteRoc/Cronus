@@ -1,5 +1,11 @@
 # Current Context
 
+## December 27, 2026 - Phase 5B.2c.3c.2a implementation checkpoint
+
+The eight increments are implemented. Jason reviewed the fictional investigations and agreed to prepare a standalone investigation release before 2b. This revises the earlier combined release plan. [RC1 and rollback](../design/Phase-5B2c3c2a-Release.md) and the [engineering journal](../engineering-journal/2026-12-27-Financial-Foundation.md) describe the remaining checks. Financial Access Control remains the last documented deployment.
+
+Next verify remote parity, resolve runtime activation and validate staging before asking for deployment approval. No live entries or evidence uploads yet. Keep assignment work and Ubuntu edits separate. Earlier planning notes below are historical.
+
 ## December 27, 2026 - Financial design checkpoint
 
 Phase 5B.2c.3c.2 design is agreed across 25 scenarios, seven interface reviews and ten delivery increments. **Next is [2a technical planning](../design/Phase-5B2c3c2a-Handoff.md)** for investigations, independent findings, source links, private drafts and audit history. Review the technical design with Jason before application code. The first production candidate is Investigation Mode after 2a and 2b pass together. No live financial intake or application changes in this checkpoint.

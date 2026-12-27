@@ -3,8 +3,8 @@ import { applies, billingInventory, decisionsComplete, digest, monthlyInventory 
 
 // Both screens must hash the same ordered projection, including revision
 // metadata. Never return the source groups or audit data from the report.
-export function billingGroups(scope) {
-  return Billing.find(scope).select('facilityId contractId __v documents.kind documents.status documents.history.action documents.history.at ' +
+export function billingGroups(scope, Model = Billing) {
+  return Model.find(scope).select('facilityId contractId __v documents.kind documents.status documents.history.action documents.history.at ' +
       'documents.data.documentNumber documents.data.documentDate documents.data.periodStart documents.data.periodEnd ' +
       'documents.data.lines._id documents.data.lines.originalLineId documents.data.lines.category ' +
       'documents.data.lines.amountCents documents.data.lines.periodStart documents.data.lines.periodEnd').sort({ _id: 1 }).lean();

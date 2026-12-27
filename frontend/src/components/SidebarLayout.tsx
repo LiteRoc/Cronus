@@ -6,6 +6,13 @@ import { logoutUser } from '../services/authAPI';
 import { useUser } from '../context/UserContext';
 import { useFacility } from '../context/FacilityContext';
 import { useSidebarLinks } from '../hooks/useSidebarLinks';
+import { useFinancialAccess } from '../hooks/useFinancialAccess';
+import { FolderSearch } from 'lucide-react';
+
+function FinancialLink({ className }: { className: string }) {
+  const { canRead } = useFinancialAccess();
+  return canRead ? <Link to="/financial" className={className}><FolderSearch size={16}/>Investigations</Link> : null;
+}
 import { canAccessContactUI } from '../pages/Contacts/ContactRoute';
 import { canAccessFollowUpUI } from "../pages/FollowUps/FollowUpRoute";
 import { canAccessInteractionUI } from "../pages/Interactions/InteractionRoute";
@@ -92,6 +99,7 @@ const SidebarLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 {icon} {label}
               </Link>
             ))}
+            {import.meta.env.VITE_FINANCIAL_WORKSPACE === 'true' && <FinancialLink className={linkClasses('/financial')} />}
           </nav>
         </div>
 

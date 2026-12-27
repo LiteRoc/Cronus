@@ -3,6 +3,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import { useUser } from "@/context/UserContext";
+import FinancialWorkspace from "./pages/Financial/FinancialWorkspace";
 import { QaPage, QaAdmin } from "./pages/QaPage";
 import PartDetailPage from "./pages/PartDetailPage";
 import PartsPage from "./pages/PartsPage";
@@ -172,6 +173,8 @@ export default function App() {
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="assets" element={<Assets />} />
           </Route>
+            {import.meta.env.VITE_FINANCIAL_WORKSPACE === 'true' &&
+              <Route path="/financial" element={<SidebarLayout><PrivateRoute><FinancialWorkspace /></PrivateRoute></SidebarLayout>} />}
 
           <Route
             path="/interactions"

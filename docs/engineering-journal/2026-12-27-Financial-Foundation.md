@@ -1,0 +1,13 @@
+# December 27, 2026 | Financial Foundation and Investigations
+
+The 2a implementation separates investigation findings from preliminary customer adjustments and vendor recoveries. A case line identifies its originating finding independently of supporting citations. Opening the cited historical snapshot rechecks source access. The user can return to the same line without losing the case context. Financial records stay separate from billing and posted results.
+
+The eight increments cover schemas and numbering, scoped grants and audit, investigations and findings, source snapshots, promotion, journal and private drafts, the interactive workspace and integrated review. Fictional Wayne illustrated partial promotion. Fictional Mary Rutan illustrated two independent obligations from one visit. Browser review exposed a nested findings path mismatch and case list naming issue. Both were corrected. The last navigation walkthrough used read-only fixtures after the local server was stopped. Server-side permissions were tested separately.
+
+## Verification
+
+Isolated baseline fb6f92c plus 27 source and test files, excluding assignment work. Complete passing evidence across runs totals 3,142 tests. The final repeat passed 431 contract and 104 native tests. Earlier unchanged sources passed 1,971 core and 636 frontend tests. Automatic review stopped the latter two repeat runs for attempted Visual Studio telemetry with an unverified payload. No authorization to transmit telemetry was requested. Enabled and disabled Vite builds passed. TypeScript 5.6.3 passed with the command-line ignoreDeprecations override 5.0. The tracked 6.0 setting still needs resolution.
+
+The isolated rollback rehearsal blocked writes, removed the router, re-enabled it and verified private draft recovery and unchanged collection contents. This did not test a production backup restore. Ubuntu SSH and Gitea were unavailable. No real accounts, operational data or deployments were changed.
+
+Jason agreed to prepare standalone 2a before 2b. See the [release plan](../design/Phase-5B2c3c2a-Release.md) for activation, staging, approval and rollback. The checkpoint does not enable live intake.

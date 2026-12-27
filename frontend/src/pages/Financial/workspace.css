@@ -1,0 +1,49 @@
+.fw{--ink:#162e46;--teal:#086e69;--rule:#dbe3eb;color:var(--ink);max-width:1280px;margin:auto;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.fw h1,.fw h2,.fw h3,.fw h4{font-weight:650;letter-spacing:-.025em;line-height:1.25}
+.fw h1{font-size:clamp(24px,3vw,32px);margin:6px 0}
+.fw h2{font-size:22px;margin:6px 0 12px}
+.fw h3{font-size:18px;margin:10px 0}
+.fw small,.fw dt{font-size:12px;color:#53687d;font-weight:500}
+.fw p,.fw dd{white-space:pre-wrap;margin:6px 0 12px}
+.fw a,.fw summary{color:var(--teal);font-weight:600;cursor:pointer;margin:8px 0}
+.fw-top,.fw-actions,.fw-bar,.fw-tabs,.fw-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fw-top,.fw-bar{justify-content:space-between;margin-bottom:14px}
+.fw-actions{margin:12px 0}
+.fw button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #cbd6df;border-radius:8px;background:white;color:var(--ink);font-size:14px;padding:9px 14px;font-weight:550;min-height:40px}
+.fw button:hover{background:#eff6fb}
+.fw button.primary{background:var(--teal);color:white;border-color:transparent}
+.fw button.primary:hover{background:#06534f}
+.fw :disabled{opacity:.55;cursor:not-allowed}
+.fw :focus-visible{outline:3px solid #3991ba;outline-offset:2px}
+.fw-panel,.fw article,.fw-summary{border:1px solid var(--rule);border-radius:14px;background:white;padding:clamp(14px,2vw,24px);margin:14px 0}
+.fw article{background:#f7fafc;border-radius:9px}
+.fw-evidence{margin-top:16px;border-left:4px solid var(--teal);padding:12px 18px;background:white}
+.fw-evidence .fw-bar{margin-bottom:0}
+.fw article small{display:block;margin:6px 0}
+.fw-summary{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(110px,1fr));gap:16px;align-items:center;background:#18354d;color:white}
+.fw-summary small{color:#c7dce9}
+@media(min-width:881px) and (min-height:740px){.fw-summary{position:sticky;top:0;z-index:2;box-shadow:0 5px 14px #17334c18}}
+.fw-summary strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.fw-count,.fw-badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:#d9f2eb;color:#125952;justify-self:start}
+.fw .fw-row{display:grid;width:100%;grid-template-columns:1fr 2fr 1fr 1fr 1fr 18px;border:0;border-top:1px solid var(--rule);border-radius:0;text-align:left;padding:17px 8px;font-weight:400;gap:12px}
+.fw-id{color:var(--teal);font-weight:600;font-variant-numeric:tabular-nums}
+.fw-tabs{border-bottom:1px solid var(--rule);gap:2px}
+.fw-tabs button{background:transparent;border:none;border-bottom:3px solid transparent;border-radius:0}
+.fw-tabs button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+.fw-info,.fw [role=alert],.fw-empty{border-radius:8px;padding:14px;background:#e6eff8;margin-bottom:14px}
+.fw [role=alert]{background:#fff0e6;color:#853412}
+.fw-empty{text-align:center;padding:40px 12px}
+.fw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-items:start}
+.fw-wide{grid-column:1/-1}
+.fw label{display:block;font-size:13px;font-weight:600;margin:6px 0 12px}
+.fw input,.fw textarea,.fw select{display:block;width:100%;font:inherit;font-size:14px;font-weight:400;color:var(--ink);border:1px solid #bacbd9;background:white;border-radius:7px;padding:10px;margin-top:5px}
+.fw .fw-check{display:flex;align-items:center;gap:8px;margin:0 auto 0 0}
+.fw input[type=checkbox]{width:auto;margin:0}
+.fw-search{flex:1;min-width:min(100%,230px);max-width:470px;flex-wrap:nowrap}
+.fw .fw-search input{margin:0}
+.fw-dialog{width:min(680px,95vw);max-height:92vh;overflow:auto;border-radius:16px;margin:auto;color:var(--ink);padding:24px}
+.fw-dialog::backdrop{background:#102e47a6}
+.fw-dialog footer{position:sticky;bottom:-24px;padding:14px 0;background:white;border-top:1px solid var(--rule)}
+@media(max-width:880px){.fw-summary,.fw .fw-row{grid-template-columns:1fr 1fr}.fw .fw-row svg{display:none}}
+@media(max-width:540px){.fw-grid,.fw-summary{grid-template-columns:minmax(0,1fr)}.fw-dialog{padding:15px}.fw button{padding:8px 10px}.fw-dialog footer{bottom:-15px}}
+@media print{.fw{display:none}}

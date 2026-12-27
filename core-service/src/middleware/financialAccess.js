@@ -17,7 +17,18 @@ async function resolveAccess(req) {
   if (account.role !== 'admin' && !assigned) return null;
   const access = ['viewer', 'editor'].includes(account.financialAccess)
     ? account.financialAccess : 'none';
-  return { actorId: String(account._id), facilityId, access };
+  const grant = { actorId: String(account._id), facilityId, access };
+  if (req.headers['x-cronus-grant-scope'] !== 'investigation') return grant;
+  if (access === 'none') return null;
+  const Facility = require('../models/Facility');
+  const site = await Facility.findById(facilityId).select('organizationId').lean();
+  if (!site?.organizationId || !validId(String(site.organizationId))) return null;
+  // Global admins still need an account assignment in this organization.
+  if (!assigned && !await Facility.exists({
+    organizationId: site.organizationId,
+    _id: { $in: [account.facilityId, ...(account.facilities || [])].filter(Boolean) },
+  })) return null;
+  return { ...grant, organizationId: String(site.organizationId) };
 }
 
 async function financialAccess(req, res) {
