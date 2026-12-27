@@ -1,17 +1,20 @@
 # Open Threads
 
+## December 27, 2026 - 5B.2c.3c.2a technical review
+
+- Follow the [2a handoff](../design/Phase-5B2c3c2a-Handoff.md). Confirm the mounted routes, record ownership, grant boundaries, source versions, number allocation, conflict handling and draft recovery before coding. Test data stays synthetic.
+- Before 2b, confirm protected Ubuntu storage, scanning, backup and matching restore with no live evidence. Resolve unknown-facility intake permissions. First reviewed investigations after release approval are Wayne and Mary Rutan.
+- Before accounting workflows, verify the QuickBooks edition and stable identifiers using a representative authorized example. Define alternate proof and write-off evidence without a posting. Hold uncertain identity or attribution for review.
+- Check GitHub and Gitea main against the design checkpoint before proceeding. The checkpoint session could not reach Ubuntu or Gitea over SSH. Resolve any outstanding mirror sync without modifying the runtime.
+
 ## December 26, 2026 - Financial access follow-up
 
-Phase 5B.2c.3c.1 is closed. Jason confirmed the four live financial views. Track these follow-ups separately from the [next phase](../design/Phase-5B2c3c2-Handoff.md).
+Phase 5B.2c.3c.1 is closed. Jason confirmed the four live financial views. Track these follow-ups separately from the [2a review](../design/Phase-5B2c3c2a-Handoff.md).
 
 - Verify Steve's live read-only session, including the absence of financial edit controls. The server grant and synthetic viewer checks passed.
 - Recheck QA in a fresh session. The existing session received HTTP 403 on the asset list despite valid memberships. The cause remains unknown. Preserve the QA audience and financial restrictions.
 - Rogers has no verified account yet. Defer provisioning until identity, facility scope and authorization are confirmed.
 - Compare reconciliation and profitability for the same period during the next live review. The editor confirmed access to the views. The release check did not revalidate totals.
-
-## December 26, 2026 - Phase 5B.2c.3c.2 design
-
-External approval authority and restricted evidence storage in Cronus are agreed. Resolve reversal and reopening authority, accounting identifiers, shared memos, unsolicited refunds, write-off and loss evidence, and release of holds before implementing financial writes. Keep unit pricing and direct cost attribution separate.
 
 ## December 25, 2026 - Reporting follow-up
 

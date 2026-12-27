@@ -1,0 +1,661 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cronus · Adjustments &amp; Recoveries</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#193249;font:15px/1.5 system-ui,sans-serif}header{background:#112b40;color:white}header>div,main{max-width:1280px;margin:auto;padding:16px 4%}main{padding-top:28px}.brand{letter-spacing:3px;font-weight:800}.row,nav,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between}header small{color:#bad3e2}h1,h2,h3,p{margin:0 0 8px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}h2{font-size:22px}h3{font-size:16px}p,small,label{color:#53687c}small,label{font-size:13px}small{display:block}b,strong,th{font-weight:650}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #c4d1db;border-radius:7px;padding:8px 12px;max-width:100%}button,summary{font-weight:600;cursor:pointer}button:hover{border-color:#08786e;color:#006d62}button:disabled{cursor:default;opacity:.55}.go,.go:hover{background:#076d67;border-color:#076d67;color:white}input,select{display:block;color:#183349;font-size:14px}input[type=number]{width:124px}header button{background:#23435b;border-color:#527087;color:white}header button:hover{color:white}nav{margin-top:20px;border-bottom:1px solid #cdd8e0;gap:14px}nav button{background:transparent;padding:10px 2px;border:0;border-bottom:3px solid transparent;border-radius:0}nav .on{color:#076d67;border-color:currentColor}section,details,.card,aside{background:white;border:1px solid #dce3eb;border-radius:12px;padding:18px}section,details{margin:12px 0}aside{padding:8px;align-self:start}aside button{width:100%;text-align:left;border-color:transparent;margin:2px 0;padding:13px}aside .on{background:#e9f6f4;border-color:#91c6bf;color:#075950}aside small{font-weight:400}.grid{display:grid;grid-template-columns: minmax(240px,29%) minmax(0,1fr);gap:18px;margin-top:16px}article>section:first-child{margin-top:0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}.stats strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.card{padding:12px 15px}.pill{display:inline-block;border-radius:20px;font-size:12px;font-weight:650;background:#e4f4ef;color:#075e56;padding:4px 10px}.warn{background:#fff0ce;color:#834700}.hint{background:#e9f0fa;color:#26496c;border-radius:8px;padding:12px 15px;margin:14px 0}.actions{align-items:end;margin-top:12px}summary{color:#245269}details[open] summary{margin-bottom:12px}.line{padding:10px 0;border-bottom:1px solid #e2e9ed}.line:last-child{border:0}.pad{padding:10px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e0e8ef}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}th{background:#f5f8fa}footer{padding:14px 0 40px;font-size:13px;color:#52687a}#notice:not(:empty){position:sticky;top:6px;background:#163d55;color:white;padding:12px 16px;border-radius:8px;z-index:2;margin:10px 0}#notice.err{background:#94392c} button:focus-visible,summary:focus-visible{outline:3px solid #398cce}section,article{min-width:0;overflow-wrap:anywhere}@media(max-width:800px){.grid{display:block}aside{margin-bottom:14px}aside button{padding:8px}section,details{padding:13px}.stats strong{font-size:17px}nav{gap:6px}nav button{font-size:14px}.card{padding:10px}main{padding:15px 3%}}
+
+.hero{background:linear-gradient(125deg,#12364a,#0a5558);color:white;padding:24px}.hero small,.hero label{color:#ceebe7}.hero .metric{background:#ffffff11;color:white;border-color:#ffffff44;text-align:left}.metric:hover{background:#ffffff24}.hero .stats{margin-bottom:0}.hero h2{font-size:26px}.bar{display:grid;grid-template-columns:65px 1fr 95px;align-items:center;text-align:right;gap:12px;padding:6px}.bar meter,progress{width:100%;height:18px;accent-color:#08766b}.index{max-height:64vh;overflow:auto}.index button{padding:7px;font-size:14px}progress{margin:16px 0}#paper{margin:20px 0;padding:18px;background:#f5f8fa;border-left:4px solid #08766b}#result{margin-top:15px}.hero .actions{margin-top:0}.stats{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}nav{margin:10px 0 18px}nav .on{font-weight:800}input[type=checkbox]{accent-color:#08766b;width:18px;height:18px}button+button{margin-left:3px}@media(max-width:800px){.index{max-height:160px}.hero{padding:14px}.hero .stats{grid-template-columns:1fr 1fr}.metric{padding:8px}.metric strong{font-size:15px}}
+.rules{white-space:pre-line;line-height:1.7}.grid aside{max-width:100%}.hero .metric strong{font-variant-numeric:tabular-nums}#work nav{gap:12px;font-size:14px}.actions input{max-width:min(100%,260px)}.actions label{max-width:100%}td small{min-width:90px}h3{margin-top:10px}.hero small{letter-spacing:.25px}.grid article>section:first-child{border-top:4px solid #08766b}.ribbon{position:sticky;top:0;z-index:1;background:#163d55;color:white;padding:10px 14px;border-radius:8px;font-weight:600}.ribbon+.actions{margin-bottom:12px}.ribbon+.actions button{padding:5px 8px;font-size:13px}.rules{max-width:80ch}#priority{margin:0 0 12px}button.metric{min-width:0}@media(max-width:600px){.hero .stats{grid-template-columns:1fr}.actions label{width:100%}.actions label input,.actions label select{width:100%}}.phaseIndex button{padding:9px 12px;font-size:14px}.phaseIndex button small{font-weight:700;color:#0b766c}.hero .metric{min-width:0}.hero .metric strong{font-size:clamp(17px,2vw,25px)}#work nav{column-gap:18px;row-gap:0}#work nav button.on{background:#e0f2ee;padding-inline:7px}#work article .hero h2{margin:8px 0 10px}@media(max-width:800px){.phaseIndex{max-height:190px;overflow:auto}} </style></head><body>
+<header><div class="row"><div class="actions" style="margin:0"><span class="brand">CRONUS</span><small>Contracts &nbsp; / &nbsp; Financials</small></div><div class="actions" style="margin:0"><select id="role" aria-label="Preview as" onchange="switchRole()"><option value="edit">Jason · Editor</option><option>Steve</option><option>Rogers</option><option value="limited">Viewer · Cedar only</option><option>Technician</option><option>Administrator without grant</option><option>Accounting</option></select><button onclick="reset()">Reset demo</button></div></div></header>
+<main><div id="intro"></div><div id="notice" role="status"></div><div id="work"></div><footer>Phase 5B.2c.3c.2 &nbsp; · &nbsp; Fictional records only. Reloading resets the session. No uploads, live permissions, QuickBooks connection or outreach.</footer></main>
+<script>
+
+const $=id=>document.getElementById(id),val=id=>$(id)?.value.trim()||'',money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const edit=()=>val('role')==='edit',limited=()=>val('role')==='limited',stamp=()=>new Date().toLocaleString('en-US')
+const btn=(name,code,primary=false)=>`<button class="${primary?'go':''}" onclick="${code}">${name}</button>`
+const action=(name,code,primary=false)=>edit()?btn(name,`run('${code}')`,primary):''
+const pill=(s,w=false)=>`<span class="pill ${w?'warn':''}">${s}</span>`
+const stats=rows=>`<div class="stats">${rows.map(([k,n])=>`<div class="card"><small>${k}</small><strong>${money(n)}</strong></div>`).join('')}</div>`
+const field=(name,id,v='',type='text')=>`<label>${name}<input id="${id}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="0.01"':'maxlength="100"'}></label>`
+const pick=(name,id,opts)=>`<label>${name}<select id="${id}">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`
+const cents=id=>/^\d{1,9}(\.\d{1,2})?$/.test(val(id))?Math.round(Number(val(id))*100):NaN
+const sum=a=>a.reduce((x,y)=>x+y,0)
+const types=['Investigation','Management review','Outreach']
+const log=(o,s)=>o.events.unshift([stamp(),s])
+function common(id,title){return {id,title,events:[[stamp(),'Jason · Source linked']],holds:[],files:[{name:`${id}.pdf`,v:1,state:'Current',at:stamp()}]}}
+let cases,docs,tab,idx,short,historyMode,seq,preview
+function reset(){
+ $('role').value='edit';short=false;historyMode=false;seq=0
+ cases=[
+ ['C-101','Repeated catch-up','Paid','Two paid invoices include the same increase. Compare both with schedule S-8 before proposing a credit.',[['February','INV-21 · L2',60000],['March','INV-22 · L2',60000]]],
+ ['C-102','Early billing','Unpaid','The signed term starts May 1. The April invoice is still open. Verify its replacement before reducing the balance.',[['April','INV-31 · L1',45000]]],
+ ['V-201','Bundled cancellation memo','Atlas Service','CM-83 references the wrong agreement on line 1. Keep the full amount disputed until the itemized breakdown matches the cancellation.',[['April','CM-83 · L1',210000],['May','CM-83 · L2',90000]]],
+ ['V-202','Duplicate payment','North Repair','Two cleared payments reference bill B-64. The vendor may accept only part of the claim.',[['June','B-64 · P-9',82500]]],
+ ['V-203','Equipment cancellation','Summit Service','Acknowledged cancellation under agreement A-9.',[['March','A-9 · Unit 12',600000]]],
+ ['V-204','Pricing correction','Summit Service','Acknowledged overcharge under agreement B-7.',[['April','B-7 · Unit 14',400000]]]
+ ].map(([id,title,party,note,lines],i)=>({...common(id,title),party,note,lines,total:sum(lines.map(l=>l[2])),site:i===5?'Birch':'Cedar',vendor:i>1,stage:i===2?'Disputed':i>=4?'Acknowledged':'Estimate',paid:0,written:0,loss:0,entries:[],ack:i>=4?lines[0][2]:0,assigned:0}))
+ cases[0].holds.push({kind:'Outreach',reason:'Await internal review',due:'2026-12-18'})
+ docs=[makeDoc('CM-410','Credit memo',1000000,'2026-12-01')]
+ lab={late:0,reopened:false,installments:[],approved:0,declined:0,paid:0,events:[]};fresh();audience=1;stateClose='Ready';snapshots=[];delegated=false;choose(3,0)
+}
+function makeDoc(id,kind,total,date){return {...common(id,'Summit Service'),kind,total,date,alloc:[0,0],applied:[0,0],investigating:false,entries:[]}}
+const balance=c=>(c.vendor?c.ack:c.stage==='Approved'?(c.approved??c.total):0)-c.paid
+const gap=c=>c.stage==='Acknowledged'?c.total-c.ack-c.written:0
+const closed=c=>!c.recheck&&!c.review&&(!c.holds.length)&&(c.stage==='Declined'||(['Approved','Acknowledged'].includes(c.stage)&&!balance(c)&&!gap(c)))
+const status=c=>c.recheck?'Reverify evidence':c.review?'Review reopened':closed(c)?c.stage==='Declined'?'Declined':'Closed':c.wo||c.stage
+function choose(t,i){tab=t;idx=i;preview='';render()}
+function switchRole(){historyMode=false;short=false;audience=1;watch='All';query='';choose(limited()?0:3,0)}
+function error(s){$('notice').className='err';$('notice').textContent=s}
+function render(msg=''){
+ $('notice').className='';$('notice').textContent=msg
+ const role=val('role'),allowed=edit()||limited()||['Steve','Rogers'].includes(role)
+ $('intro').innerHTML=allowed?`<h1>Adjustments &amp; Recoveries</h1><p>${edit()?'Review as Jason · All facilities':limited()?'Read only · Cedar':'Read only · All facilities · Simulated viewer'} &nbsp; / &nbsp; All service months · offline demo</p>`:'<h1>Service responsibilities</h1>'
+ if(!allowed){$('work').innerHTML=role==='Technician'?'<section><h2>DEMO-42 · Ultrasound</h2>Initial diagnosis and preventive maintenance · Internal team<br>Covered repairs · Summit Service<br>January–December 2026</section>'+operationalWatch():'<p>Financial access unavailable.</p>';return}
+ if(limited()&&tab>1){tab=0;idx=0}
+ const nav=['Customer adjustments','Vendor recoveries',...(limited()?[]:['Credits & Refunds Register'])]
+ const items=cases.filter(c=>!limited()||c.site==='Cedar')
+ const due=items.flatMap(c=>c.holds.filter(h=>h.due<new Date().toISOString().slice(0,10)).map(h=>`${c.id} · ${h.kind} due ${h.due}`))
+ const guide=edit()?`<details><summary>Case exercises · Start with C-101</summary><p>Use the sample dates and references. Reset demo starts over.</p><ol><li><b>Customer adjustments</b> · Narrow the report, propose $1,200 and record an external approval. Issue a memo, apply $750 and reverse it. Check the outreach hold.</li><li><b>Vendor recoveries</b> · In V-202 approve pursuit, acknowledge $600 of $825 and verify recovery. Separately approve the $225 write-off. Classify loss only after reviewing evidence.</li><li><b>Credits &amp; Refunds Register</b> · Suggest and confirm a split of CM-410. Switch to Viewer · Cedar only and inspect V-203. Return as Jason to verify an application.</li><li><b>Controls</b> · Try a management hold without documented direction or a replacement without a reason. Check the audit history.</li></ol></details>`:''
+ if(!limited())nav.push('Dashboard','Simulator','Reports','25 scenarios','Vendor Detail','Search & controls','Phase review','Portfolio','Watchlists')
+ const top=(tab<3?guide:'')+`<nav>${(limited()?[0,1]:[3,9,10,11,0,1,2,4,5,7,8,6]).map(i=>`<button class="${i===tab?'on':''}" onclick="historyMode=false;choose(${i},${[0,2,0][i]||0})">${nav[i]}</button>`).join('')}</nav>${tab<3&&due.length?`<div class="hint"><b>Overdue holds</b> &nbsp; ${due.join(' &nbsp; | &nbsp; ')}</div>`:''}`
+ if(tab>=3&&!limited()){
+ $('work').innerHTML=top+[dash,simulator,reports,tour,vendorView,desk,phaseReview,portfolio,listView][tab-3]()
+ if(tab===4)calculate()
+ if(tab===3&&edit()){
+ const q=$('priority').closest('section')
+ if(pref().view==='Operations'){
+ q.appendChild(Object.assign(document.createElement('button'),{textContent:home?'Restore overview first':'Show queue first',onclick:()=>{home=!home;render()}}))
+ if(home)$('work').querySelector('.hero').before(q)
+ }
+ }
+ if(tab===6){const node=document.querySelector('.index .on');node.parentElement.scrollTop=node.offsetTop-node.parentElement.offsetTop-70}
+ return
+ }
+ if(tab===2){$('work').innerHTML=top+queue();return}
+ const all=items.filter(c=>+c.vendor===tab),list=all.filter(c=>historyMode||!closed(c))
+ if(!list.includes(cases[idx]))idx=cases.indexOf(list[0])
+ const c=cases[idx],total=fn=>sum(all.map(fn))
+ const cards=stats([['Under review',total(x=>['Estimate','Submitted'].includes(x.stage)?x.total:0)],['Disputed',total(x=>x.stage==='Disputed'?x.total:gap(x))],...(tab?[['Awaiting vendor',total(x=>x.stage==='Pursuit approved'?x.total:0)]]:[]),[tab?'Recovered':'Settled',total(x=>x.paid)],['Outstanding',total(balance)]])
+ $('work').innerHTML=top+cards+`<div class="grid"><aside><div class="pad row"><b>${historyMode?'All cases':'Open cases'}</b>${btn(historyMode?'Open only':'Include history','historyMode=!historyMode;render()')}</div>${list.map(x=>`<button class="${x===c?'on':''}" onclick="choose(tab,${cases.indexOf(x)})"><small>${x.id} · ${x.site} · ${money(x.total)}</small>${x.title}<small>${status(x)} ${x.holds.length?'· '+x.holds.length+' hold(s)':''}</small></button>`).join('')}<div class="pad"><small>Outstanding includes only approved customer amounts or acknowledged vendor amounts still due. Holds do not change balances.</small></div></aside><article>${c?caseView(c):'<section>No open cases. Include history to review closed cases.</section>'}</article></div>`
+ caseTabs()
+}
+function caseTabs(){
+ const art=document.querySelector('#work article');if(!art)return
+ const nodes=[...art.children],links=document.createElement('div');links.className='actions'
+ nodes.forEach((node,i)=>{
+ const label=node.querySelector('summary,h3')?.textContent.split(' · ')[0]||'Overview'
+ const b=document.createElement('button');b.textContent=label.includes('Investigation worksheet')?'Worksheet':label;b.onclick=()=>{if(node.tagName==='DETAILS')node.open=true;node.scrollIntoView({block:'center'})};links.appendChild(b)
+ })
+ art.prepend(links)
+ const c=cases[idx];if(c){
+ const line=document.createElement('div');line.className='ribbon'
+ line.textContent=c.id+' · '+money(balance(c))+' due · '+(c.holds.map(x=>x.kind+' hold').join(' / ')||'No active holds')
+ art.prepend(line)
+ }
+}
+function manager(){return pick('Decision maker','manager',['Rogers','Steve'])+pick('Evidence','method',['Email','Meeting notes','Written authorization','Telephone','In person'])+'<label><input type="checkbox" id="verbal">I attest to the recorded verbal direction, if applicable.</label>'+field('Decision date','date','2026-12-15','date')}
+function qb(ref){return field('QuickBooks reference','ref',ref+'-'+(seq+1))+field('Transaction date','date','2026-12-16','date')+pick('Evidence','proof',['Attach sample PDF','Reference only'])}
+function caseView(c){
+ let n=balance(c),g=gap(c),v=c.vendor,shared=idx>=4,buttons='',hint=''
+ if(idx===2&&c.stage==='Acknowledged')hint='Voluntary CM-83 · attributed to both lines. Verify application only after use.';if(c.stage==='Disputed')buttons=action('Verify itemized breakdown','verify',true);if(c.stage==='Verified memo'){buttons=action('Confirm allocation to both lines','confirmMemo',true);hint='Matched CM-83 · $2,100 and $900. No pursuit approval needed.'}
+ if(c.stage==='Estimate')buttons=action(v?'Propose pursuit':'Propose adjustment','submit',true)
+ if(c.stage==='Estimate'&&c.previewed){hint='Review '+money(c.total)+' · '+c.files.length+' evidence versions · '+esc(c.draft?.[7]|| (c.vendor?'Pursuit':idx===1?'Invoice correction':'Credit memo'))+' · '+c.holds.length+' holds';buttons=action('Confirm submission','submit',true)+action('Return to draft','cancelPreview')}
+ if(c.stage==='Submitted')buttons=manager()+action('Record approval','approve',true)+field('Reason if declining','declineNote')+action('Record decline','decline')
+ if(c.stage==='Pursuit approved')buttons=action('Acknowledge full amount','ack',true)+(idx===3?field('Shortfall explanation and support','shortfall')+action('Acknowledge $600','partial'):'')
+ if(shared){
+ hint=`Allocated ${money(c.assigned)} · Recovered ${money(c.paid)}.`
+ if(!limited())buttons=btn('Review allocations','choose(2,0)')
+ }else if(n&&edit()){
+ if(idx===0&&!c.memo)buttons=qb('CM')+action('Verify memo issued','memo',true)
+ else buttons=qb(idx===1?'COR':idx===3?'REF':'APP')+field('USD','amount',(idx===0&&n===120000?750:n/100),'number')+action(idx===1?'Verify invoice correction':idx===3?'Verify cleared refund':'Verify credit applied','pay',true)
+ }
+ if(c.stage==='Approved'&&!c.memo&&!c.entries.length&&edit()){
+ if(c.pending){hint='Prior approval remains in effect. Proposed amount '+money(c.pending)+'.';buttons=manager()+action('Approve revision','reapprove',true)+action('Decline revision','rejectRevision')}
+ else buttons+='<details><summary>Change approved amount</summary><p>A new external decision is required. This demo supports reductions before any transactions.</p>'+field('Revised USD','revision',n/100,'number')+field('Reason','revisionReason')+action('Submit revision','change')+'</details>'
+ }
+ if(c.memo)hint=`Memo ${c.memo} · Unapplied ${money(n)}`
+ const last=c.entries.findLast(x=>!x.reversed)
+ const narrow=idx===0&&short
+ return `<section><div class="row"><small>${c.id} / ${c.site} / ${c.party}</small>${pill(status(c))}</div><h2>${c.title}</h2><p>${c.note}</p>
+ ${stats([['Original case',c.total],[v?'Acknowledged':'Approved',v?c.ack:c.stage==='Approved'?(c.approved??c.total):0],['Outstanding',n]])}
+ ${idx===0?`<div class="row"><small>Report window · ${narrow?'March–April · $600 visible':'All months · $1,200 visible'}</small>${btn(narrow?'Show all months':'Show March–April','short=!short;render()')}</div>`:''}
+ <div class="scroll"><table><tr><th>Service month</th><th>Source</th><th>Original</th></tr>${c.lines.filter((_,j)=>!narrow||j===1).map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td><td>${money(l[2])}</td></tr>`).join('')}</table></div></section>
+ <section><h3>${edit()?'Next action':'Case status'}</h3><p>${hint} ${c.stage==='Submitted'?'Record an external decision for this exact proposal.':c.stage==='Pursuit approved'?'Approval to pursue is separate from vendor agreement.':n&&!shared?'Jason verifies directly in QuickBooks. No additional confirmation email required.':''}</p>
+ <div class="actions">${edit()?buttons:''}</div>${edit()&&last?`<details><summary>Reverse ${money(last.n)} · ${last.ref}</summary><p>Verify Accounting’s reversal. The original approval remains valid.</p><div class="actions">${field('Accounting reversal reference','void','VOID-'+last.ref)}${action('Record confirmed reversal','reverse')}</div></details>`:''}
+ ${edit()?`<div class="actions">${action(c.review?'Finish review':'Reopen for review','review')}${c.stage==='Declined'?action('Prepare revised proposal','revise'):''}</div>`:''}</section>
+ ${g||c.written?`<section><h3>Disputed remainder</h3>${stats([['Disputed',g],['Written off',c.written],['Realized loss',c.loss]])}
+ <p>Write-off and loss are separate classifications. Neither increases recoveries.</p><div class="actions">${!edit()?'':c.written?c.loss?'':field('Accounting evidence','lossref','GL-22')+action('Classify verified loss','loss'):c.wo==='Write-off approved'?field('Disposition evidence','disposition','QB-WO-22')+action('Verify disposition','finish'):c.wo?manager()+action('Record separate approval','authorize')+action('Return for review','return'):field('Reason','reason','Collection exhausted')+action('Propose write-off','request')+action('Vendor accepts remainder','accept')}</div></section>`:''}
+ ${eventForm(c)}${classify(c)}${holds(c)}${evidence(c)}${audit(c)}`
+}
+
+function holds(c){
+ const free=types.filter(t=>!c.holds.some(h=>h.kind===t))
+ return `<details ${c.holds.length?'open':''}><summary>Independent holds · ${c.holds.length}</summary>${c.holds.map((h,j)=>`<div class="line">${pill(h.kind,true)} ${h.reason}<small>Jason · Due ${h.due}</small>${edit()?`<div class="actions">${h.kind===types[1]?pick('Direction from','releaseBy',['Rogers','Steve'])+field('Email or meeting reference','direction'):''}${btn('Release '+h.kind.toLowerCase(),'release('+j+')')}</div>`:''}</div>`).join('')}
+ ${edit()&&free.length?`<div class="actions">${pick('Hold','hold',free)}${field('Reason','why')}${field('Review by','due','2026-12-30','date')}${action('Place hold','hold')}</div>`:''}</details>`
+}
+function release(j){
+ if(!edit())return
+ const c=cases[idx],h=c.holds[j],managed=h.kind===types[1]
+ if(managed&&!val('direction'))return error('Document direction from Rogers or Steve first.')
+ c.holds.splice(j,1);log(c,`Released ${h.kind} hold${managed?' · '+val('releaseBy')+' · '+esc(val('direction')):''}`);refresh(c)
+}
+function attach(o,name){o.files.push({name,v:1,state:'Current',at:stamp()})}
+function evidence(o){
+ return flag(o)+`<details ${preview?'open':''}><summary>Restricted evidence · ${o.files.length} versions</summary><p>Retained indefinitely. Superseding or flagging a file preserves prior events.</p>${o.files.map((d,j)=>`<div class="line"><div class="row"><b>${d.name} · v${d.v}</b>${pill(d.state,d.state!=='Current')}</div><small>Jason · ${d.at}</small><div class="actions">${btn('Preview',`fileOp(${j},'preview')`)}${edit()&&d.state==='Current'?btn('Supersede',`fileOp(${j},'replace')`)+btn('Entered in error',`fileOp(${j},'error')`):''}</div></div>`).join('')}
+ ${edit()?field('Reason for replacement or error','fileReason')+`<div class="actions">${pick('Sample category','category',['Original billing','Contractual evidence','Approval evidence','Financial adjustment','Settlement evidence','Correspondence','Other'])}${btn('Attach sample',`fileOp(0,'add')`)}</div>`:''}${preview?`<div class="hint">${preview}</div>`:''}</details>`
+}
+function fileOp(j,op){
+ if(limited()||(!edit()&&op!=='preview'))return
+ const o=tab===2?docs[idx]:cases[idx],d=o.files[j],why=esc(val('fileReason'))
+ if(op==='preview'){preview=`Fictional preview · ${d.name} · v${d.v} · ${d.state}`;log(o,`${esc(val('role')==='edit'?'Jason':val('role'))} viewed ${d.name} v${d.v}`);return render()}
+ if(op==='add'){const name=val('category')+'-'+(++seq)+'.pdf';attach(o,name);preview='Attached '+name}
+ else{
+ if(!why)return error('Enter a reason below the document list.')
+ o.recheck=true;d.state=op==='error'?'Entered in error':'Superseded'
+ if(op==='replace')o.files.push({...d,state:'Current',v:d.v+1,at:stamp()})
+ preview=`${d.name} v${d.v} · ${d.state} · ${why}`
+ }
+ log(o,preview);render()
+}
+function audit(o){return `<section><h3>Audit history</h3>${o.events.map(([t,s])=>`<div class="line"><small>${t} · ${/ viewed /.test(s)?'Access':'Recorded by Jason'}</small>${s}</div>`).join('')}</section>`}
+function refresh(c){if(closed(c))historyMode=true;preview='';render(c.events[0][1])}
+function run(op){
+ if(!edit())return
+ const c=cases[idx],g=gap(c),n=balance(c),date=val('date'),ref=esc(val('ref')),amt=cents('amount')
+ const investigation=c.holds.some(h=>h.kind===types[0]),management=c.holds.some(h=>h.kind===types[1])
+ if(investigation&&['submit','request','change'].includes(op))return error('Investigation hold blocks submission.')
+ if((investigation||management)&&['approve','decline','authorize','reapprove','rejectRevision','return'].includes(op))return error('Resolve the investigation or management hold before recording a decision.')
+ let s=''
+ if(op==='cancelPreview'){c.previewed=false;return render()}
+ if(['approve','decline','authorize','reapprove','rejectRevision'].includes(op)&&['Telephone','In person'].includes(val('method'))&&!$('verbal').checked)return error('Attest to verbal direction before recording the decision.')
+ if(op==='hold'){
+ if(!val('why')||!val('due'))return error('Enter a reason and review date.')
+ c.holds.push({kind:val('hold'),reason:esc(val('why')),due:val('due')});s=`${val('hold')} hold · ${esc(val('why'))} · Due ${val('due')}`
+ }
+ if(op==='review'){c.review=!c.review;s=c.review?'Review reopened · Balance unchanged':'Review finished · Balance unchanged'}
+ if(op==='revise'){c.stage='Estimate';s='New revision requires approval'}
+ if(op==='confirmMemo'&&c.stage==='Verified memo'){c.stage='Acknowledged';c.ack=c.total;c.assigned=c.total;s='Voluntary CM-83 · allocation confirmed · no settlement'}
+ if(op==='verify'){c.stage='Verified memo';s='Breakdown R-2 verified · Voluntary CM-83 matched to both lines. No pursuit approval required';attach(c,'Breakdown R-2.pdf')}
+ if(op==='change'){
+ const proposed=cents('revision')
+ if(!proposed||proposed>=n||!val('revisionReason'))return error('Enter a lower positive amount and a reason.')
+ c.pending=proposed;s='Revision submitted · '+money(proposed)+' · '+esc(val('revisionReason'))
+ }
+ if(op==='reapprove'||op==='rejectRevision'){
+ if(!date||!c.pending)return error('Select a decision date.')
+ const proof=val('method')+'-'+(++seq)+'.pdf';attach(c,proof)
+ if(op==='reapprove')c.approved=c.pending
+ s=val('manager')+' · Revision '+(op==='reapprove'?'approved':'declined')+' · '+money(c.pending)+' · '+date+' · '+proof;c.pending=0
+ }
+ if(op==='submit'&&!c.previewed){c.previewed=true;return render('Check the proposal details and confirm submission.')}if(op==='submit'){c.previewed=false;c.stage='Submitted';s='Proposed '+money(c.total)}
+ if(['approve','decline','authorize'].includes(op)){
+ if(!date)return error('Select the external decision date.');if(op==='decline'&&!val('declineNote'))return error('Document the decline reason.');
+ const wo=op==='authorize',proof=val('method')+'-'+(++seq)+'.pdf'
+ attach(c,proof)
+ if(wo)c.wo='Write-off approved'
+ else c.stage=op==='decline'?'Declined':c.vendor?'Pursuit approved':'Approved'
+ s=`${val('manager')} · ${wo?c.wo:c.stage} · ${money(wo?g:c.total)} · ${date} · ${proof}`
+ }
+ if(op==='partial'&&!val('shortfall'))return error('Document the vendor explanation and evidence.');if(['partial','ack','accept'].includes(op)){c.stage='Acknowledged';c.ack=op==='partial'?60000:c.total;s='Vendor acknowledged '+money(c.ack)+(op==='partial'?' · '+esc(val('shortfall')):'')}
+ if(op==='request'){if(!val('reason'))return error('Give a reason.');c.wo='Write-off proposed';s=c.wo+' · '+money(g)+' · '+esc(val('reason'))}
+ if(op==='return'){c.wo='';s='Write-off returned for review'}
+ if(op==='finish'||op==='loss'){
+ const r=esc(val(op==='loss'?'lossref':'disposition'));if(!r)return error('Accounting evidence required.')
+ if(op==='finish'){c.written=g;c.wo='';s='Disposition verified · Written off '+money(g)}
+ else{c.loss=c.written;s='Explicit realized loss classification · '+money(c.loss)}
+ attach(c,r+'.pdf');s+=' · '+r
+ }
+ if(op==='pay'||op==='memo'){
+ if(!ref||!date||used(ref))return error('Provide a new QuickBooks reference and transaction date.')
+ if(op==='memo'){c.memo=ref;s='Memo issued · '+money(n)+' · No settlement'}
+ else{
+ if(!amt||amt>n)return error('Enter a positive amount within the outstanding balance.')
+ if(idx===1)attach(c,'INV-31 corrected '+ref+'.pdf');c.entries.push({n:amt,ref});c.paid+=amt;s=['Credit applied','Invoice corrected','Credit applied','Cleared refund'][idx]+' · '+money(amt)
+ }
+ seq++;if(val('proof')==='Attach sample PDF')attach(c,ref+'.pdf')
+ s+=` · QuickBooks ${ref} · ${date} · ${val('proof')}`
+ }
+ if(op==='reverse'){
+ const e=c.entries.findLast(x=>!x.reversed),r=esc(val('void'))
+ if(!r||!e||used(r))return error('Provide a unique Accounting reversal reference.')
+ e.reversed=r;c.paid-=e.n;attach(c,r+'.pdf');s=`Confirmed reversal ${r} · ${e.ref} · ${money(e.n)} restored`
+ }
+ if(op==='decline')s+=' · '+esc(val('declineNote'));if(s){log(c,s);refresh(c)}
+}
+const used=r=>[...cases,...docs].some(o=>[o.id,o.memo,...o.entries.flatMap(e=>[e.ref,e.reversed])].some(x=>x&&x.toUpperCase()===r.toUpperCase()))
+const remaining=d=>d.total-sum(d.alloc)
+function docStatus(d){return sum(d.applied)===d.total?'Settled':!remaining(d)?'Fully allocated':sum(d.alloc)?'Partially allocated':d.investigating?'Investigating':'Unmatched'}
+const target=j=>cases[4+j]
+const capacity=(d,j)=>target(j).ack-target(j).assigned+d.alloc[j]
+function queue(){
+ const d=docs[idx],free=remaining(d),last=d.entries.findLast(e=>!e.reversed)
+ return `<div class="grid"><aside><div class="pad"><b>Document register</b><small>Unsolicited intake · All statuses</small></div>${docs.map((x,j)=>`<button class="${j===idx?'on':''}" onclick="choose(2,${j})">${x.id} · ${money(x.total)}<small>${x.kind} · ${docStatus(x)}</small></button>`).join('')}
+ ${edit()?`<details><summary>Enter unsolicited item</summary><p>Summit Service · No case or approval required.</p>${pick('Type','kind',['Credit memo','Refund'])}${field('Reference','newref','QB-'+(seq+1))}${field('Face value USD','face','500','number')}${field('Transaction date','issued','2026-12-17','date')}<br>${btn('Record & attach sample','intake()',true)}</details>`:''}</aside>
+ <article><section><div class="row"><small>${d.kind} · ${d.date}</small>${pill(docStatus(d))}</div><h2>${d.id} · ${d.title}</h2>
+ ${stats([['Face value',d.total],['Unallocated',free],['Allocated',sum(d.alloc)],['Settled',sum(d.applied)]])}
+ <p>Allocation reserves the document. Only a verified application or cleared refund reduces a case balance.</p>
+ ${edit()&&!d.investigating&&!sum(d.alloc)?btn('Start investigation','investigate()'):''}</section>
+ <section><h3>Allocation review</h3><p>Two eligible agreements with Summit Service. Suggestions use the agreement, unit, month and available balance.</p>
+ ${[0,1].map(j=>{const c=target(j);return `<div class="line row"><div><b>${c.site} · ${c.id}</b><small>${c.lines[0][1]} · ${c.lines[0][0]} · Limit ${money(capacity(d,j))}</small><small>Confirmed ${money(d.alloc[j])} · Applied ${money(d.applied[j])}</small></div>${edit()?field('Allocate USD','alloc'+j,d.alloc[j]/100,'number'):''}</div>`}).join('')}
+ ${edit()?`<div class="actions">${btn('Suggest split','suggest()')}${btn('Discard draft','render()')}${btn('Confirm allocation','allocate()',true)}</div><p id="proposal"></p>`:''}</section>
+ ${edit()&&sum(d.alloc)>sum(d.applied)?`<section><h3>Verify in QuickBooks</h3><div class="actions">${pick('Allocation','dest',['Cedar','Birch'])}${field('USD','settle',((d.alloc[0]-d.applied[0])||(d.alloc[1]-d.applied[1]))/100,'number')}${pick('Applied at','consume',['Cedar','Birch'])}${field('Consuming invoice','invoice','INV-98542')}${qb('TX')}${btn(d.kind==='Refund'?'Verify cleared refund':'Verify application','settle()',true)}</div></section>`:''}
+ ${edit()&&last?`<section><h3>Accounting-confirmed reversal</h3><p>${last.ref} · ${money(last.n)} · ${target(last.j).site}</p><div class="actions">${field('Reversal reference','rev','VOID-'+last.ref)}${btn('Reverse application','undo()')}</div></section>`:''}
+ ${creditWatch(d)}${evidence(d)}${audit(d)}</article></div>`
+}
+
+function intake(){
+ if(!edit())return
+ const ref=esc(val('newref')),n=cents('face')
+ if(!ref||used(ref)||!n||!val('issued'))return error('Use a unique document reference, positive face value and date.')
+ seq++;docs.push(makeDoc(ref,val('kind'),n,val('issued')));log(docs.at(-1),'Unsolicited intake · No settlement');choose(2,docs.length-1)
+}
+function investigate(){if(edit()){docs[idx].investigating=true;log(docs[idx],'Investigation opened');render()}}
+function suggest(){
+ if(!edit())return
+ const d=docs[idx];let left=remaining(d)
+ for(const j of [0,1]){const add=Math.min(left,capacity(d,j)-d.alloc[j]);$('alloc'+j).value=(d.alloc[j]+add)/100;left-=add}
+ $('proposal').textContent='Draft only · '+money(left)+' would remain unallocated. Edit either amount or confirm.'
+ for(const j of [0,1])$('alloc'+j).oninput=()=>{$('proposal').textContent=''}
+}
+function allocate(){
+ if(!edit())return
+ const d=docs[idx],a=[cents('alloc0'),cents('alloc1')]
+ if(a.some((n,j)=>!Number.isInteger(n)||n<d.applied[j]||n>capacity(d,j))||sum(a)>d.total)return error('Stay within the document and case limits. Reverse verified applications before reducing their allocation.')
+ if(a.every((n,j)=>n===d.alloc[j]))return error('No allocation changes to confirm.')
+ const method=$('proposal').textContent?'Suggested':'Manual'
+ a.forEach((n,j)=>{const c=target(j);if(d.alloc[j]!==n){c.assigned+=n-d.alloc[j];log(c,`${method} allocation confirmed · ${money(n)}`)}})
+ d.alloc=a;log(d,`${method} · Cedar ${money(a[0])} · Birch ${money(a[1])}`);render('Allocation saved. Outstanding balances unchanged.')
+}
+function settle(){
+ if(!edit())return
+ const d=docs[idx],j=$('dest').selectedIndex,n=cents('settle'),ref=esc(val('ref'))
+ if(!val('invoice')||!ref||used(ref)||!val('date')||!n||n>d.alloc[j]-d.applied[j])return error('Verify a unique transaction, date and amount within the unused allocation.')
+ d.applied[j]+=n;target(j).paid+=n;seq++;d.entries.push({j,n,ref,site:val('consume'),invoice:esc(val('invoice'))});log(d,'Origin '+target(j).site+' · consumed at '+val('consume')+' · '+esc(val('invoice'))+' · '+ref)
+ if(val('proof')==='Attach sample PDF')attach(d,ref+'.pdf')
+ log(d,`Verified ${target(j).site} · ${money(n)} · ${ref} · ${val('date')}`)
+ log(target(j),'Verified recovery · '+money(n));render('Recovery recorded once.')
+}
+function undo(){
+ if(!edit())return
+ const d=docs[idx],e=d.entries.findLast(x=>!x.reversed),r=esc(val('rev'))
+ if(!r||used(r)||!e)return error('Provide a unique reversal reference.')
+ e.reversed=r;d.applied[e.j]-=e.n;target(e.j).paid-=e.n
+ log(d,`Accounting reversal ${r} · ${e.ref} · ${money(e.n)}`);log(target(e.j),'Reversal · '+money(e.n));render('Balance restored. Allocation retained.')
+}
+// Offline review workspace. No network or persistent storage.
+const scenarios=[["Paid invoice","Keep the $1,200 obligation across both service months. Approval and memo issuance settle nothing. Only verified application or cleared refund counts. Jason can record an Accounting-confirmed reversal against its original event without renewed approval.","Apply $750","$450 remains. Reversal restores $1,200.","Issue memo only","All $1,200 remains outstanding."],["Unpaid invoice","Preserve the original and its linked replacement. Verify unpaid status and reduction against the same source line. Count the correction once even if the billing history already reflects the new invoice. Separate paid and unpaid portions.","Replace $1,000 invoice with $550","$450 settled by correction. Both versions retained.","Apply another $450 credit","Blocked against that corrected portion. No second deduction."],["Two vendor paths","Seeking new money needs pursuit approval from either manager. Accepting, clarifying or applying a voluntarily issued credit or refund needs no prior case or retroactive approval. Verify the actual settlement independently.","Receive unsolicited $600","Unmatched until attributed. No new approval.","Ask for another $225","Submit only the additional claim to management."],["Recovery after write-off","Jason can reopen the same case and verify later recovery without approval. Link it to the prior disposition, date it when recovered and preserve the historical write-off and loss. Update lifetime recovery and reconcile the prior expense once.","Verify late $225 on $825 claim","Earlier $600 plus $225 now recovered. Lifetime rate 100%. Prior loss remains visible.","Review before receipt","$600 recovered. $225 written off. No open claim or new recovery."],["Origin and application","Separate the facility and contract that earned a recovery from the invoice where Accounting consumes it. Store both links and enforce authorization on both sides. Only the origin receives the benefit.","Apply Cedar credit at Birch","Cedar gains $600. Birch consumes capacity only.","Apply at Cedar","Cedar gains the same $600 once."],["Non-contract activity","Support operating credits, rebates and direct work order reimbursements with optional contract. Allocate to the originating expense. A later contract link rolls the same event up once.","Link $300 to WO-14","Work order shows $300 recovery. Contract rollup uses that event ID.","Record standalone rebate","Facility operating recovery only. No invented contract."],["Independent holds","Combine the restrictions of all active holds. Keep investigation, notes, evidence, drafts and verified facts available. Continue aging and internal reviews. Approval never lifts a hold.","Investigation plus outreach","Submission, decisions, contact and closure blocked. Jason can release each.","Management review only","Submission allowed. Decision, contact and closure blocked until documented direction."],["Evidence changes","Superseding or flagging evidence in error requires a reason and reverification of every linked financial event by Jason. Queue affected items, retain prior versions and record replacement support and review outcome. No automatic reversal.","Supersede shared proof","Both linked applications require review. Verified totals stay unchanged.","Verify replacement","Log the new version against each event. Clear only reviewed flags."],["Mixed settlement","One approved obligation can use multiple methods and transactions within its amount and scope. Cap each component at its unused balance. Verify each installment separately.","Correct $400 and refund $300 of $1,200","$500 remains available for an applied credit. No new decision.","Also apply $600","Blocked. Proposed total exceeds approval by $100."],["Incremental approvals","Consolidate invoices, service months and equipment for one side and counterparty. Append new lines for incremental approval. Preserve earlier amounts and settlements. Reapprove changed approved lines only.","Add $200 to $800 approved with $300 settled","$500 still due and $200 pending. No change to settled history.","Record approval of added line","$1,000 approved cumulatively. $700 remains."],["Parent investigation","Group related cases across facilities, contracts, assets, work orders, periods and evidence. Each child keeps its obligations, holds and approvals. Restrict parent totals and links to authorized scope.","Compare $1,200 credit and $800 claim","Projected impact −$400. Neither balance is settled.","Close the vendor case","The customer case stays open independently."],["Line decisions","Track approval, partial approval, deferral, investigation request or reasoned decline per line. Preserve undecided portions. Reopen declined lines on new evidence with a new documented decision.","Approve $350 of $500","$350 authorized. Remaining $150 awaits explicit disposition.","Reopen a declined $150","Attach new evidence. Previous decline stands in history. No spending authority yet."],["Gross and net costs","Keep gross maintenance cost for lifecycle and reliability. Deduct verified attributable reimbursements once for financial performance. Distinguish loss classification from expense recognition.","Verify $300 against $1,000 repair","Lifecycle $1,000. Financial expense $700.","Receive unapplied memo","Both remain $1,000 until verified use."],["Historical reporting","Originally reported preserves published figures. Adjusted service period attributes verified effects to their origin. Accounting activity follows posting dates. An as-of cutoff excludes information recorded later even for backdated transactions.","March service, May posting, June verification","As of June the adjustment belongs to March in adjusted view and May in activity. Original March stays frozen.","View as of April","No later posting or verification leaks into April."],["Exposure and simulation","Manually assign Confirmed, Probable, Possible, Unlikely or Undetermined. Never automatically weight amounts. Toggle individual open lines and hypothetical partial amounts. Save named, dated assumptions and baseline separately from actuals.","Include $800 recovery against $1,200 credit","Projected profit falls $400. Divide by adjusted revenue for margin.","Exclude recovery","Projected profit falls $1,200. No change to actuals."],["Aging and reminders","Track discovery, approval wait, customer obligation, vendor pursuit, acknowledgment, memo, unmatched intake and evidence clocks separately. Configure intervals, restricted CRM follow-ups and internal escalation. Suspend prohibited outreach reminders during holds. Never send automatically.","Review on day 45 with hold","Age 45 days. Internal hold review remains. Outreach reminder suppressed.","Release on day 52","Age 52 days. Reevaluate overdue work without resetting clocks."],["Historical reconciliation","Deliberately link existing settlements and evidence. Distinguish missing historical approval evidence from a new request. No automatic backfill, invented decision or repeated financial impact.","Find $700 already settled","Verify and link the historical event without retroactive approval.","Find $300 still owed","Start the normal proposal and approval process for $300."],["Contract financial closeout","Track financial state independently of service status for active, terminated, expired or superseded contracts. Exclude drafts. Jason can reopen and reclose without management approval. Preserve every checklist and snapshot.","Reopen after new evidence","Snapshot 1 retained. Resolve new obligations under normal rules.","Reclose after checks pass","Append snapshot 2 with balances, evidence, reviewer and date."],["Document discrepancies","Detect revisions, voids and source drift. Preserve verified transactions. Block affected further applications and financial closeout pending resolution. Escalate when revised capacity is below verified use.","Reduce $1,000 memo to $600 after $750 applied","Critical $150 overapplication. Freeze affected work without reversing $750.","Verify corrected $1,000 source","Document resolution. $250 unused if other checks pass."],["Scheduled settlements","Schedule future invoice reductions and installments on either side. Store due dates, expected amounts, actual links, variance and missed follow-ups. Temporary adjustments never rewrite contract pricing.","Schedule three $400 reductions","$1,200 forecast. Nothing settled.","Verify first two and miss third","$800 settled. $400 overdue. Original pricing retained."],["Itemized expenses","Record currency per record, initially USD in integer cents. Split labor, parts, tax, shipping, travel and other components by eligibility, evidence, decision and settlement. Legitimate non-recoverable expense is distinct from abandoned recovery and realized loss.","$900 covered parts and $100 excluded travel","Only $900 eligible. $100 ordinary expense, no write-off.","Abandon $100 of eligible parts","Separate management write-off approval required. Loss classification remains explicit."],["Duplicate and conflict review","Block identical company, type and immutable QuickBooks ID without override. Require review for probable duplicates by party, printed number and amount. Advise on similar dates, amounts, equipment or invoice links. Reuse one event across modules.","Same immutable ID","Link existing transaction. Never insert a second copy.","Distinct IDs, same printed number","Document why separate. Suppress only this pair until relevant facts change."],["Ownership and continuity","Jason starts as sole editor and default owner. Temporary delegation or permanent transfer requires an already authorized editor with matching scope. Preserve history, deadlines, holds and aging. Never allow self-approval.","Delegate Cedar for July","Access stays within existing grants. Auto-expire and summarize activity for Jason.","Deactivate the owner","Queue unassigned work. Preserve original actors. No automatic access grant."],["Management and audit packages","Generate audience-specific reports, editable narrative, line decisions, Accounting requests, frozen versions and optional indexed evidence archives. Rogers and Steve can independently export detailed spreadsheets within scope.","Finalize review 1","Freeze data, narrative, evidence versions and decision requests. Presentation does not authorize money.","Discover a new line","Prepare a new version with changes. Keep earlier decisions attached to their original scope."],["Enterprise dashboard","Default Jason to operations and managers to executive review. Provide scoped drill-down, priorities, aging, exposure, vendor performance, trends, saved simulations, preferences and contextual links. Capture standardized causes and preventive actions.","Select operations","Start with conflicts, overdue actions, evidence and holds.","Select executive","Compare outstanding exposure, decisions and projected margin. Drill into authorized records only."]]
+let prefs,plans,versions,trail,step,branch,request,owner,historyLog,conflict
+function fresh(){
+ startReview();meetings=[];home=false;query='';watch='All';template='Monthly';rev=0;prefs={};plans=[];versions=[];trail=[];step=1;branch=-1;request=0;owner='Jason';historyLog=[];conflict=true
+ cases.forEach((c,i)=>{c.confidence=['Probable','Possible','Undetermined','Probable','Confirmed','Confirmed'][i];c.cause=['Duplicate billing','Service dates','Cancellation','Duplicate payment','Cancellation','Pricing'][i];c.prevent='Review source before next billing cycle'})
+}
+const pref=()=>prefs[val('role')]??={site:'All facilities',view:edit()?'Operations':'Executive',days:30,trend:true}
+function selectBox(label,id,opts,v,change=''){
+ return '<label>'+label+'<select id="'+id+'" onchange="'+change+'">'+opts.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'
+}
+const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const visible=()=>cases.filter(c=>limited()?c.site==='Cedar':pref().site==='All facilities'||c.site===pref().site)
+const exposure=c=>c.stage==='Declined'?0:Math.max(0,(c.approved??c.total)-c.paid-c.written)
+const jump=c=>btn(c.id,'historyMode=true;choose('+Number(c.vendor)+','+cases.indexOf(c)+')')
+const changePref="pref().site=val('facility');pref().view=val('mode');render()"
+function dash(){
+ const p=pref(),a=visible(),ops=p.view==='Operations',v=a.filter(c=>c.vendor),cust=a.filter(c=>!c.vendor)
+ const total=(arr,f)=>sum(arr.map(f)),credit=total(cust,exposure),recover=total(v,exposure)
+ const tasks=[]
+ a.forEach(c=>{
+ const add=(rank,name)=>tasks.push([rank,name,c])
+ if(c.stage==='Disputed')add(1,'Resolve document discrepancy')
+ if(c.recheck)add(2,'Reverify linked evidence')
+ if(c.stage==='Submitted'||c.pending||c.wo==='Write-off proposed')add(2,'Awaiting management decision')
+ c.holds.forEach(h=>add(h.due<'2026-12-26'?2:3,h.kind+' review · '+h.due))
+ if(balance(c)>0&&!c.holds.length)add(3,c.vendor?'Check vendor settlement':'Check Accounting')
+ if(c.stage==='Estimate')add(4,'Investigate source')
+ })
+ const tile=(name,n,go)=>'<button class="card metric" onclick="'+go+'"><small>'+name+'</small><strong>'+money(n)+'</strong></button>'
+ const actual='<section><div class="row"><h2>Verified activity · 2026 YTD</h2>'+pill('Fictional ledger')+'</div>'+stats([['Customer settlements',total(cust,c=>c.paid)],['Vendor recoveries',total(v,c=>c.paid)],['Classified losses',total(v,c=>c.loss)],['Net settlements',total(v,c=>c.paid)-total(cust,c=>c.paid)]])+'<small>Net settlements exclude separate loss classifications. Profit recognition requires expense reconciliation.</small></section>'
+ const executive='<section><h2>Management review</h2><p>Decision requests · '+a.filter(c=>c.stage==='Submitted'||c.pending||c.wo==='Write-off proposed').length+' &nbsp; / &nbsp; Critical exceptions · '+tasks.filter(t=>t[0]===1).length+'</p>'+btn('Review package','choose(5,0)',true)+btn('Compare forecasts','choose(4,0)')+btn('Vendor history','choose(7,0)')+btn('Portfolio & targets','choose(10,0)')+'</section>'
+ const docFlags=docs.map((x,i)=>x.recheck?btn('Reverify '+x.id,'choose(2,'+i+')'):'').join('');const queueHtml=docFlags+'<section><div class="row"><h2>'+(ops?'My attention required':'Decisions & exceptions')+'</h2>'+pill('27 Dec 2026 · demo')+'</div>'+selectBox('Quick filter','priority',['All','High and critical','Holds','Management','Settlement'],watch,"watch=val('priority');render()")+table(['Priority','Action','Facility','Open','Age / review','Case'],tasks.sort((x,y)=>x[0]-y[0]).filter(([r,name])=>!ops?r<=2:watch==='All'||(watch==='High and critical'?r<=2:watch==='Holds'?name.includes('review'):name.toLowerCase().includes(watch.toLowerCase()))).map(([r,name,c])=>[['','Critical','High','Normal','Review'][r],name,c.site,money(exposure(c)),(15+cases.indexOf(c))+' d · '+(c.holds[0]?.due||'Jan 10'),jump(c)]))+'<small>Holds suspend outreach. Internal reviews and aging continue.</small></section>'
+ const totals='<section id="exposures"><div class="row"><h2>Outstanding exposure</h2>'+btn('Model profitability','choose(4,0)',true)+'</div>'+table(['Origin','Customer','Vendor','Potential net'],[...new Set(a.map(c=>c.site))].map(site=>{
+ const x=total(cust.filter(c=>c.site===site),exposure),y=total(v.filter(c=>c.site===site),exposure)
+ return [btn(site,"pref().site='"+site+"';render()"),money(x),money(y),money(y-x)]
+ }))+'<p>Includes unresolved estimates and disputed amounts. Approved and acknowledged portions are subsets. No offsets or probability weights.</p>'+table(['Case','Origin','Root cause','Confidence','Open'],a.map(c=>[jump(c),c.site,c.cause,c.confidence,money(exposure(c))]))+'</section>'
+ return '<section class="hero"><div class="row"><div><small>FINANCIAL MANAGEMENT &nbsp; / &nbsp; USD</small><h2>'+p.view+' overview</h2></div><div class="actions">'+selectBox('Perspective','mode',['Operations','Executive'],p.view,changePref)+selectBox('Scope','facility',['All facilities','Cedar','Birch'],p.site,changePref)+'</div></div><div class="stats">'+tile('Customer exposure',credit,"$(\'exposures\').scrollIntoView()")+tile('Recovery opportunity',recover,"$(\'exposures\').scrollIntoView()")+tile('Projected change',recover-credit,'choose(4,0)')+tile('Unallocated · all sites',sum(docs.map(remaining)),'choose(2,0)')+'</div></section>'+
+ actual+(ops?queueHtml+totals:executive+totals+queueHtml)+stats([['Approved still due',total(cust,balance)],['Acknowledged still due',total(v,balance)],['Verified recoveries',total(v,c=>c.paid)],['Classified losses',total(v,c=>c.loss)]])+
+ '<section><div class="row"><h2>Vendor performance</h2>'+btn(p.trend?'Hide trend':'Show trend','pref().trend=!pref().trend;render()')+'</div>'+table(['Vendor','Case','Verified','Written off','Still open'],v.map(c=>[c.party,jump(c),money(c.paid),money(c.written),money(exposure(c))]))+
+ (p.trend?'<h3>Open vendor amounts by original service month</h3>'+['March','April','May','June'].map(m=>{const x=total(v,c=>sum(c.lines.filter(l=>l[0]===m).map(l=>l[2]))*exposure(c)/c.total);return '<div class="bar">'+m+'<meter min="0" max="'+Math.max(1,recover)+'" value="'+x+'"></meter>'+money(x)+'</div>'}).join('')+'<small>Demo distributes open amounts proportionally across service lines. See scenario 14 for historical views.</small>':'')+'</section>'+
+ '<section><h3>Investigation FI-01 · Equipment transition</h3><p>Related cases keep separate approvals and settlement histories. Owner · Jason</p>'+a.slice(0,4).map(jump).join(' ')+
+ (edit()?'<div class="actions">'+btn('Practice handoff','walk(23)')+btn('Review closeout','walk(18)')+btn('Explore duplicate checks','walk(22)')+'</div>':'')+'</section>'
+}
+function classify(c){
+ return '<details><summary>Investigation · '+c.cause+' · '+c.confidence+'</summary>'+(edit()?'<div class="actions">'+selectBox('Confidence','confidence',['Confirmed','Probable','Possible','Unlikely','Undetermined'],c.confidence)+selectBox('Root cause','cause',['Duplicate billing','Service dates','Cancellation','Duplicate payment','Pricing','Warranty','Other'],c.cause)+field('Preventive action','prevent',c.prevent)+btn('Save review','saveReview()')+'</div>':esc(c.prevent))+'</details>'
+}
+function saveReview(){
+ if(!edit()||!val('prevent'))return error('Add a preventive action.')
+ const c=cases[idx];c.confidence=val('confidence');c.cause=val('cause');c.prevent=val('prevent');log(c,c.confidence+' · '+c.cause+' · '+esc(c.prevent));render('Review saved in demo.')
+}
+function simulator(){
+ const a=visible().filter(exposure)
+ return '<section><h2>Profitability simulator</h2><p>'+pref().site+' · Fictional verified baseline per facility of $50,000 revenue and $36,000 net cost. Only remaining amounts can be modeled.</p><div class="actions">'+selectBox('Include','confidenceFilter',['All identified','Confirmed only','Confirmed + Probable','Customer only'],'All identified','preset()')+'</div><div id="choices" oninput="calculate()">'+table(['Include','Item','Confidence','Available','Model USD'],a.map(c=>['<input type="checkbox" aria-label="Include '+c.id+'" checked id="i'+c.id+'">',c.id+' · '+c.site+' · '+c.title,c.confidence,money(exposure(c)),field('','m'+c.id,exposure(c)/100,'number')]))+'</div><div class="actions">'+field('Target margin %','targetPct',35,'number')+'</div><div id="result" aria-live="polite"></div><div class="actions">'+field('Scenario name','planName','Review '+(plans.length+1))+btn('Save snapshot','calculate(true)',true)+'</div></section>'+comparePlans()
+}
+function preset(){
+ const i=$('confidenceFilter').selectedIndex
+ visible().filter(exposure).forEach(c=>$('i'+c.id).checked=[true,c.confidence==='Confirmed',['Confirmed','Probable'].includes(c.confidence),!c.vendor][i]);calculate()
+}
+function calculate(save=false){
+ let debit=0,credit=0,lines='',values={};$('targetPct').oninput=()=>calculate()
+ for(const c of visible().filter(exposure)){
+ if(!$('i'+c.id).checked)continue
+ const n=cents('m'+c.id)
+ if(!Number.isFinite(n)||n>exposure(c)){ $('result').textContent='Enter a valid amount within '+c.id+' capacity.';return }
+ values[c.id]=n;if(c.vendor)credit+=n;else debit+=n
+ lines+=c.id+' · '+c.confidence+' · '+money(n)+'<br>'
+ }
+ const k=pref().site==='All facilities'?2:1,r=5000000*k,e=3600000*k
+ const row=(label,x,y)=>[label,money(x),money(y),money(x-y),x>0?((x-y)/x*100).toFixed(2)+'%':'—']
+ const html=table(['Basis','Revenue','Net expense','Profit','Margin'],[row('Verified baseline',r,e),row('Projected',r-debit,e-credit)])+stats([['Customer reductions',debit],['Recoveries',credit],['Profit change',credit-debit]])
+ const t=cents('targetPct'),available=sum(visible().filter(c=>c.vendor).map(exposure)),need=Math.max(0,e-Math.floor((r-debit)*(10000-t)/10000))
+ if(!Number.isFinite(t)||t>10000){$('result').textContent='Enter a target between 0 and 100.';return}
+ const projection=html+stats([['Break-even recovery',Math.max(0,e-r+debit)],['Total recovery for '+val('targetPct')+'%',need],['Beyond modeled recovery',Math.max(0,need-credit)]])+'<p>Maximum margin with all eligible recoveries · '+((r-debit-e+available)/(r-debit)*100).toFixed(2)+'% · '+(need>available?'Target exceeds opportunities':'Target within modeled capacity')+'</p>'
+ $('result').innerHTML=projection
+ if(save&&val('planName')){plans.unshift({readers:[],title:val('planName'),target:val('targetPct'),values,profit:r-debit-e+credit,delta:credit-debit,margin:((r-debit-e+credit)/(r-debit)*100).toFixed(2)+'%',name:esc(val('planName')),user:val('role'),site:pref().site,at:stamp(),lines,html:projection});render('Snapshot saved. Actuals unchanged.')}
+}
+const audiences=['Executive summary','Management approval','Internal investigation','Financial closeout','Audit index','Accounting instructions','Customer reconciliation','Vendor request']
+let audience=1
+function batch(items){
+ const stages=['Prepared','Communicated','Acknowledged','Processing','Processed']
+ return '<section><h3>Accounting batch · track each action</h3>'+items.map(c=>'<p>'+c.id+' · '+stages[c.requestStep||0]+' '+(c.requestStep===4?'Verify separately in QuickBooks.':btn('Record next step','advance('+cases.indexOf(c)+',false)')+(c.requestStep===1?btn('Skip acknowledgment','advance('+cases.indexOf(c)+',true)'):''))+'</p>').join('')+'</section>'
+}
+function advance(i,skip){
+ if(!edit())return
+ const c=cases[i];c.requestStep=(c.requestStep||0)+(skip?2:1);log(c,'Accounting request · '+['Prepared','Communicated','Acknowledged','Processing','Processed'][c.requestStep]);render()
+}
+function templatePanel(){
+ return '<details><summary>Report preparation · '+template+'</summary><div class="actions">'+selectBox('Reminder cadence','cadence',['Weekly','Monthly','Quarterly','Annual','On demand'],template,'template=val(this.id);render()')+'</div><p>Demo preference only. No reminders or emails are sent.</p></details>'
+}
+function reports(){
+ const a=visible(),external=audience>=5,items=a.filter(c=>audience===5?(!c.vendor&&balance(c)>0):audience===6?(!c.vendor&&c.stage==='Approved'&&!c.holds.length&&balance(c)>0):audience===7?(c.vendor&&c.stage==='Pursuit approved'&&!c.holds.length):true)
+ const rows=external?(audience===5?items:items.slice(0,1)).map(c=>[c.site,c.lines.map(l=>l[1]).join(', '),audience===7?'Request reimbursement':'Approved correction',money(audience===7?exposure(c):balance(c))]):items.map(c=>[c.id,c.site,status(c),c.stage==='Submitted'?(c.vendor?'Authorize pursuit':'Authorize credit'):c.wo==='Write-off proposed'?'Authorize write-off':c.pending?'Review revision':'—',money(c.pending|| (c.wo==='Write-off proposed'?gap(c):exposure(c)))])
+ const html=table(external?['Facility','Source','Instruction','USD']:['Case','Facility','Stage','Decision requested','Amount'],rows)
+ return '<section><div class="row"><h2>Report studio</h2>'+pill('Preview only · no delivery',true)+'</div><div class="actions">'+selectBox('Audience','audience',audiences.slice(0,edit()?8:5),audiences[audience],"audience=$('audience').selectedIndex;render()")+selectBox('Facility','scope',['All facilities','Cedar','Birch'],pref().site,"pref().site=val('scope');request=0;render()")+'</div><div id="paper"><small>'+ (external?'RESTRICTED · ONE RECIPIENT / FIRST ELIGIBLE CASE':'SIGMA INTERNAL · CONFIDENTIAL')+'</small><h2>'+audiences[audience]+'</h2>'+html+
+ (!rows.length?'<p>No eligible records. Review approvals and holds first.</p>':'')+
+ (audience===4?items.map(c=>'<p>'+c.id+' · '+c.files.length+' evidence versions · '+c.events.length+' events</p>').join(''):'')+'</div>'+
+ (edit()&&!external?selectBox('Financial quality','quality',['Preliminary','Reviewed with exceptions','Verified'],'Preliminary')+field('Internal narrative','narrative','Review outstanding items and supporting evidence.')+btn('Finalize snapshot','freezeReport()',true):'')+
+ (audience===5&&rows.length?batch(items):'')+(edit()?templatePanel():'')+
+ '<div class="actions">'+(external?'':btn('Download detailed CSV','downloadDemo()')+btn('Preview PDF / Excel export','recordExport()'))+'</div><small>CSV contains fictional case details. Other formats and archive generation are simulated. No approval or settlement is created.</small></section>'+
+ '<section><h3>Finalized versions</h3>'+versions.map((x,i)=>'<details><summary>FR-01 · v'+(i+1)+' · '+x.at+' · '+x.scope+'</summary>'+x.body+'<p>'+x.note+'</p>'+reportState(x,i)+ (i?'<b>Changed cases since prior snapshot</b> '+[...new Set([...Object.keys(x.ids),...Object.keys(versions[i-1].ids)])].filter(k=>x.ids[k]!==versions[i-1].ids[k]).join(', '):'')+'</details>').join('')+'</section><section><h3>Export history</h3>'+trail.join('<br>')+'</section>'+meetingPanel()
+}
+function reportState(x,i){
+ return pill(x.state)+pill(x.quality,true)+(x.quality==='Preliminary'?'<p>Preliminary · outstanding reviews may change these amounts.</p>':'')+'<p>'+x.log.join('<br>')+'</p>'+(edit()&&x.state!=='Withdrawn'?'<div class="actions">'+field('Audience, method or change reason','whyVersion'+i)+(x.state==='Finalized'?btn('Mark presented','setReport('+i+',0)'):'')+(x.state!=='Superseded'&&i<versions.length-1?btn('Mark superseded','setReport('+i+',1)'):'')+btn('Withdraw','setReport('+i+',2)')+'</div>':'')
+}
+function setReport(i,j){
+ if(!edit()||!val('whyVersion'+i))return error('Document presentation details or the change reason.')
+ const x=versions[i];x.state=['Presented','Superseded','Withdrawn'][j];x.log.push(stamp()+' · '+x.state+' · '+esc(val('whyVersion'+i)));render('Version history updated.')
+}
+function freezeReport(){
+ if(!edit()||audience>=5)return
+ if(audience===3||val('quality')==='Verified')return error('The sample has incomplete verification. Use a preliminary or reviewed report. Final closeout is gated.');
+ versions.push({quality:val('quality'),state:'Finalized',log:[],at:stamp(),scope:pref().site,body:$('paper').innerHTML,note:esc(val('narrative')),ids:Object.fromEntries(visible().map(c=>[c.id,JSON.stringify(c)]))});render('Frozen in this session. External decisions still required.')
+}
+function recordExport(type='PDF / Excel preview'){
+ if(!edit()&&!['Steve','Rogers'].includes(val('role')))return
+ trail.unshift(stamp()+' · '+(edit()?'Jason':val('role'))+' · '+pref().site+' · '+audiences[audience]+' · current draft · '+type)
+ render('Export activity recorded in demo.')
+}
+function downloadDemo(){
+ if(!['edit','Steve','Rogers'].includes(val('role'))||audience>=5)return
+ const csv=['Case,Facility,Side,Confidence,Original USD,Verified USD,Written off USD,Open USD',...visible().map(c=>[c.id,c.site,c.vendor?'Vendor':'Customer',c.confidence,...[c.total,c.paid,c.written,exposure(c)].map(n=>(n/100).toFixed(2))].join(','))].join('\r\n')
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='Cronus-demo.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);recordExport('Detailed CSV')
+}
+function walk(n){step=n;branch=-1;choose(6,0)}
+function tour(){
+ const [name,rule,x,y,z,w]=scenarios[step-1]
+ const links={1:[0,0],2:[0,1],3:[2,0],4:[1,3],5:[2,0],7:[0,0],8:[0,0],10:[0,0],11:[3,0],12:[0,0],15:[4,0],16:[3,0],19:[1,2],21:[1,3],24:[5,0],25:[3,0]}
+ const l=links[step]
+ return '<div class="grid"><aside class="index"><small>SCENARIO INDEX</small>'+scenarios.map((s,i)=>'<button class="'+(i===step-1?'on':'')+'" onclick="walk('+(i+1)+')">'+String(i+1).padStart(2,'0')+' &nbsp; '+s[0]+'</button>').join('')+'</aside><article><section><div class="row">'+pill('SCENARIO '+step+' / 25')+'<div>'+ (step>1?btn('Previous','walk('+(step-1)+')'):'')+(step<25?btn('Next →','walk('+(step+1)+')',true):btn('Dashboard','choose(3,0)',true))+'</div></div><progress max="25" value="'+step+'"></progress><h2>'+name+'</h2><p>'+rule+'</p><h3>Compare outcomes</h3><div class="actions">'+btn(x,'branch=0;render()',branch===0)+btn(z,'branch=1;render()',branch===1)+'</div><div class="hint">'+(branch<0?'Choose an example to see its effect. These comparisons leave the case register unchanged.':branch?w:y)+'</div>'+(l?btn('Open related '+['customer case','vendor case','credit register','dashboard','simulator','report studio'][l[0]],'historyMode=true;choose('+l+')'):'')+'</section>'+practice()+'</article></div>'
+}
+let lab
+function laterReceipt(){
+ const n=cents('late')
+ if(!n||n>22500-lab.late)return error('Exceeds the unrecovered portion or invalid amount.')
+ lab.late+=n;render()
+}
+function sourceReview(){
+ const n=cents('revised')
+ $('diff').textContent=!Number.isInteger(n)?'Check amount.':n<75000?'Critical · '+money(75000-n)+' overapplied. Further applications and closeout blocked.':n===100000?'Original amount matches. Verify evidence before clearing any conflict.':'Revision requires review. Freeze applications and closeout. Unused '+money(n-75000)
+}
+function install(i){
+ const n=cents('inst'+i)
+ if(!n||n>40000-(lab.installments[i]||0))return error('Enter a positive amount within the unpaid installment.')
+ lab.installments[i]=(lab.installments[i]||0)+n;render()
+}
+function linePractice(){
+ const l=lab,remaining=l.approved-l.paid
+ return '<section><h3>Practice · incremental review</h3><p>Line A · $800 approved, $300 settled. Line B · $500 proposed. Record an external decision on B only.</p>'+stats([['Total approved',80000+l.approved],['Still due',50000+remaining],['B awaiting decision',50000-l.approved-l.declined]])+
+ '<div class="actions">'+selectBox('External decision','signer',['Steve','Rogers'],'Steve')+field('Portion USD','part',Math.min(350,(50000-l.approved-l.declined)/100),'number')+field('Reason or new evidence','support')+btn('Record approval','lineEvent(0)')+btn('Record decline','lineEvent(1)')+btn('Reopen declined portion','lineEvent(2)')+'</div><div class="actions">'+selectBox('Verified method','instrument',['Applied credit','Cleared refund','Unpaid correction'],'Applied credit')+field('Settlement USD','portion',remaining/100,'number')+btn('Record verified portion','lineEvent(3)')+'</div>'+l.events.join('')+'</section>'
+}
+function lineEvent(i){
+ const l=lab,n=i===2?l.declined:cents(i===3?'portion':'part')
+ if(!n||n>(i===3?l.approved-l.paid:i===2?l.declined:50000-l.approved-l.declined))return error('Choose a positive amount within the available portion.')
+ if((i===1||i===2)&&!val('support'))return error('Supply a decline reason or new evidence.')
+ if(i===0)l.approved+=n
+ if(i===1)l.declined+=n
+ if(i===2)l.declined=0
+ if(i===3)l.paid+=n
+ l.events.unshift('<p>'+[val('signer')+' approved',val('signer')+' declined','Jason reopened',val('instrument')][i]+' · '+money(n)+' · '+esc(val('support'))+'</p>');render()
+}
+function practice(){
+ if(!edit())return ''
+ if(step===4)return '<section><h3>Historical claim · $825</h3><p>Original recovery $600 · Approved write-off $225 · Prior loss retained</p>'+stats([['Late receipts',lab.late],['Lifetime recovery',60000+lab.late],['Unrecovered disposition',22500-lab.late]])+pill(((60000+lab.late)/825).toFixed(2)+'% recovered')+'<div class="actions">'+(!lab.reopened?btn('Reopen original case','lab.reopened=true;render()'):lab.late<22500?field('Cleared USD','late',(22500-lab.late)/100,'number')+btn('Verify later recovery','laterReceipt()'):'Fully recovered')+'</div></section>'
+ if(step===19)return '<section><h3>Revised credit · $750 already applied</h3><div class="actions">'+field('Revised face USD','revised',600,'number')+btn('Compare source','sourceReview()')+'</div><div id="diff" class="hint">Original face $1,000. Compare revisions without changing the verified application.</div></section>'
+ if(step===20)return '<section><h3>Temporary reductions · $1,200</h3><p>March 31 review · Regular invoice $2,000 per month</p>'+table(['Month','Planned','Verified','Review'],['January','February','March'].map((m,i)=>[m,'$400',money(lab.installments[i]||0),i===2&&lab.deferred?'Rescheduled':lab.installments[i]===40000?'Matched':field('Actual USD','inst'+i,400-(lab.installments[i]||0)/100,'number')+btn('Verify','install('+i+')')]))+stats([['Verified reductions',sum(lab.installments)],['Past due',120000-sum(lab.installments)-(lab.deferred||0)],['Moved to April',lab.deferred||0],['April base rate',200000]])+(lab.deferred?'<p>Unpaid March portion moved to April. Original March due date retained.</p>':lab.installments[2]>0&&lab.installments[2]<40000?btn('Terms permit moving remainder to April','lab.deferred=40000-lab.installments[2];render()'):'')+'</section>'
+ if([9,10,12].includes(step))return linePractice()
+ if(step===23)return '<section><h3>Future staffing exercise · Cedar</h3><p>Primary owner · '+owner+'<br>Demo backup already holds Cedar editor access. No grants change.</p><div class="actions">'+selectBox('Assignment','staff',['Authorized backup','Viewer only'],'Authorized backup')+field('Reason','reason','Vacation coverage')+btn('Delegate July','assignDemo(0)')+btn('Transfer permanently','assignDemo(1)')+btn('Simulate deactivation','assignDemo(2)')+btn('Advance to August','assignDemo(3)')+'</div>'+historyLog.join('<br>')+'</section>'
+ if(step===22)return '<section><h3>Conflict queue · '+(conflict?'High':'Resolved')+'</h3><p>Two $600 entries share a printed number but have different verified IDs.</p>'+(conflict?field('Verified explanation','explain')+btn('Confirm distinct','resolvePair()'):'Review retained · '+conflictNote)+'</section>'
+ if(step===18)return '<section><h3>Independent closeout exercise</h3><p>Expired agreement · '+stateClose+' · no open items in this example</p>'+btn(stateClose==='Closed'?'Reopen':'Verify checklist and close','closeDemo()')+snapshots.join('<br>')+'</section>'
+ if(step===14)return '<section><h3>March expense · $1,000</h3><p>$300 recovery posted in May, verified in June.</p><div class="actions">'+selectBox('Perspective','basis',['Originally reported','Adjusted service period','Accounting activity'],'Originally reported','periodDemo()')+selectBox('Known by','cutoff',['April','June'],'April','periodDemo()')+'</div><div id="period" class="hint">March $1,000 · May $0</div></section>'
+ return ''
+}
+let conflictNote,stateClose,snapshots,delegated
+function periodDemo(){const i=$('basis').selectedIndex,j=val('cutoff')==='June';$('period').textContent=i===1&&j?'March $700 · May $0':i===2&&j?'March $1,000 · May −$300':'March $1,000 · May $0'}
+function closeDemo(){stateClose=stateClose==='Closed'?'Reopened':'Closed';if(stateClose==='Closed')snapshots.push('<p>Snapshot '+(snapshots.length+1)+' · $0 outstanding · '+stamp()+'</p>');render()}
+function resolvePair(){if(!val('explain'))return error('Document the verified distinction.');conflictNote=esc(val('explain'));conflict=false;render()}
+function assignDemo(i){
+ if(i<2&&$('staff').selectedIndex)return error('An assignment cannot grant editing rights.')
+ if(!val('reason'))return error('Document the change.')
+ if(i===0)delegated=true
+ if(i===1||i===2){owner=i===1?'Cedar backup':'Unassigned · needs review';delegated=false}
+ const msg=['July delegation active','Transferred to backup','Deactivated · queued for assignment',delegated?'Delegation expired · no activity in demo':'No temporary assignment'][i]
+ if(i===3)delegated=false
+ historyLog.unshift('<p>'+msg+' · '+esc(val('reason'))+'</p>');render()
+}
+function flag(o){
+ return o.recheck?'<section>'+pill('Reverification required',true)+'<p>Check all linked events against current support. Recorded amounts remain intact.</p>'+(edit()?field('Replacement evidence reference','newProof')+btn('Reverify linked events','reverify()'):'')+'</section>':''
+}
+function reverify(){
+ const o=tab===2?docs[idx]:cases[idx]
+ if(!edit()||!val('newProof'))return error('Supply verified support.')
+ o.recheck=false;attach(o,esc(val('newProof'))+'.pdf');log(o,'Linked events reverified · '+esc(val('newProof')));render('Review recorded.')
+}
+const guideText=" · December 27, 2026\n\nAll 25 scenarios and seven walkthroughs are agreed. Production features remain disabled until their own controls pass. This checkpoint authorizes design and planning only. The [implementation plan](Adjustments-Recoveries-Plan.md) supersedes the earlier sequence. The examples below describe intended behavior. The offline prototype illustrates selected interactions.\n\n### 1 · Dashboard and daily work\n\nSeparate actual year-to-date customer settlements, recoveries, explicitly classified losses and net recognized impact from unresolved exposure, projected impact and unallocated credit. Never deduct a loss twice. Show date range, basis, information cutoff and projection on every output. Jason can default to the action queue. Show priority, amount, owner, age, due date, facility and case with overdue, today, week, management, Accounting, vendor, hold and all filters. Executive layout leads with financial position, decisions, material exceptions, trends and reports. Managers can switch perspective.\n\n### 2 · Customer adjustments\n\nSearch by status, facility, amount range, owner and age. Keep original, approved, verified and remaining values and active holds visible across Overview, Investigation, Affected Billing, Approvals, Settlements, Documents, Communications and History. Track investigation, approval wait, approved awaiting Accounting, issued but unapplied, partial, complete, declined and on hold as overlapping filters.\n\nRecord discovery date, investigator, source, findings, justification, calculation method, root cause, preventive action, follow-up owner and next review. Before submission show source revisions, proposal lines and totals, evidence, recommended method and contact restrictions. Confirm exact scope. Revalidate on submission and flag later drift.\n\n### 3 · Recoveries and Vendor Detail\n\nTrack identification, internal confirmation, pursuit decision, contact, acknowledgment, issuance, verified recovery, dispute, write-off and loss separately. Compare expected and documented amounts by line with variance and attribution. Zero variance cannot resolve an incorrect agreement. Voluntary CM-83 proceeds directly from corrected evidence to allocation and verification. Only additional money sought needs pursuit authority.\n\nRequire vendor explanation and support for short acknowledgment. Record restricted CRM contacts, representative, claim ID, commitments, promised date, reminder, escalation and correspondence. Continue pursuit, request support, escalate, accept revised acknowledgment, propose compromise, reclassify a proven legitimate expense or request write-off. Reclassification cannot hide a concession. Obtain authorization before accepting reduced scope and separately authorize every abandoned recovery amount.\n\nAdd **Financial Performance & Recoveries** directly to Vendor Detail. Show verified expenditure, distinct discrepancies, pursuit, acknowledged and disputed balances, recoveries, write-offs, case counts, resolution times, recurring causes and preventive actions with drill-down. Proposed discrepancy rate uses verified, deduplicated discrepancy dollars divided by matching verified spend in the same period and scope. Show unavailable for zero spend. Show the pursuit and resolved-dollar recovery rates separately.\n\n### 4 · Credits & Refunds Register\n\nKeep unmatched, investigating, partially or fully allocated, partially or fully applied, reconciliation required and voided filters. Explain each proposed match. Queue residuals without blocking independently verified portions unless a document conflict exists. Store originating allocation separately from consuming facility, vendor invoice, date, application ID and amount. A reversal restores application capacity and preserves attribution.\n\nClassify unsolicited receipts by contract, work order, duplicate payment, pricing, volume rebate, warranty, tax, operating expense or unidentified. Track expiry or unknown terms, last activity, refund eligibility, expected invoice capacity and ended agreements. Flag inactivity, unknown expiry, low future spend, stranded credits and conversion opportunities. Default configurable expiry reviews at 90, 60, 30 and 7 days. Expiration triggers investigation. Jason may request cash conversion of an existing credit within unchanged authorized amount and scope, subject to contact holds. Retire corresponding unused credit capacity only on verified disposition. Count the refund once.\n\n### 5 · Simulations\n\nPrivate by default for each author. Jason can share selected frozen versions with Rogers, Steve or both. Recheck facility access on view, inclusion in a report, export and recalculation. Sharing cannot give edit rights or reveal unrelated scenarios. Preserve original baseline, assumptions and report links. Recalculation creates a distinct version with changed inputs and actual-versus-projected variance.\n\nCompare selected versions side by side with charts. Support enterprise, facility, contract, vendor, equipment, investigation and custom selections. Require defensible attributable revenue for margin. With adjusted revenue R, pre-recovery cost E and eligible open opportunities O, required recovery at target fraction t is max(0, E − R × (1 − t)), rounded up to whole cents. Break-even uses t = 0. Maximum margin is (R − E + O) / R for R > 0. Flag any shortfall above O. Show required total separately from incremental need after modeled recoveries. No target alters obligations.\n\nSeparate historical adjusted results, current exposure and forward economics. Tag one-time adjustments separately from recurring savings. Future forecasting may use amendments, scheduled equipment changes, warranties, escalators, vendor transitions, service responsibility and recurring costs. Defer forecasting beyond 2j.\n\n### 6 · Reports and meetings\n\nChoose template, sections, scope, period and eligible shared scenario versions. Edit narrative, background, assumptions, findings, recommendations, questions and actions. Calculated values come from verified source records. Draft → Ready for review → Finalized → Presented. Record audience, date, method, follow-up, version and reasons for supersession or withdrawal. Preserve prior bytes and links. Compare changes since the prior review.\n\nBatch approved Accounting instructions with independent per-line status from prepared through communicated, acknowledged if available, processing, processed, independently verified and complete. Receipt of acknowledgment is optional when directly verified. Prepare internal drafts during holds. Recheck recipient, approved scope and holds at release or external export. Support editable initial requests, follow-ups, itemization requests, cash conversions, escalations and confirmations. No automatic sending.\n\nOffer summary, detailed and complete audit packages with distinct archive permission. Save reusable configurations and weekly, monthly, quarterly, annual or on-demand reminders. Optional draft generation requires current permissions. A management meeting records date, attendees, notes, evidence, package versions, prior actions, new assignments and due dates. Link one meeting to many investigations and cases via individual decisions. Each requires its own line revision, decision maker, amount, outcome, evidence and authority check. A meeting never approves all items by implication. Restrict full minutes across facilities and expose only permitted extracts.\n\n### 7 · Continuity and controls\n\nEither eligible manager can reconsider a previously declined item with new evidence. Surface the prior decision to the reviewer. Preserve every decision and identify the actual proposer separately. Automate verifiable closeout checks, require explicit attestations for judgment and link each blocker to its source. Include equipment changes, billing and vendor reconciliation, all obligations, credits, schedules, holds, evidence, conflicts, decisions, profitability and final report. Require a resolution narrative for critical conflicts. Reschedule only the unpaid installment portion without new approval when existing terms permit it. Preserve original due date, delinquency, revised schedule and rationale.\n\n| Control | Required behavior |\n| --- | --- |\n| Permanent references | FI investigation, CA adjustment, VR recovery, CR credit or refund, MD decision, AAR Accounting request, FRC conflict, FR report, MM meeting, FC closeout. Use prefix, creation year and sequence such as FI-2027-00001. Never recycle or use as authorization. |\n| Financial search | Search IDs, QuickBooks references, invoices, memos, purchase orders, parties, contracts, serial and asset numbers, work orders, amounts or ranges, periods and filenames. Scope before matching, paging, totals and suggestions. |\n| Timeline | Merge financial events, correspondence, decisions, evidence and system events chronologically with category filters, effective date and immutable entry time. |\n| Draft recovery | Protected autosave for proposals, narratives, reports and allocations. Private until shared, versioned, restorable after session loss only after reauthorization. No reservations or financial effects. |\n| Concurrent editing | Compare expected version on every save. Present authorized differences and require explicit reconciliation before retry. No last-writer wins. |\n| Data quality | Link missing evidence, unverified processing, residuals, duplicate identities, missing origin, overdue installments, expiry, inactivity, orphaned assignments and module mismatches to remediation. |\n| Settings | Audit authorized changes to aging, follow-up, expiry, classifications, causes, methods, templates, escalation and management review thresholds and default perspectives. Effective-date versions. No retroactive change to approvals, histories or mandatory rules. |\n\n"
+let meetings,home,query,watch,template,rev,historyFilter
+function who(){return edit()?'Jason':val('role')}
+function vendorView(){
+ const a=visible().filter(c=>c.vendor)
+ return '<section><small>VENDOR DETAIL / FINANCIAL PERFORMANCE & RECOVERIES</small><h2>Vendor history</h2>'+table(['Vendor','Cause','Case','Identified','Acknowledged','Recovered','Disputed','Written off'],a.map(c=>[c.party,c.cause,jump(c),money(c.total),money(c.ack),money(c.paid),money(c.stage==='Disputed'?c.total:gap(c)),money(c.written)]))+
+ '<p>Verified annual spend and resolution times are unavailable in this fixture. Rates require matching cohorts and dates.</p>'+a.map(c=>'<details><summary>'+c.party+' · '+c.id+'</summary>'+esc(c.prevent)+audit(c)+'</details>').join('')+'</section>'
+}
+function eventForm(c){
+ if(limited())return ''
+ const i=cases.indexOf(c)
+ return '<details><summary>Investigation worksheet · proposal review</summary><small>Private working fields · session only</small>'+
+ (edit()?'<div class="actions" oninput="keepDraft()">'+['Discovered','Discovery source','Findings','Justification','Calculation','Follow-up owner','Next review','Recommended method'].map((label,j)=>field(label,'draft'+j,c.draft?.[j]??['2026-12-12','Billing review','','','','Jason','2027-01-10',c.vendor?'Reimbursement':i===1?'Invoice correction':'Credit memo'][j])).join('')+'</div><p>Draft restored on return in this session. Confirm evidence, lines and scope before submission.</p>':'')+
+ table(['Source','Expected','Documented','Check'],c.lines.map(l=>[l[1],money(l[2]),money(l[2]),c.stage==='Disputed'?'Agreement mismatch':'Review support']))+'</details>'+
+ (c.vendor?'<details><summary>Restricted CRM · contacts and commitments</summary><p>Internal log only. New outreach is suspended during holds.</p>'+(edit()?'<div class="actions">'+field('Representative / claim','rep')+field('Notes or explanation','promise')+field('Follow up','follow','2027-01-15','date')+btn('Record interaction','crmLog()')+'</div>':'')+'<p>Options include continued pursuit, documentation, escalation, revised acknowledgment, negotiated terms, legitimate expense review or a separately approved write-off.</p></details>':'')
+}
+function crmLog(){
+ if(!edit()||!val('rep')||!val('promise'))return error('Document a contact and their response.')
+ const c=cases[idx];log(c,'Restricted CRM · '+esc(val('rep'))+' · '+esc(val('promise'))+' · '+val('follow'));render('Internal interaction recorded.')
+}
+function keepDraft(){if(edit())cases[idx].draft=Array.from({length:8},(_,j)=>val('draft'+j))}
+function creditWatch(d){
+ return '<section><h3>Credit watch · '+d.id+'</h3><p>'+pill(d.stranded?'Stranded · review refund':d.expires?'Monitor 90 / 60 / 30 / 7 days':'Expiry unknown',true)+' '+(d.expires||'Request terms')+'</p>'+
+ (edit()?'<div class="actions">'+selectBox('Expected invoices','future',['Expected','None'],d.stranded?'None':'Expected')+field('Expiry if known','expiry',d.expires||'','date')+selectBox('Classification','kindOf',['Unidentified','Contract','Work order','Duplicate payment','Pricing','Volume rebate','Warranty','Tax','Operating expense'],d.kindOf||'Unidentified')+btn('Update watch','updateWatch()')+'</div>':'')+
+ (d.stranded&&d.kind==='Credit memo'&&d.total>sum(d.applied)?'<div class="hint">Internal draft · Please convert the unused '+money(d.total-sum(d.applied))+' of '+d.id+' to a cash refund under the same terms. Check holds before contact. No new recovery or authority created.</div>':'')+'</section>'
+}
+function updateWatch(){
+ if(!edit())return
+ const d=docs[idx];d.stranded=val('future')==='None';d.expires=val('expiry');d.kindOf=val('kindOf');log(d,d.kindOf+' · '+val('future')+' · '+(d.expires||'Expiry unknown'));render('Credit watch updated.')
+}
+function comparePlans(){
+ const a=plans.filter(x=>x.user===val('role')||x.readers.includes(val('role')))
+ return '<section><h2>Compare snapshots</h2><p>Private by default. Only explicitly selected recipients see a shared copy. Reset clears all examples.</p>'+
+ table(['Version','Scope','One-time change','Projected profit','Margin','Visibility'],a.map(x=>[x.name,x.site,money(x.delta),money(x.profit),x.margin,x.user!==val('role')?'Shared with me':x.readers.join(', ')||'Private']))+
+ a.map(x=>'<details><summary>'+x.name+' · '+x.at+'</summary>'+x.lines+x.html+'<div class="actions">'+(edit()&&x.user==='edit'?['Rogers','Steve'].map(r=>btn((x.readers.includes(r)?'Revoke · ':'Share · ')+r,"sharePlan("+plans.indexOf(x)+",'"+r+"')")).join(''):'')+
+ (x.user===val('role')?btn('Recalculate as new draft','reloadPlan('+plans.indexOf(x)+')'):'')+'</div></details>').join('')+'</section>'
+}
+function sharePlan(i,r){
+ const x=plans[i];if(!edit()||x.user!=='edit')return
+ x.readers=x.readers.includes(r)?x.readers.filter(n=>n!==r):[...x.readers,r];render('Access updated for '+r)
+}
+function reloadPlan(i){
+ const x=plans[i];if(x.user!==val('role'))return
+ pref().site=x.site;render()
+ visible().filter(exposure).forEach(c=>{const n=x.values[c.id];$('i'+c.id).checked=n!==undefined;if(n!==undefined)$('m'+c.id).value=n/100})
+ $('targetPct').value=x.target;$('planName').value=x.title+' · revised';calculate();$('notice').textContent='Compare current limits before saving. Prior snapshot retained.'
+}
+function meetingPanel(){
+ const options=visible().filter(c=>c.stage==='Submitted')
+ return '<section><h2>Management meeting</h2><p>One meeting can cover several investigations. Each selected line records its own external decision. Unselected items remain pending.</p>'+
+ (edit()?'<div class="actions">'+field('Date','meetingDate','2026-12-27','date')+field('Attendees','attend','Jason, Rogers, Steve')+field('Notes / evidence','minutes')+field('Owner and follow-up','task','Jason · 2027-01-10')+'</div>'+
+ (options.length?table(['Case','Open proposal','Manager','Decision','Reason if declining'],options.map(c=>[c.id+' · '+c.site,money(c.total),pick('','maker'+c.id,['Rogers','Steve']),pick('','vote'+c.id,['Pending','Approve','Decline']),field('','why'+c.id)])):'<div class="hint">Propose C-102 and V-202 in their registers, then return here to record two decisions together.</div>')+
+ btn('Review draft decisions','draftMeeting()',true)+'<div id="confirmVotes"></div>':'')+
+ meetings.map(m=>'<details><summary>'+m.id+' · '+m.date+' · '+m.items.length+' decisions</summary>'+m.notes+'<p>'+m.items.join('<br>')+'</p></details>').join('')+'</section>'
+}
+function meetingDraftKey(){
+ return JSON.stringify([val('meetingDate'),val('attend'),val('minutes'),val('task'),visible().filter(c=>c.stage==='Submitted').map(c=>[c.id,c.events.length,c.total,val('maker'+c.id),val('vote'+c.id),val('why'+c.id)])])
+}
+function draftMeeting(){
+ const rows=visible().filter(c=>c.stage==='Submitted').map(c=>[c.id,val('maker'+c.id),val('vote'+c.id),money(c.total)])
+ review.draft=meetingDraftKey()
+ $('confirmVotes').innerHTML='<div class="hint">Draft only · verify management direction before saving.'+table(['Case','Manager','Vote','Amount'],rows)+'<label><input type="checkbox" id="confirmAttest">I confirm these decisions reflect the recorded direction.</label>'+btn('Confirm and record meeting','recordMeeting()',true)+'</div>'
+}
+function recordMeeting(){
+ if(!$('confirmAttest')?.checked||review.draft!==meetingDraftKey())return error('Review the current draft and confirm the recorded direction first.')
+ if(!edit()||!val('minutes')||!val('meetingDate')||!val('attend'))return error('Add the meeting date, attendees and evidence reference.')
+ const id='MM-'+val('meetingDate').slice(0,4)+'-'+String(meetings.length+1).padStart(5,'0'),items=[],date=val('meetingDate')
+ const selected=visible().filter(c=>c.stage==='Submitted'&&['Approve','Decline'].includes(val('vote'+c.id)))
+ if(selected.some(c=>!val('attend').split(',').map(x=>x.trim()).includes(val('maker'+c.id))))return error('The recorded decision maker must appear in the meeting attendees.');
+ if(selected.some(c=>c.holds.some(h=>h.kind!==types[2])||c.recheck||val('vote'+c.id)==='Decline'&&!val('why'+c.id)))return error('Check holds, evidence and reasons. No decisions recorded.')
+ for(const c of selected){
+ const vote=val('vote'+c.id);c.stage=vote==='Decline'?'Declined':c.vendor?'Pursuit approved':'Approved'
+ const s=[id,date,c.id,c.stage,money(c.total),val('maker'+c.id),esc(val('why'+c.id))].join(' · ')
+ items.push(s);log(c,s);attach(c,id+' minutes.pdf')
+ }
+ meetings.unshift({id,date,items,notes:esc([val('attend'),val('minutes'),val('task')].join(' · '))});render('Meeting saved. '+items.length+' decisions recorded.')
+}
+function desk(){
+ const term=query.toLowerCase(),found=cases.filter(c=>[c.id,c.title,c.party,c.site,c.cause,c.stage,c.total/100,c.lines,c.files.map(f=>f.name),c.events.map(t=>t[1])].join(' ').toLowerCase().includes(term))
+ return '<section><h2>Financial search</h2><div class="actions">'+field('Case, invoice, party, amount, file or event','findCase',query)+btn('Search',"query=val('findCase');render()",true)+btn('Clear',"query='';render()")+'</div>'+table(['Case','Facility','Description','Status','Open amount'],found.map(c=>[jump(c),c.site,c.title,status(c),money(exposure(c))]))+
+ docs.filter(x=>x.id.toLowerCase().includes(term)).map(x=>btn(x.id,'choose(2,'+docs.indexOf(x)+')')).join('')+'</section>'+
+ '<section><h2>Financial data quality</h2>'+cases.map(c=>c.recheck||c.stage==='Disputed'?'<p>'+jump(c)+' · '+(c.recheck?'Verify replacement proof':'Resolve agreement mismatch')+'</p>':'').join('')+docs.map(d=>'<p>'+btn(d.id,'choose(2,'+docs.indexOf(d)+')')+' · '+money(remaining(d))+' unmatched · '+(d.stranded?'Review cash conversion':d.expires||'Unknown expiry')+'</p>').join('')+'</section>'+
+ '<section><h2>Control exercises</h2><div class="actions">'+[7,12,14,18,19,20,22,23].map(i=>btn(scenarios[i-1][0],'walk('+i+')')).join('')+'</div></section>'+
+ '<section><h2>Review the seven walkthroughs</h2><p>Agreed production requirements. Some controls are illustrated only in these notes.</p>'+guideText.split('### ').slice(1).map(t=>'<details><summary>'+esc(t.split('\n')[0])+'</summary><div class="rules">'+esc(t.slice(t.indexOf('\n')).replaceAll('**','').replaceAll('|',' '))+'</div></details>').join('')+'</section>'
+}
+// Independent walkthrough fixtures. Kept separate from operational registers.
+let review,part,lists,period,threshold
+function startReview(){
+ part=0;period=1;threshold={};lists=[]
+ review={finding:false,proof:1,amount:19500,disposal:false,attest:false,pending:12000,posted:false,months:[[],[],[]],dirty:false,done:false,hold:true,cut:0,show:false,override:30,targets:[],vendor:0,mitigation:'Obtain revised invoice',draft:false}
+}
+const usd=x=>money(Math.round(100*x)),ratio=(x,y)=>y>0?(100*x/y).toFixed(2)+'%':'Unavailable'
+function reviewStep(n){part=n;choose(9,0)}
+function phaseReview(){
+ const [id,title,summary,lines]=chapters[part]
+ return `<div class="grid"><aside class="phaseIndex"><small>DELIVERY SEQUENCE</small>${chapters.map(([k,t],i)=>`<button class="${i===part?'on':''}" onclick="reviewStep(${i})"><small>${k.toUpperCase()}</small>${t}</button>`).join('')}</aside><article><section class="hero"><small>DESIGN REVIEW / ${id.toUpperCase()} &nbsp; · &nbsp; ${part+1} OF 10</small><h2>${title}</h2><div>${summary}</div></section><section><small>INDEPENDENT EXERCISE · FICTIONAL DATA</small>${demoStep()}</section>${lines.map(([k,v])=>`<details><summary>${k}</summary>${v}</details>`).join('')}<div class="row">${part?btn('← Previous','reviewStep('+(part-1)+')'):''}${part<9?btn('Continue to '+chapters[part+1][0],'reviewStep('+(part+1)+')',true):btn('Open portfolio','choose(10,0)',true)}</div></article></div>`
+}
+function demoStep(){
+ const r=review
+ switch(part){
+ case 0:return `<h2>FI-01 · unexplained $1,200</h2><p>Two invoices explain $800 and $400 of the same finding. Activity on December 4 entered on December 27.</p>${stats([['Finding',120000],['Promoted to case',r.finding?120000:0],['Distinct exposure',120000]])}${r.finding?pill('CA-01 linked to FIF-01 · no duplicate exposure'):btn('Promote both lines','review.finding=true;render()',true)}`
+ case 1:return `<h2>Investigation Mode</h2><p>Cedar case · original billing PDF supports two findings. Decisions, settlements and reporting effects remain disabled.</p>${table(['Document','State'],Array.from({length:r.proof},(_,i)=>['Invoice · v'+(i+1),i+1===r.proof?'Current':'Superseded']))}${r.proof===1?btn('Replace with corrected invoice','review.proof++;render()'):pill('Both linked findings require review',true)}`
+ case 2:return `<h2>Evaluate a $21,450 pursuit</h2><p>Documented floor $18,000 · maximum concession $3,450. Assume valid dates and unchanged scope.</p><div class="actions">${field('Offer USD','offer',r.amount,'number')}${btn('Evaluate','offerDemo()',true)}${btn(r.disposal?'Remove disposition clause':'Include explicit disposition','review.disposal=!review.disposal;render()')}</div><div class="hint">${r.amount<18000?'Outside limits · return to management':r.amount===21450?'Full offer · no concession':r.disposal?'Within limits · difference explicitly authorized':'Within negotiating limits · separate disposition required'} · ${usd(21450-r.amount)} difference. No receipt.</div>`
+ case 3:return `<h2>Non-cash fulfillment</h2><p>Replacement parts accepted against a $5,000 settlement. Original service history remains intact.</p>${stats([['Agreed',500000],['Verified benefit',r.done?380000:0],['Cash recovered',0]])}${r.done?pill('$1,200 difference requires review · no automatic loss',true):btn('Verify $3,800 of benefit','review.done=true;render()',true)}`
+ case 4:return `<h2>Apply now, attribute later</h2><p>On a $99,000 credit, Accounting applied $12,000 at Birch. Only verified origin splits may proceed to recognition.</p>${stats([['Usable credit',r.posted?8700000:9900000],['Attribution pending',r.posted?r.pending*100:0],['Assigned to Cedar',(12000-r.pending)*100]])}${!r.posted?btn('Record verified use','review.posted=true;render()',true):r.pending?`<div class="actions">${field('Next verified Cedar share USD','shareUSD',Math.min(8000,r.pending),'number')}${btn('Confirm origin split','attribute()',true)}</div>`:pill('Fully attributed · capacity consumed once')}`
+ case 5:return `<h2>Certify a consolidated review</h2><p>October–December · November has an open exception. Select the applicable periods after reviewing them.</p>${table(['Select','Month','Review state','Snapshots'],r.months.map((a,i)=>[`<input type="checkbox" id="month${i}" aria-label="Select month ${i+1}" ${(!a.length||i===1&&r.dirty)?'checked':''}>`,['October','November','December'][i],i===1&&r.dirty?'Review required':a.at(-1)?.status||'Not reviewed',a.length]))}<div class="actions">${btn('Attest and certify selected','certify()',true)}${r.months[1].length?btn('Revise November source','review.dirty=true;render()'):''}</div>${r.months.flatMap((a,i)=>a.map(x=>`<small>Batch ${x.batch} · month ${i+10} · ${x.status} · ${x.at}</small>`)).join('')}`
+ case 6:return `<h2>Calendar · vendor commitment</h2><p>January 5 request · February 1 promised response · February 2 follow-up. The commitment replaces the ordinary reminder.</p>${pill('28 days old')}&nbsp;${pill(r.hold?'Hold · internal review only':'Outreach follow-up due',r.hold)}<div class="actions">${btn(r.hold?'Release hold':'Place hold','review.hold=!review.hold;render()')}${btn('View operational queue','choose(3,0)')}</div>`
+ case 7:return `<h2>Revenue recognition</h2><p>Original $10,000 charge · $1,500 correction. A recognized amount already in the invoice cannot be deducted twice.</p>${selectBox('Reduction reflected in billing','reflected',['$0','$500','$1,500'],['$0','$500','$1,500'][r.cut],"review.cut=$('reflected').selectedIndex;render()")}${stats([['Billing source',[1000000,950000,850000][r.cut]],['Additional reduction',[150000,100000,0][r.cut]],['Net revenue',850000]])}${btn('Open simulator','choose(4,0)')}`
+ case 8:return `<h2>Management presentation</h2><p>Compare the selected audience view with the internal working view. No distribution or decision is recorded.</p><div class="hint">Cedar · reviewed with exceptions · $450 decision requested</div>${r.show?pill('Presentation · selected summary only'):'<p>Internal draft · review revised evidence and personal reminders before presenting.</p>'}<div class="actions">${btn(r.show?'Exit presentation preview':'Preview selected material','review.show=!review.show;render()') }${btn('Review report versions','choose(5,0)')}</div>`
+ default:return '<h2>Executive review</h2><p>Compare time-weighted coverage and verified spend. Change a contract target, inspect the affected gap and share a watchlist.</p>'+btn('Portfolio','choose(10,0)',true)+btn('Watchlists','choose(11,0)')
+ }
+}
+function offerDemo(){const n=cents('offer');if(!n||n>2145000)return error('Enter a positive offer within the claim.');review.amount=n/100;render()}
+function attribute(){const n=cents('shareUSD');if(!n||n>Math.round(review.pending*100))return error('Share exceeds pending use or is invalid.');review.pending=(Math.round(review.pending*100)-n)/100;render()}
+function certify(){
+ const batch=(review.batch||0)+1,at=stamp()
+ let count=0
+ review.months.forEach((a,i)=>{if($('month'+i).checked){a.push({batch,at,status:i===1?'Reviewed with exceptions':'Reconciled'});if(i===1)review.dirty=false;count++}})
+ if(!count)return error('Select a reviewed month.')
+ review.batch=batch;render(count+' period snapshots preserved.')
+}
+const chapters=[["2a","Investigations and findings","Open an investigation, record an unexplained amount, then promote only distinct portions.",[["Finding before case","A Financial Investigation Finding (FIF) can be a question, discrepancy, operational error or known obligation. Record direction including unknown, estimate, affected period, owner, confidence, calculation, justification, cause and next step. Link findings many-to-many with cases. Mark contributing explanations and overlaps. Never count a parent and its components twice. Allow closure as explained, legitimate expense or operational correction without a financial case."],["Journal and sources","Link existing assets, agreements, amendments, invoices, reconciliation rows, exceptions and work orders with source snapshots. Preserve actual activity date separately from authenticated entry time on historical notes. Private recoverable drafts never reserve balances. Preserve revisions, assignments and audit history."]]],["2b","Investigation Mode and protected evidence","Release 2a and 2b together only after the evidence restore and authorization checks pass.",[["First production milestone","Enable investigations, dated journal entries, evidence, preliminary cases, search, drafts and follow-ups. Keep decisions, settlement, financial effects and external outputs disabled. After separate deployment approval, review Wayne and Mary Rutan as the first two deliberate investigation intakes. Verify prior evidence, overlaps and totals before classification. No automatic population."],["Original files","Support PDF, XLSX, CSV, DOCX, PNG, JPEG and original EML or MSG where secure handling is verified. Scan nested content and isolate unsafe formats. Preserve original bytes and attachments. Never execute active content. One version can support multiple records. Flag affected findings as well as events after supersession. Proposed Ubuntu root /srv/cronus/financial-evidence/ requires capacity, access, scanning and restore review."]]],["2c","Management authority","A meeting can document independent decisions. Negotiating limits and permission to dispose of a balance are distinct.",[["Methods and meeting register","Introduce basic linked meetings and the Approvals & Decisions register here. Record written, email, meeting, telephone or in-person direction. Require Jason's explicit attestation for verbal authorization. Separate authenticated recorder, proposer and decision maker. Filter drafts, waiting, partial, authorized, conditional, deferred, declined and further investigation by manager, scope, date and amount. Independent activation is possible after verified 2a–2b and 2c controls."],["Conditional authority","Record authorized scope, ceiling, settlement floor, maximum concession, permitted methods, effective window, expiration and evidence. Check all conditions at acceptance. An explicit disposition provision can authorize the difference in the same decision. Preserve it as distinct write-off authority. Without it obtain separate approval. Expiry, missing terms or out-of-scope offers require review. Acceptance is never receipt."]]],["2d","Case workflow and fulfillment","Carry forward source links, evidence, approval history and holds without duplicating the original finding.",[["Independent states","Track investigation, management, Accounting, settlement, evidence, communication and closeout separately. Offer contextual intake and existing-case links from financial, reconciliation, exception, billing, asset, vendor and work order screens. Check exact and partial overlaps before promotion. Several findings can support one case or one finding can lead to independent customer and vendor cases."],["Negotiation and grouped requests","Retain every offer, date, amount, terms and evaluation against authority at that time. Consolidate eligible lines for a single vendor across facilities under full authorization. Exclude held or unauthorized items. Preserve independent vendor responses and settlement allocations. Show case, investigation, correspondence and decision history together."],["Non-cash fulfillment","Allow authorized repairs, parts or warranty extensions. Record agreed value, deadlines, scope, proof of fulfillment, linked asset and work order, independently verified economic benefit and valuation difference. Keep promises open. Review differences against terms. No automatic monetary recovery, expense reduction or loss. Preserve gross service history."]]],["2e","Accounting and attribution","Capacity follows verified use. Profitability follows verified attribution and recognition.",[["Accounting Transactions register","Assign permanent AT numbers. Store company, type, external ID if available, printed number, party, date, cents, currency, original support and verification. Link existing billing records. Verify directly in QuickBooks. Where immutable IDs are unavailable require documented alternate matching and conflict review. Hold uncertain identities. A future read-only reviewed Excel or CSV staging import is outside this release."],["Applied — Attribution Pending","Consume document capacity once when use is verified, even if origin is unknown. Split all or part later by explicit, suggested or proportional shares with Jason's confirmation. Reconcile cents and caps, retaining any residual. Allocate to an eligible origin before recognizing benefit. An application awaiting attribution cannot be spent again or credited to the consuming facility by default."],["Conservation rules","Net use U equals verified uses less linked reversals. Net attributed A equals active origin splits. Pending P = U − A. Usable = face − U on a valid document. Unallocated origin value = face − origin reservations. These views overlap. Require 0 ≤ A ≤ U ≤ face and each attributed share within its reservation. Partial reversals specify exactly which pending and attributed portions unwind. Reassignment changes ownership only. Distinguish correcting an entry from an Accounting reversal. A revision below usage is a conflict, never a silent adjustment."],["Schedules and alternatives","Reconcile scheduled temporary reductions separately from contractual prices. Verify actual application and identify previously reflected amounts. Track non-cash agreed and verified economic values separately. Keep unfulfilled amounts open."]]],["2f","Reconciliation and certification","Bulk review creates separate period snapshots. Only affected months return to review.",[["Conflict handling","Centralize billing, expenses, attribution, evidence, duplicate and closeout queues. Give each FRC permanent identity, severity, owner, blockers, resolution evidence and history. Identify overlapping periods and allow incremental amounts only. Reconcile contractual amount less valid expected adjustments against actual billing, then match actual fulfillment once."],["Rounding and historical recognition","Suggested configurable USD review bands are exact, $0.01–$0.05 possible rounding, $0.06–$1 minor review and above $1 standard review. Require a supported explanation regardless of threshold. Track accumulated variance. Preserve precise annual pricing and final installment corrections. For historical effects identify already reflected, missing, partial or indeterminate. Hold ambiguous recognition."],["Monthly certification","After reviewing a consolidated reconciliation Jason may attest once for selected months. Store batch reference plus one dated immutable snapshot per month with figures, source versions, exceptions, reviewer and coverage. States are Not reviewed, In progress, Reviewed with exceptions, Reconciled, Review required and Reopened. Outstanding linked items can coexist with review. Mark only materially affected months after changes. Preserve earlier versions and recheck on recertification. Count reviewed exceptions separately. Final closeout requires all applicable periods reviewed and all blocking obligations resolved."]]],["2g","Daily work, tasks and calendar","A reusable task carries a protected financial context when its source is financial.",[["Operations","Personal inbox, quick filters, recently completed, due dates, ages and priority. Generate tasks idempotently from workflow events, complete on verified resolution and reopen on reversal. Manual and recurring tasks support links, reasons for reschedule or cancellation, transfer and history. Dismissal or acknowledgment cannot resolve a source obligation."],["Commitments and CRM","One restricted interaction can link many cases with independent outcomes, promises, owners and due dates. A documented commitment supersedes the next ordinary reminder, never the age clock. Retain revisions, response time, fulfillment, misses and escalations. Enforce contact holds. Track external responsibilities without granting access."],["Configurable defaults","Management, unmatched intake, missing evidence and conflicts every seven days. Accounting and pending attribution every five business days. Vendor requests and acknowledgments every fourteen days. Inactivity review at thirty days. Suggest escalation at 60/90/180 vendor days, 30/60 customer days, two missed promises, critical conflicts at seven days or expiry within seven days. Log overrides. Never contact anyone automatically."],["Daily oversight","Separate integrity, workflow and reporting completeness by severity. Show month certification progress and changed periods. Internal list, week and month calendar. Critical, due and informational notices plus daily summary. Preserve expiry reminders after acknowledgment. Outlook and email digests remain disabled."]]],["2h","Profitability and targets","Keep recorded results separate from analytical adjustments and forecasts.",[["Recognition ledger","Permanent FAL events include source split, charge lineage, attributed origin, dates, prior recognized effect and linked corrections. Classify pending review, already reflected, incremental, partially reflected, attribution pending, non-financial, reversed or conflict. Recognize only the verified missing portion. Preserve gross lifecycle costs and expose authorized gross/net work order and contract drill-downs."],["Reporting","Default to adjusted service period for internal results and posting activity for Accounting. Preserve original reports. Label historical reliability as verified snapshot, reconstructed, incomplete or unavailable. Separate one-time effects, temporary changes, recurring revenue or expense changes, non-cash benefits and reclassification. Show justified normalized results and annualized recurring impact independently."],["Comparisons and completeness","Explain changes between snapshots using billing, work orders, labor, expense, equipment, amendment and ledger sources. Show review dimensions separately with overall verified, reviewed with exceptions, incomplete, reconciliation required or not reviewed. No invented confidence score. Shadow-test against the existing engine before activation."],["Targets","Jason can set a Sigma-wide default margin and CAM-specific overrides with effective dates and immutable history. Evaluate the applicable target by period and preserve the target actually used in each snapshot. Never revise historical expectations retroactively. Support private, selectively shared simulations and target gap calculations."]]],["2i","Report Studio and Management Meetings","Reuse templates, agendas and action items across Cronus. Keep financial minutes and decisions independently restricted.",[["Packages","Central Sigma branding for executive, detailed finance, external and audit styles. Prepare monthly reviews with target variances, changes, risks, prior commitments and selected shared scenarios. Include batch Accounting instructions, approved external packages, frozen closeout, audit manifests and version comparisons of figures, text, decisions and evidence."],["Meetings","Presentation Mode uses an explicit audience-safe selection only. Exclude personal reminders, unshared scenarios, administrative controls and unrelated drafts. Save decisions as drafts without effect. Require attestation and fresh per-line authority, scope, evidence and hold checks at confirmation. Link minutes, responsibilities and follow-ups to tasks and calendar."],["Distribution and reporting","Log each manually confirmed distribution with permanent document/version, recipients, method, time, CRM link, response and follow-up. Download or draft never means sent. Support static verified and editable analytical Excel workbooks with no write-back. Preserve preliminary, reviewed-with-exceptions and verified quality independently from document lifecycle. Finalized preliminary snapshots must disclose limitations. Full closeout requires verification. Recurring preparation never sends."]]],["2j","Executive and vendor intelligence","Use the same reconciled sources for portfolio decisions, operational drill-down and reports.",[["Executive position","Show actuals and distinct outstanding exposure, material exceptions, management requests and personalized priorities. Rank CAM contracts by variance with dollar gaps. Compare organizational default and weighted portfolio target. Sum applicable target profit across contract periods and divide by matching revenue. Flag losses and missing data first. Suggested thresholds are meeting, up to 2 pp below, over 2 through 5 pp below and over 5 pp below."],["Variance and risk","Trace cost categories, amendments, exceptional events, staffing and reimbursements to verified sources. Do not invent a missing budget. Keep opportunities separate. Record risk amount, priority, likelihood, mitigation, owner and review date. Never sum overlapping risk categories. Personal alerts and acknowledgments cannot change organizational settings or source facts."],["Vendor intelligence","Vendor Detail and comparison show scoped spend, recurring causes, resolved and pursuit rates, case volumes, response and resolution times, promise fulfillment and recovery amounts. Filter by modality, manufacturer, agreement, category, facility, status and period. Compare like cohorts, disclose sparse data, keep financial and operational measures separate. Generate internal renewal reviews with coverage, pricing, service history, expiration, open credits and selected concerns."],["Portfolio analysis","Show vendor concentration against verified outsourced spend, with top-vendor shares. Compare month, quarter, year, rolling twelve months, inception and prior agreement. Disclose incomplete periods and changed coverage. Normalize revenue, profit, cost, labor and recoveries by time-weighted covered equipment, work order, modality, age and service responsibility where defensible. Suppress undefined measures."],["Watchlists and validation","Private and selectively shared lists may contain contracts, cases, credits, risks and other authorized objects. Allow agenda or recurring report inclusion only after audience checks. Apply shared feature rules below. Complete authorized Wayne and Mary Rutan reconciliations and enterprise regression, role checks, restoration and rollback before phase closure."]]]]
+const scopeItems=[
+ ['Equipment inspection','Operational','Check service schedule'],
+ ['Cedar CAM','Financial','Margin below target'],
+ ['Summit renewal','Financial','Review remaining credits'],
+ ['FRC-01','Financial','Source revision pending']
+]
+function listView(){
+ const user=val('role'),owner=lists.find(l=>l.owner===user)
+ const allowed=lists.filter(l=>l.owner===user||l.readers.includes(user))
+ const page=allowed.map(l=>{
+ const mine=l.owner===user
+ const ids=l.ids.filter(i=>i===0||['edit','Steve','Rogers'].includes(user))
+ if(!mine&&!ids.length)return ''
+ return `<section><div class="row"><h2>${mine?'My watchlist':'Shared by '+(l.owner==='edit'?'Jason':l.owner)}</h2>${pill(mine?(l.readers.join(', ')||'Private'):'Shared with me')}</div>${table(['Record','Scope','Review reason',''],ids.map(i=>[...scopeItems[i],mine?btn('Remove','toggleItem('+i+')'):'']))}
+ ${mine?`<h3>Share with selected recipients</h3><p>Sharing changes visibility of eligible entries only. Operational recipients see the inspection without financial notes.</p><div class="actions">${['edit','Steve','Rogers','Technician'].filter(r=>r!==user).map(r=>btn((l.readers.includes(r)?'Revoke · ':'Share · ')+(r==='edit'?'Jason':r),"shareList('"+r+"')")).join('')}</div>
+ <div class="actions">${btn(l.agenda?'Remove from agenda':'Include in agenda','toggleUse(0)') }${btn(l.recurring?'Remove from reports':'Include in recurring review','toggleUse(1)')}</div><small>Eligibility flags only. Every presentation and report must recheck its audience.</small>`:''}</section>`
+ }).join('')
+ return `<section class="hero"><small>SHARED CRONUS TOOL · SESSION ONLY</small><h2>Watchlists</h2>Private until shared. Rights to the underlying records remain independent.</section><section><h3>Add to my list</h3><div class="actions">${scopeItems.map(([name],i)=>owner?.ids.includes(i)?'':btn('+ '+name,'toggleItem('+i+')')).join('')}</div></section>`+page
+}
+function ownList(){
+ const user=val('role')
+ if(!['edit','Steve','Rogers'].includes(user))return null
+ let l=lists.find(x=>x.owner===user)
+ if(!l){l={owner:user,ids:[],readers:[]};lists.push(l)}return l
+}
+function toggleItem(i){const l=ownList();if(!l)return;l.ids=l.ids.includes(i)?l.ids.filter(x=>x!==i):[...l.ids,i];render()}
+function shareList(r){const l=ownList();if(!l)return;l.readers=l.readers.includes(r)?l.readers.filter(x=>x!==r):[...l.readers,r];render()}
+function toggleUse(i){const l=ownList();if(!l)return;const k=i?'recurring':'agenda';l[k]=!l[k];render()}
+function operationalWatch(){
+ return lists.some(l=>l.readers.includes('Technician')&&l.ids.includes(0))?'<section><h2>Shared watchlist</h2>Equipment inspection · Check service schedule</section>':''
+}
+const vendors=[['Summit',425000,25,19,22,32000,12000],['Atlas',312500,12,8,10,15000,3000],['North',200000,9,9,9,4500,0],['Shore',150000,3,2,2,2100,100],['Valley',162500,6,5,6,6400,1200]]
+function changeTarget(){
+ if(!edit())return
+ const n=cents('newRate'),base=cents('baseRate')
+ if(!Number.isFinite(n)||n>10000||!Number.isFinite(base)||base>10000)return error('Choose rates from 0 to 100%.')
+ review.targets.push('2026 review · '+base/100+'% default · '+n/100+'% Birch · '+stamp())
+ review.override=n/100;review.base=base/100;render('Current period updated. Prior target history retained.')
+}
+function portfolio(){
+ const rate=period?review.base??25:25,override=period?review.override:28
+ const rows=[['Cedar',1000000,period?210000:250000,rate,500],['Birch',500000,period?140000:125000,override,250],['Maple',250000,period?55000:50000,20,100]]
+ const target=row=>Math.round(row[1]*row[3])/100
+ const targetTotal=sum(rows.map(target)),profit=sum(rows.map(x=>x[2])),rev=sum(rows.map(x=>x[1]))
+ const gap=x=>100*x[2]/x[1]-x[3]
+ const spend=sum(vendors.map(x=>x[1])),v=vendors[review.vendor]
+ return `<section class="hero"><div class="row"><div><small>EXECUTIVE REVIEW · SEPARATE FICTIONAL COHORT</small><h2>CAM portfolio</h2></div>${selectBox('Review year','portYear',['2025','2026'],period?'2026':'2025',"period=$('portYear').selectedIndex;render()")}</div><div class="stats">${[['Actual margin',ratio(profit,rev)],['Revenue-weighted target',ratio(targetTotal,rev)],['Target profit',usd(targetTotal)],['Portfolio shortfall',usd(Math.max(0,targetTotal-profit))]].map(([k,x])=>`<div class="card metric"><small>${k}</small><strong>${x}</strong></div>`).join('')}</div></section>
+ <section><div class="row"><h2>Contract ranking</h2>${pill('Sigma default '+rate+'%')}</div>${table(['CAM','Revenue','Margin','Target','Gap · pp','Improvement','Profit / avg. asset'],rows.sort((a,b)=>gap(a)-gap(b)).map(x=>[x[0],usd(x[1]),ratio(x[2],x[1]),x[3]+'%',pill(gap(x).toFixed(2),gap(x)<0),usd(Math.max(0,target(x)-x[2])),usd(x[2]/x[4])]))}
+ <p>Weighted using applicable revenue. Portfolio gap includes favorable contracts. Each contract’s improvement excludes offsets. Asset averages use covered days divided by days in period.</p>
+ ${edit()&&period?`<div class="actions">${field('2026 default %','baseRate',rate,'number')}${field('Birch override %','newRate',override,'number')}${btn('Save demo targets','changeTarget()',true)}</div>`:''}
+ <small>2025 snapshot · 25% default · 28% Birch · Maple override 20% both years</small>${review.targets.map(s=>'<small>'+s+'</small>').join('')}</section>
+ <section><h2>Profit movement · 2025 → 2026</h2>${table(['Contract','Prior profit','Current profit','Driver'],[['Cedar','$250,000','$210,000','Vendor fees −$40,000'],['Birch','$125,000','$140,000','Recoveries +$15,000'],['Maple','$50,000','$55,000','Labor savings +$5,000']])}<p>Like-for-like illustration. Change in verified profit −$20,000. Improvement ideas remain outside actuals.</p></section>
+ <section><h2>Vendor comparison · 2026</h2><p>Three largest providers account for ${ratio(sum(vendors.map(x=>x[1]).sort((a,b)=>b-a).slice(0,3)),spend)} of ${usd(spend)} outsourced spend. Select a vendor for a renewal brief.</p>
+ ${table(['Vendor','Spend','Share','Claims','On time','Resolved-dollar recovery'],vendors.map(([name,n,count,on,due,got,lost],i)=>[btn(name,'review.vendor='+i+';render()',review.vendor===i),usd(n),ratio(n,spend),count,on+'/'+due,ratio(got,got+lost)]))}
+ <div class="hint"><h3>${v[0]} · internal renewal brief</h3>Verified recoveries ${usd(v[5])} · unrecovered write-offs ${usd(v[6])} · missed commitments ${v[4]-v[3]}. ${v[2]<5?'Small sample. ':''}Review terms, service history and open credits before renewal.</div></section>
+ <section><h2>Financial risk · FRC-01</h2><p>Source revision pending · high priority · $1,500 affected · Jason · review January 5. Overlapping exposure remains excluded from totals.</p><p>${esc(review.mitigation)}</p>${edit()?`<div class="actions">${field('Mitigation','mitigate',review.mitigation)}${btn('Save mitigation',"if(val('mitigate')){review.mitigation=val('mitigate');render()}")}</div>`:''}<div class="actions">${btn('Review watchlists','choose(11,0)',true)}${btn('Risk on my list · toggle','toggleItem(3)')}</div></section>`
+}
+
+reset()
+
+</script></body></html>
