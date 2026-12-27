@@ -11,3 +11,13 @@ Isolated baseline fb6f92c plus 27 source and test files, excluding assignment wo
 The isolated rollback rehearsal blocked writes, removed the router, re-enabled it and verified private draft recovery and unchanged collection contents. This did not test a production backup restore. Ubuntu SSH and Gitea were unavailable. No real accounts, operational data or deployments were changed.
 
 Jason agreed to prepare standalone 2a before 2b. See the [release plan](../design/Phase-5B2c3c2a-Release.md) for activation, staging, approval and rollback. The checkpoint does not enable live intake.
+
+## RC2 startup and local staging
+
+Aligned equivalent local and GitHub source trees at 90a23ce after verifying the preserved local bundle. Both Ubuntu and Gitea SSH retries were denied, and Gitea HTTP was unreachable. No host settings changed.
+
+Normal startup now validates explicit off, read-only and write modes before scheduling. Both Compose profiles passed configuration checks in all modes. TypeScript project build passed without overrides. Both Vite builds passed with the snapshot control present only when enabled. All 108 native tests and 11 focused workspace tests passed, including checks for missing indexes and standalone transaction rejection.
+
+Windows loopback staging used disposable MongoDB, a real contract server process with cron disabled, the core login and financial grant routes, synthetic accounts and simulated operational endpoints. Editor, viewer and no-grant logins succeeded. Both fictional scenarios passed role, scope and replay checks. Read-only rejected writes. Off removed routes. Re-enabling restored private draft access with unchanged data.
+
+An initial BSON copy omitted contract and billing sources. Including both alongside the nine financial collections produced matching data in a second database on the same replica set. The server restarted on the restored copy and enforced draft ownership, facility boundaries and denial without a grant. Core remained in place. This exercise does not establish Ubuntu readiness, production backup recovery or signed-in browser acceptance.

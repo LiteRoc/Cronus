@@ -1,17 +1,18 @@
 // server.js (ROOT)
-import dotenv from "dotenv";
+import "dotenv/config";
+import mongoose from "mongoose";
+import { financialStartup } from "./config/financialStartup.js";
 import { createApp } from "./app.js";
 import connectDB from "./config/db.js";
 import { startContractLifecycleCron } from "./src/jobs/contractLifecycleCron.js";
 
-dotenv.config();
-
 async function start() {
   await connectDB();
 
+  const financial = await financialStartup(mongoose.connection);
+  const app = createApp({ financial });
   startContractLifecycleCron();
 
-  const app = createApp();
   const PORT = process.env.PORT || 5001;
 
   app.listen(PORT, () => {
@@ -19,4 +20,7 @@ async function start() {
   });
 }
 
-start();
+start().catch(() => {
+  console.error("Contract startup failed. Check service configuration and financial prerequisites.");
+  process.exit(1);
+});

@@ -4,7 +4,7 @@
 
 The eight increments are implemented. Jason reviewed the fictional investigations and agreed to prepare a standalone investigation release before 2b. This revises the earlier combined release plan. [RC1 and rollback](../design/Phase-5B2c3c2a-Release.md) and the [engineering journal](../engineering-journal/2026-12-27-Financial-Foundation.md) describe the remaining checks. Financial Access Control remains the last documented deployment.
 
-Next verify remote parity, resolve runtime activation and validate staging before asking for deployment approval. No live entries or evidence uploads yet. Keep assignment work and Ubuntu edits separate. Earlier planning notes below are historical.
+RC2 adds default-off startup and passes isolated Windows staging with synthetic sign-in and restore checks. Next verify Gitea parity, Ubuntu runtime and target staging before asking for deployment approval. No live entries or evidence uploads yet. Keep assignment work and Ubuntu edits separate. Earlier planning notes below are historical.
 
 ## December 27, 2026 - Financial design checkpoint
 
