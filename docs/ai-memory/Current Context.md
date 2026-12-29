@@ -1,10 +1,10 @@
 # Current Context
 
-## December 27, 2026 - Phase 5B.2c.3c.2a implementation checkpoint
+## December 28, 2026 - Phase 5B.2c.3c.2a RC2 on hold
 
-The eight increments are implemented. Jason reviewed the fictional investigations and agreed to prepare a standalone investigation release before 2b. This revises the earlier combined release plan. [RC1 and rollback](../design/Phase-5B2c3c2a-Release.md) and the [engineering journal](../engineering-journal/2026-12-27-Financial-Foundation.md) describe the remaining checks. Financial Access Control remains the last documented deployment.
+All eight increments are implemented. Jason approved a standalone investigation release before 2b. RC2 `0236543` passed isolated Ubuntu staging (3,146 tests). Financial Access Control remains the last documented deployment. No authorization for deployment, activation, live investigations or uploads.
 
-RC2 adds default-off startup and passes isolated Windows staging with synthetic sign-in and restore checks. Next verify Gitea parity, Ubuntu runtime and target staging before asking for deployment approval. No live entries or evidence uploads yet. Keep assignment work and Ubuntu edits separate. Earlier planning notes below are historical.
+FourStones owns infrastructure recovery, MongoDB readiness and host changes. Cronus owns application acceptance and release decisions. Start with the [RC2 handoff](../design/Phase-5B2c3c2a-RC2-Handoff.md) and [transition journal](../engineering-journal/2026-12-28-FourStones-Transition.md). Request current recovery and database evidence, then review remaining gates with Jason. Preserve unrelated Windows and Ubuntu edits. Earlier planning notes below are historical.
 
 ## December 27, 2026 - Financial design checkpoint
 

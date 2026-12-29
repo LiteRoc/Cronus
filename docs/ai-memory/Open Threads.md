@@ -1,11 +1,12 @@
 # Open Threads
 
-## December 27, 2026 - 5B.2c.3c.2a release pending
+## December 28, 2026 - Phase 5B.2c.3c.2a RC2 release gates
 
-- Follow the [release plan](../design/Phase-5B2c3c2a-Release.md). RC2 startup, compiler compatibility and local API staging passed. Ubuntu and Gitea remain unreachable. Verify remote parity, target sign-in and browser behavior, topology, indexes, safe full regression and a consistent backup restore before deployment. Deployment needs separate approval.
+- **FourStones FS-2/3** - Obtain evidence of independent key recovery, a consistent encrypted production capture and an isolated restore covering identities, grants, linked sources and application configuration. Scheduled exports and the synthetic staging restore leave this open.
+- **FourStones FS-7 and Cronus** - Recheck MongoDB network access, authentication and topology. Resolve exposure and verify transaction support and all nine workspace collections and indexes before writes. Review provisioning and topology changes separately.
+- **Cronus** - Complete authenticated browser acceptance, unchanged report comparisons and rollback review. Recheck source parity and production drift. Obtain separate deployment and activation decisions. Follow the [RC2 handoff](../design/Phase-5B2c3c2a-RC2-Handoff.md).
 - Before 2b, confirm protected Ubuntu storage, scanning, backup and matching restore with no live evidence. Resolve unknown-facility intake permissions. First reviewed investigations after release approval are Wayne and Mary Rutan.
 - Before accounting workflows, verify the QuickBooks edition and stable identifiers using a representative authorized example. Define alternate proof and write-off evidence without a posting. Hold uncertain identity or attribution for review.
-- Check GitHub and Gitea main against the design checkpoint before proceeding. The checkpoint session could not reach Ubuntu or Gitea over SSH. Resolve any outstanding mirror sync without modifying the runtime.
 
 ## December 26, 2026 - Financial access follow-up
 
